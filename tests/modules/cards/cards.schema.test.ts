@@ -25,9 +25,13 @@ describe('computeIntervalRange', () => {
     expect(computeIntervalRange(1301, 1000, 1001)).toEqual({ min: 150, max: 1200, def: 600 })
   })
 
-  it('widens a degenerate range', () => {
-    // urgency 0 → min = max = def = interval
-    expect(computeIntervalRange(0, 0, 1000)).toEqual({ min: 1000, max: 4000, def: 1000 })
+  it('collapses the range to the interval at urgency 0', () => {
+    expect(computeIntervalRange(0, 0, 1000)).toEqual({ min: 1000, max: 1000, def: 1000 })
+  })
+
+  it('treats a future last_review (overflow unseen card) as urgency 0', () => {
+    // served 2h before its queue slot: last = due - 1 → interval floored to 300
+    expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 300, max: 300, def: 300 })
   })
 })
 

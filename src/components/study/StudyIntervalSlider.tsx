@@ -26,7 +26,8 @@ export default function StudyIntervalSlider({ range, value, onChange, isDisabled
         aria-label={t('next-review')}
         className="flex-1 pt-8"
         minValue={range.min}
-        maxValue={range.max}
+        // 范围收缩为单点时（urgency 0）保持 max > min，避免滑块位置计算除以 0
+        maxValue={range.max > range.min ? range.max : range.min + 1}
         step={1}
         value={value}
         onChange={(v) => onChange(v as number)}
