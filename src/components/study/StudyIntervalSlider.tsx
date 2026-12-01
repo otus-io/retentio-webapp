@@ -30,7 +30,7 @@ export default function StudyIntervalSlider({ range, value, onChange, isDisabled
         maxValue={range.max > range.min ? range.max : range.min + 1}
         step={1}
         value={value}
-        onChange={(v) => onChange(v as number)}
+        onChange={(v) => onChange(Math.min(v as number, range.max))}
         isDisabled={isDisabled}
       >
         <Slider.Track>
