@@ -172,11 +172,14 @@ jobs:
                   headers: {
                     'Content-Type': 'application/json',
                     'x-api-key': process.env.ANTHROPIC_API_KEY,
-                    'anthropic-version': '2023-06-01'
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-beta': 'server-side-fallback-2026-07-01'
                   },
                   body: JSON.stringify({
                     model: 'claude-sonnet-5-5',
                     max_tokens: 2048,
+                    output_config: { effort: 'low' },
+                    fallbacks: 'default',
                     messages: [{ role: 'user', content: prompt }]
                   })
                 });
@@ -190,7 +193,7 @@ jobs:
                 return;
               }
 
-              body = apiResult.content?.[0]?.text;
+              body = apiResult.content?.find((b) => b.type === 'text')?.text;
               if (!body) {
                 core.warning('Empty response from Claude API; writing Diff size only');
                 body = prBody;
