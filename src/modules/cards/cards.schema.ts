@@ -83,13 +83,13 @@ const DEF_FACTOR = 2
  */
 export function computeIntervalRange(nowSec: number, lastReview: number, dueDate: number): IntervalRange {
   const interval = Math.max(MIN_INTERVAL_SEC, dueDate - lastReview)
-  const urgency = (nowSec - lastReview) / interval
+  // 溢出的未学卡片 last_review 是未来的占位值；提前出现时视为刚复习过（urgency 0），避免负 urgency。
+  const urgency = Math.max(0, nowSec - lastReview) / interval
   const scale = (factor: number) => urgency >= 1
     ? interval * factor
     : interval * ((factor - 1) * urgency + 1)
   const min = Math.round(scale(MIN_FACTOR))
-  let max = Math.max(Math.round(scale(MAX_FACTOR)), min)
-  if (max <= min) max = min * 4
+  const max = Math.max(Math.round(scale(MAX_FACTOR)), min)
   const def = Math.min(Math.max(Math.round(scale(DEF_FACTOR)), min), max)
   return { min, max, def }
 }
