@@ -412,14 +412,17 @@ describe('StudySession', () => {
     expect(cardWrapper().className).toContain('invisible')
     expect(screen.getByText('adiós')).toBeTruthy()
 
-    await act(async () => review.resolve({ success: true }))
-    expect(screen.getByText('adiós')).toBeTruthy()
-    expect(screen.queryByRole('status')).toBeNull()
-
+    // slow network: the fly-away ends before the review answers; the reviewed card must not bounce back
     endAnimation(within(leaving).getByText('hello'))
     expect(screen.getByTestId('leaving-card')).toBeTruthy()
     endAnimation(leaving)
     expect(screen.queryByTestId('leaving-card')).toBeNull()
+    expect(cardWrapper().className).toContain('invisible')
+    expect(screen.getByText('adiós')).toBeTruthy()
+
+    await act(async () => review.resolve({ success: true }))
+    expect(screen.getByText('adiós')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
 
     await act(async () => reload.resolve(withCard(second)))
     expect(screen.getAllByText('adiós')).toHaveLength(1)

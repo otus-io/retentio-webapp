@@ -10,8 +10,6 @@ const RULER_TICKS = 20
 const RULER_MAJOR_EVERY = 5
 // 按住超过该时长才显示间隔，快速点击不会闪现数字
 const HOLD_REVEAL_MS = 300
-// 松手即开始淡出，淡出过程中再提交：落点仍可见，动作连贯不停顿
-const COMMIT_PAUSE_MS = 120
 // 表情嘴角在两端的最大弯曲（SVG 单位）：难端皱眉，易端微笑
 const FACE_MAX_MOUTH_BEND = 4.5
 
@@ -51,17 +49,16 @@ export default function StudyIntervalSlider({
   // 0（难）…1（易）；范围收缩时居中，表情为平嘴
   const position = range.max > range.min ? (clamp(value) - range.min) / (range.max - range.min) : 0.5
   const [committing, setCommitting] = useState(false)
-  const commitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(commitTimer.current), [])
   // 提交失败（isPending 结束但卡片未切换）时恢复可点击
   const [wasDisabled, setWasDisabled] = useState(isDisabled)
   if (wasDisabled !== isDisabled) {
     setWasDisabled(isDisabled)
     if (!isDisabled) setCommitting(false)
   }
-  const commitAfterPause = (seconds: number) => {
+  // 立即提交，淡出只是视觉效果：即使刻度随后被卸载（如翻回正面），复习也不会丢失
+  const commit = (seconds: number) => {
     setCommitting(true)
-    commitTimer.current = setTimeout(() => onCommit(seconds), COMMIT_PAUSE_MS)
+    onCommit(seconds)
   }
   // react-aria 每次方向键调整也会触发 onChangeEnd；只有指针（鼠标/触摸）松开才提交，键盘用 Enter 提交
   const pointerDown = useRef(false)
@@ -78,7 +75,7 @@ export default function StudyIntervalSlider({
       onKeyDown={(e) => {
         // 任何按键都表示键盘交互：清除指针标记，避免之前一次未移动滑块的按压让方向键直接提交
         pointerDown.current = false
-        if (e.key === 'Enter' && !committing) commitAfterPause(clamp(value))
+        if (e.key === 'Enter' && !committing) commit(clamp(value))
       }}
     >
       <div className="flex items-center gap-3">
@@ -95,7 +92,7 @@ export default function StudyIntervalSlider({
           onChangeEnd={(v) => {
             if (!pointerDown.current) return
             pointerDown.current = false
-            commitAfterPause(clamp(v as number))
+            commit(clamp(v as number))
           }}
           isDisabled={isDisabled}
         >

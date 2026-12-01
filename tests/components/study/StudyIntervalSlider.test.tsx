@@ -56,17 +56,15 @@ describe('StudyIntervalSlider', () => {
     expect(mouth()).toBe('M9 18.5 Q14 18.5 19 18.5')
   })
 
-  it('reports drags and commits the released value after a short pause, then fades out', () => {
+  it('reports drags and commits the released value right away, then fades out', () => {
     const { container, slider, onChange, onCommit } = setup()
     fireEvent.change(slider, { target: { value: '3000' } })
     expect(onChange).toHaveBeenCalledWith(3000)
 
     fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider, { target: { value: '3000' } })
-    expect(wrapper(container).className).toContain('opacity-0')
-    expect(onCommit).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(120))
     expect(onCommit).toHaveBeenCalledWith(3000)
+    expect(wrapper(container).className).toContain('opacity-0')
   })
 
   it('clamps the committed value to the real range when it collapses', () => {
@@ -74,7 +72,6 @@ describe('StudyIntervalSlider', () => {
     fireEvent.change(slider, { target: { value: '301' } })
     fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
-    act(() => vi.advanceTimersByTime(120))
     expect(onCommit).toHaveBeenCalledWith(300)
   })
 
@@ -82,20 +79,18 @@ describe('StudyIntervalSlider', () => {
     const { container, slider, rerender } = setup()
     fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
-    act(() => vi.advanceTimersByTime(120))
     rerender({ isDisabled: true })
     expect(wrapper(container).className).toContain('opacity-0')
     rerender({ isDisabled: false })
     expect(wrapper(container).className).not.toContain('opacity-0')
   })
 
-  it('drops a pending commit when unmounted during the pause', () => {
+  it('does not lose the review when unmounted right after a tap', () => {
     const { slider, onCommit, unmount } = setup()
     fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
     unmount()
-    act(() => vi.advanceTimersByTime(500))
-    expect(onCommit).not.toHaveBeenCalled()
+    expect(onCommit).toHaveBeenCalledTimes(1)
   })
 
   it('does not commit on keyboard steps; Enter commits the current value once', () => {
@@ -108,7 +103,6 @@ describe('StudyIntervalSlider', () => {
     fireEvent.keyDown(slider, { key: 'Enter' })
     expect(wrapper(container).className).toContain('opacity-0')
     fireEvent.keyDown(slider, { key: 'Enter' })
-    act(() => vi.advanceTimersByTime(120))
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit).toHaveBeenCalledWith(2500)
   })

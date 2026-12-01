@@ -54,6 +54,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [leaving, setLeaving] = useState<{ card: StudyCard, dir: 'left' | 'right' } | null>(null)
   // 飞出时垫在下面的下一张卡（来自 next_card），直到真实响应到达；若是同一张则无缝替换
   const [preview, setPreview] = useState<StudyCard | null>(null)
+  // 刚复习的卡：在下一张加载完成（或复习失败）前保持隐藏，与飞出动画的时长无关，慢网络下也不会"弹回"
+  const [reviewedId, setReviewedId] = useState<string | null>(null)
   const [interval, setIntervalSec] = useState(0)
   const [studied, setStudied] = useState(0)
   const [due, setDue] = useState<number | null>(null)
@@ -69,7 +71,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const card = result?.card?.card ?? null
   const upcoming = result?.card?.next_card ?? null
   // 当前卡正在飞出（或已被清空）且请求进行中时，露出垫底的下一张
-  const showPreview = !!preview && isPending && (!card || card.id === leaving?.card.id)
+  const showPreview = !!preview && isPending && (!card || card.id === reviewedId)
 
   const load = useCallback((filter: string) => {
     startTransition(async () => {
@@ -78,10 +80,12 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         setError(String(res.error ?? ''))
         setLeaving(null)
         setPreview(null)
+        setReviewedId(null)
         return
       }
       setError(null)
       setRevealed(false)
+      setReviewedId(null)
       setResult(res.data)
       const liveDue = res.data.stats?.due_cards
       if (liveDue != null) {
@@ -108,6 +112,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         setError(String(res.error ?? ''))
         setLeaving(null)
         setPreview(null)
+        setReviewedId(null)
         return
       }
       if (countAsStudied) setStudied((n) => n + 1)
@@ -119,6 +124,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
   const handleNext = (reviewed: StudyCard, reviewedRange: IntervalRange, seconds: number) => {
     setLeaving({ card: reviewed, dir: seconds < reviewedRange.def ? 'left' : 'right' })
+    setReviewedId(reviewed.id)
     setPreview(upcoming)
     submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), true)
   }
@@ -220,7 +226,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                 key={card.id}
                 className={clsx(
                   'absolute inset-0',
-                  card.id === leaving?.card.id && 'invisible',
+                  card.id === reviewedId && 'invisible',
                   card.id !== preview?.id && 'animate-[card-enter_220ms_ease-out]',
                 )}
               >
