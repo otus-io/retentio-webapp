@@ -98,6 +98,7 @@ async function tapScale(value?: number) {
   const slider = await screen.findByLabelText('next-review') as HTMLInputElement
   await waitFor(() => expect(slider.disabled).toBe(false))
   if (value !== undefined) fireEvent.change(slider, { target: { value: String(value) } })
+  fireEvent.pointerDown(slider)
   fireEvent.mouseUp(slider)
 }
 

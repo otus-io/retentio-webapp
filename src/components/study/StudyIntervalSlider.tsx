@@ -38,7 +38,8 @@ interface StudyIntervalSliderProps {
 
 /**
  * Hard ↔ Easy colour scale. Tapping anywhere commits that interval on release; the number shows only while
- * the pointer is held down.
+ * the pointer is held down. Keyboard users move the pin with the arrow keys (the number shows while focused)
+ * and commit with Enter.
  */
 export default function StudyIntervalSlider({
   range, value, onChange, onCommit, isDisabled, format,
@@ -58,6 +59,8 @@ export default function StudyIntervalSlider({
     setCommitting(true)
     commitTimer.current = setTimeout(() => onCommit(seconds), COMMIT_PAUSE_MS)
   }
+  // react-aria 每次方向键调整也会触发 onChangeEnd；只有指针（鼠标/触摸）松开才提交，键盘用 Enter 提交
+  const pointerDown = useRef(false)
   return (
     // 松手后（committing）整体淡出，避免下一张卡加载时刻度突然消失造成闪烁
     <div
@@ -65,6 +68,14 @@ export default function StudyIntervalSlider({
         'group/scale flex flex-col gap-3 transition-opacity duration-200',
         (committing || isDisabled) && 'pointer-events-none opacity-0',
       )}
+      onPointerDownCapture={() => {
+        pointerDown.current = true
+      }}
+      onKeyDown={(e) => {
+        // 任何按键都表示键盘交互：清除指针标记，避免之前一次未移动滑块的按压让方向键直接提交
+        pointerDown.current = false
+        if (e.key === 'Enter' && !committing) commitAfterPause(clamp(value))
+      }}
     >
       <div className="flex items-center gap-3">
         <span className="text-xs text-muted">{t('hard')}</span>
@@ -77,7 +88,11 @@ export default function StudyIntervalSlider({
           step={1}
           value={value}
           onChange={(v) => onChange(Math.min(v as number, range.max))}
-          onChangeEnd={(v) => commitAfterPause(clamp(v as number))}
+          onChangeEnd={(v) => {
+            if (!pointerDown.current) return
+            pointerDown.current = false
+            commitAfterPause(clamp(v as number))
+          }}
           isDisabled={isDisabled}
         >
           {/* HeroUI 轨道两端有 12px 透明边框供滑块停靠，且起点边框会被涂成主题蓝；改为两端色并把渐变限制在边框内，
@@ -107,44 +122,47 @@ export default function StudyIntervalSlider({
               className="bg-transparent shadow-none after:hidden"
               style={{ backgroundColor: 'transparent' }}
             >
-              {({ isDragging }) => (
-                <span
-                  className={clsx(
-                    'pointer-events-none absolute bottom-1/2 left-1/2 flex -translate-x-1/2 flex-col items-center',
-                    'origin-bottom transition-[scale] group-hover/scale:scale-110',
-                    isDragging && 'scale-110',
-                  )}
-                >
-                  <HoldReveal active={isDragging}>
-                    <span
-                      className={clsx(
-                        'mb-1 whitespace-nowrap rounded-full px-2 py-0.5 shadow',
-                        'text-xs font-medium text-white tabular-nums',
-                      )}
-                      style={{ backgroundColor: intervalScaleColor(value, range) }}
-                    >
-                      {format(clamp(value))}
-                    </span>
-                  </HoldReveal>
-                  {/* 钉子可点击，并向四周扩大 8px 的隐形触控区域 */}
+              {({ isDragging, isFocusVisible }) => {
+                const label = (
                   <span
                     className={clsx(
-                      'pointer-events-auto relative cursor-grab active:cursor-grabbing',
-                      "before:absolute before:-inset-2 before:content-['']",
+                      'mb-1 whitespace-nowrap rounded-full px-2 py-0.5 shadow',
+                      'text-xs font-medium text-white tabular-nums',
+                    )}
+                    style={{ backgroundColor: intervalScaleColor(value, range) }}
+                  >
+                    {format(clamp(value))}
+                  </span>
+                )
+                return (
+                  <span
+                    className={clsx(
+                      'pointer-events-none absolute bottom-1/2 left-1/2 flex -translate-x-1/2 flex-col items-center',
+                      'origin-bottom transition-[scale] group-hover/scale:scale-110',
+                      isDragging && 'scale-110',
                     )}
                   >
-                    <svg width="24" height="32" viewBox="0 0 24 32" className="block drop-shadow-sm">
-                      <path
-                        d="M12 31C12 31 2 19.5 2 12a10 10 0 0 1 20 0c0 7.5-10 19-10 19z"
-                        fill={intervalScaleColor(value, range)}
-                        stroke="white"
-                        strokeWidth="2"
-                      />
-                      <circle cx="12" cy="12" r="4" fill="white" />
-                    </svg>
+                    {isFocusVisible ? label : <HoldReveal active={isDragging}>{label}</HoldReveal>}
+                    {/* 钉子可点击，并向四周扩大 8px 的隐形触控区域 */}
+                    <span
+                      className={clsx(
+                        'pointer-events-auto relative cursor-grab active:cursor-grabbing',
+                        "before:absolute before:-inset-2 before:content-['']",
+                      )}
+                    >
+                      <svg width="24" height="32" viewBox="0 0 24 32" className="block drop-shadow-sm">
+                        <path
+                          d="M12 31C12 31 2 19.5 2 12a10 10 0 0 1 20 0c0 7.5-10 19-10 19z"
+                          fill={intervalScaleColor(value, range)}
+                          stroke="white"
+                          strokeWidth="2"
+                        />
+                        <circle cx="12" cy="12" r="4" fill="white" />
+                      </svg>
+                    </span>
                   </span>
-                </span>
-              )}
+                )
+              }}
             </Slider.Thumb>
           </Slider.Track>
         </Slider>

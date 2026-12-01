@@ -54,6 +54,7 @@ describe('StudyIntervalSlider', () => {
     fireEvent.change(slider, { target: { value: '3000' } })
     expect(onChange).toHaveBeenCalledWith(3000)
 
+    fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider, { target: { value: '3000' } })
     expect(wrapper(container).className).toContain('opacity-0')
     expect(onCommit).not.toHaveBeenCalled()
@@ -64,6 +65,7 @@ describe('StudyIntervalSlider', () => {
   it('clamps the committed value to the real range when it collapses', () => {
     const { slider, onCommit } = setup({ min: 300, max: 300, def: 300 })
     fireEvent.change(slider, { target: { value: '301' } })
+    fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
     act(() => vi.advanceTimersByTime(120))
     expect(onCommit).toHaveBeenCalledWith(300)
@@ -71,6 +73,7 @@ describe('StudyIntervalSlider', () => {
 
   it('fades out while disabled and becomes usable again after a failed submit', () => {
     const { container, slider, rerender } = setup()
+    fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
     act(() => vi.advanceTimersByTime(120))
     rerender({ isDisabled: true })
@@ -81,10 +84,44 @@ describe('StudyIntervalSlider', () => {
 
   it('drops a pending commit when unmounted during the pause', () => {
     const { slider, onCommit, unmount } = setup()
+    fireEvent.pointerDown(slider)
     fireEvent.mouseUp(slider)
     unmount()
     act(() => vi.advanceTimersByTime(500))
     expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('does not commit on keyboard steps; Enter commits the current value once', () => {
+    const { container, slider, onCommit } = setup(range, 2500)
+    fireEvent.mouseUp(slider)
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    act(() => vi.advanceTimersByTime(500))
+    expect(onCommit).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(slider, { key: 'Enter' })
+    expect(wrapper(container).className).toContain('opacity-0')
+    fireEvent.keyDown(slider, { key: 'Enter' })
+    act(() => vi.advanceTimersByTime(120))
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenCalledWith(2500)
+  })
+
+  it('does not let an earlier press outside the slider turn a key step into a commit', () => {
+    const { slider, onCommit } = setup()
+    fireEvent.pointerDown(screen.getByText('scale-hint'))
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    fireEvent.mouseUp(slider)
+    act(() => vi.advanceTimersByTime(500))
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('shows the interval right away while the thumb has keyboard focus', () => {
+    setup(range, 900)
+    const thumb = screen.getByTestId('slider-thumb')
+    fireEvent.focus(thumb)
+    expect(screen.getByText('900s')).toBeTruthy()
+    fireEvent.blur(thumb)
+    expect(screen.queryByText('900s')).toBeNull()
   })
 
   it('reveals the interval only after the thumb is held, never on a quick tap', () => {

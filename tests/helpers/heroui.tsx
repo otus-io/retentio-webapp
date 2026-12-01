@@ -59,12 +59,20 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
   'Slider.Track': ({ children, style }) => (
     <div data-testid="slider-track" style={style as CSSProperties}>{render(children)}</div>
   ),
-  // Pressing the thumb (mouseDown … mouseUp) drives the render prop's isDragging.
+  // Pressing the thumb (mouseDown … mouseUp) drives isDragging; focus/blur stand in for keyboard focus-visible.
   'Slider.Thumb': function Thumb({ children }) {
     const [isDragging, setDragging] = useState(false)
+    const [isFocusVisible, setFocusVisible] = useState(false)
     return (
-      <div data-testid="slider-thumb" onMouseDown={() => setDragging(true)} onMouseUp={() => setDragging(false)}>
-        {typeof children === 'function' ? children({ isDragging }) : children}
+      <div
+        data-testid="slider-thumb"
+        tabIndex={0}
+        onMouseDown={() => setDragging(true)}
+        onMouseUp={() => setDragging(false)}
+        onFocus={() => setFocusVisible(true)}
+        onBlur={() => setFocusVisible(false)}
+      >
+        {typeof children === 'function' ? children({ isDragging, isFocusVisible }) : children}
       </div>
     )
   },
