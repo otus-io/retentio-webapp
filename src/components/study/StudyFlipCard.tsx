@@ -23,7 +23,7 @@ const isInteractive = (e: MouseEvent) => !!(e.target as HTMLElement).closest('bu
 export default function StudyFlipCard({ revealed, onFlip, label, front, back }: StudyFlipCardProps) {
   return (
     <div
-      className="relative h-[min(60vh,28rem)] cursor-pointer perspective-[1200px]"
+      className="relative h-[min(60vh,28rem)] cursor-pointer perspective-[2000px]"
       onClick={(e) => {
         if (!isInteractive(e)) onFlip()
       }}

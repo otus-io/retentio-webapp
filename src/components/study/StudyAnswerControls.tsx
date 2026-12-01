@@ -12,10 +12,10 @@ interface StudyAnswerControlsProps {
   onIntervalChange: (seconds: number) => void
   isPending: boolean
   onShowAnswer: () => void
-  onNext: () => void
+  onNext: (seconds: number) => void
 }
 
-/** Show answer on the front; the interval ruler and Next on the back. */
+/** Show answer on the front; on the back, tapping the interval scale submits and moves to the next card. */
 export default function StudyAnswerControls({
   revealed, range, interval, onIntervalChange, isPending, onShowAnswer, onNext,
 }: StudyAnswerControlsProps) {
@@ -31,15 +31,13 @@ export default function StudyAnswerControls({
     )
   }
   return (
-    <div className="flex flex-col gap-4">
-      <StudyIntervalSlider
-        range={range}
-        value={interval}
-        onChange={onIntervalChange}
-        isDisabled={isPending}
-        format={format}
-      />
-      <AppButton className="self-center" isPending={isPending} onPress={onNext}>{t('next')}</AppButton>
-    </div>
+    <StudyIntervalSlider
+      range={range}
+      value={interval}
+      onChange={onIntervalChange}
+      onCommit={onNext}
+      isDisabled={isPending}
+      format={format}
+    />
   )
 }

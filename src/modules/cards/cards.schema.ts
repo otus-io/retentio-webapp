@@ -94,6 +94,33 @@ export function computeIntervalRange(nowSec: number, lastReview: number, dueDate
   return { min, max, def }
 }
 
+type Oklch = [lightness: number, chroma: number, hue: number]
+
+// 难（红）→ 易（蓝）一次连续扫过色相，经过琥珀、绿、青；在 OKLCH 中插值，亮度恒定，过渡在视觉上均匀平滑。
+const HARD_OKLCH: Oklch = [0.66, 0.18, 28]
+const EASY_OKLCH: Oklch = [0.66, 0.16, 255]
+const GRADIENT_STOPS = 20
+
+const oklch = ([l, c, h]: Oklch) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`
+const mixOklch = (a: Oklch, b: Oklch, t: number): Oklch => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as Oklch
+
+/** 间隔刻度上某个值的颜色：从 min（红）到 max（蓝）按位置线性过渡；范围收缩时取中间色。 */
+export function intervalScaleColor(seconds: number, range: IntervalRange): string {
+  const { min, max } = range
+  if (max <= min) return oklch(mixOklch(HARD_OKLCH, EASY_OKLCH, 0.5))
+  const t = (Math.min(Math.max(seconds, min), max) - min) / (max - min)
+  return oklch(mixOklch(HARD_OKLCH, EASY_OKLCH, t))
+}
+
+/** 刻度轨道的 CSS 渐变，从 intervalScaleColor 均匀取样。 */
+export function intervalScaleGradient(range: IntervalRange): string {
+  const stops = Array.from({ length: GRADIENT_STOPS + 1 }, (_, i) => {
+    const t = i / GRADIENT_STOPS
+    return `${intervalScaleColor(range.min + (range.max - range.min) * t, range)} ${t * 100}%`
+  })
+  return `linear-gradient(to right, ${stops.join(', ')})`
+}
+
 export type IntervalUnit = 'second' | 'minute' | 'hour' | 'day' | 'month' | 'year'
 
 const UNITS: [IntervalUnit, number][] = [

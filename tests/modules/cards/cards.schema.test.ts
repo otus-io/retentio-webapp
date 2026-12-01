@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeIntervalRange,
+  intervalScaleColor,
+  intervalScaleGradient,
   intervalToUnit,
   parseMediaUrl,
   reviewDayToDate,
@@ -32,6 +34,33 @@ describe('computeIntervalRange', () => {
   it('treats a future last_review (overflow unseen card) as urgency 0', () => {
     // served 2h before its queue slot: last = due - 1 → interval floored to 300
     expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 300, max: 300, def: 300 })
+  })
+})
+
+describe('interval scale colours', () => {
+  const range = { min: 500, max: 4000, def: 2000 }
+  const HARD = 'oklch(0.660 0.180 28.0)'
+  const EASY = 'oklch(0.660 0.160 255.0)'
+  const MIDDLE = 'oklch(0.660 0.170 141.5)'
+
+  it('sweeps from red at min to blue at max, clamping outside the range', () => {
+    expect(intervalScaleColor(500, range)).toBe(HARD)
+    expect(intervalScaleColor(2250, range)).toBe(MIDDLE)
+    expect(intervalScaleColor(4000, range)).toBe(EASY)
+    expect(intervalScaleColor(0, range)).toBe(HARD)
+    expect(intervalScaleColor(9999, range)).toBe(EASY)
+  })
+
+  it('uses the middle colour for a collapsed range', () => {
+    expect(intervalScaleColor(300, { min: 300, max: 300, def: 300 })).toBe(MIDDLE)
+  })
+
+  it('samples the sweep into an evenly spaced gradient', () => {
+    const gradient = intervalScaleGradient(range)
+    expect(gradient.startsWith(`linear-gradient(to right, ${HARD} 0%, `)).toBe(true)
+    expect(gradient.endsWith(`${EASY} 100%)`)).toBe(true)
+    expect(gradient).toContain(`${MIDDLE} 50%`)
+    expect(gradient.match(/oklch\(/g)).toHaveLength(21)
   })
 })
 

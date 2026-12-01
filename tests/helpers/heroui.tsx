@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- test-only module of mocks */
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 
 interface Props {
   children?: ReactNode | ((...args: unknown[]) => ReactNode)
@@ -40,7 +40,8 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
       {render(children)}
     </label>
   ),
-  Slider: ({ children, value, minValue, maxValue, onChange, ...rest }) => (
+  // Releasing the input (mouseUp) stands in for react-aria's onChangeEnd.
+  Slider: ({ children, value, minValue, maxValue, onChange, onChangeEnd, isDisabled, ...rest }) => (
     <div>
       <input
         type="range"
@@ -48,11 +49,35 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
         value={value as number}
         min={minValue as number}
         max={maxValue as number}
+        disabled={!!isDisabled}
         onChange={(e) => (onChange as (v: number) => void)(Number(e.target.value))}
+        onMouseUp={(e) => (onChangeEnd as ((v: number) => void) | undefined)?.(Number(e.currentTarget.value))}
+        // Like react-aria's useMove, arrow keys stop propagating past the slider.
+        onKeyDown={(e) => e.key.startsWith('Arrow') && e.stopPropagation()}
       />
       {render(children)}
     </div>
   ),
+  'Slider.Track': ({ children, style }) => (
+    <div data-testid="slider-track" style={style as CSSProperties}>{render(children)}</div>
+  ),
+  // Pressing the thumb (mouseDown … mouseUp) drives isDragging; focus/blur stand in for keyboard focus-visible.
+  'Slider.Thumb': function Thumb({ children }) {
+    const [isDragging, setDragging] = useState(false)
+    const [isFocusVisible, setFocusVisible] = useState(false)
+    return (
+      <div
+        data-testid="slider-thumb"
+        tabIndex={0}
+        onMouseDown={() => setDragging(true)}
+        onMouseUp={() => setDragging(false)}
+        onFocus={() => setFocusVisible(true)}
+        onBlur={() => setFocusVisible(false)}
+      >
+        {typeof children === 'function' ? children({ isDragging, isFocusVisible }) : children}
+      </div>
+    )
+  },
   Spinner: () => <div role="status" />,
   Form: ({ children, action }) => <form action={action as never}>{render(children)}</form>,
 }

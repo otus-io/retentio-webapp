@@ -516,6 +516,7 @@
     "delete-card": "Delete card",
     "delete-card-confirm": "Only this card will be removed. The fact and other cards for it stay in the deck.",
     "next-review": "Next review in",
+    "scale-hint": "Tap anywhere on the scale",
     "next": "Next",
     "show-answer": "Show answer",
     "report-sent": "Issue reported",
