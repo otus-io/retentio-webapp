@@ -72,9 +72,12 @@ export default function StudyIntervalSlider({
       onPointerDownCapture={() => {
         pointerDown.current = true
       }}
-      onKeyDown={(e) => {
-        // 任何按键都表示键盘交互：清除指针标记，避免之前一次未移动滑块的按压让方向键直接提交
+      // 任何按键都表示键盘交互：清除指针标记，避免之前一次未移动滑块的按压让方向键直接提交；
+      // 用捕获阶段，因为 react-aria 会阻止方向键冒泡
+      onKeyDownCapture={() => {
         pointerDown.current = false
+      }}
+      onKeyDown={(e) => {
         if (e.key === 'Enter' && !committing) commit(clamp(value))
       }}
     >

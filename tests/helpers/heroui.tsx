@@ -52,6 +52,8 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
         disabled={!!isDisabled}
         onChange={(e) => (onChange as (v: number) => void)(Number(e.target.value))}
         onMouseUp={(e) => (onChangeEnd as ((v: number) => void) | undefined)?.(Number(e.currentTarget.value))}
+        // Like react-aria's useMove, arrow keys stop propagating past the slider.
+        onKeyDown={(e) => e.key.startsWith('Arrow') && e.stopPropagation()}
       />
       {render(children)}
     </div>
