@@ -12,6 +12,8 @@ const RULER_MAJOR_EVERY = 5
 const HOLD_REVEAL_MS = 300
 // 松手即开始淡出，淡出过程中再提交：落点仍可见，动作连贯不停顿
 const COMMIT_PAUSE_MS = 120
+// 表情嘴角在两端的最大弯曲（SVG 单位）：难端皱眉，易端微笑
+const FACE_MAX_MOUTH_BEND = 4.5
 
 /** Renders children only after `active` has stayed true for HOLD_REVEAL_MS. */
 function HoldReveal({ active, children }: { active: boolean, children: ReactNode }) {
@@ -46,6 +48,8 @@ export default function StudyIntervalSlider({
 }: StudyIntervalSliderProps) {
   const t = useTranslations('study')
   const clamp = (v: number) => Math.min(Math.max(v, range.min), range.max)
+  // 0（难）…1（易）；范围收缩时居中，表情为平嘴
+  const position = range.max > range.min ? (clamp(value) - range.min) / (range.max - range.min) : 0.5
   const [committing, setCommitting] = useState(false)
   const commitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(commitTimer.current), [])
@@ -117,7 +121,8 @@ export default function StudyIntervalSlider({
                 />
               ))}
             </div>
-            {/* 地图钉：透明的 HeroUI 滑块容器 + 立在轨道上的 SVG 钉子；钉子是滑块的子元素，按下钉头等同按下滑块 */}
+            {/* 表情徽章：透明的 HeroUI 滑块容器 + 压在轨道上的圆脸，填充当前位置的颜色，嘴角从皱眉（难）变为微笑（易）；
+                徽章是滑块的子元素，按下徽章等同按下滑块 */}
             <Slider.Thumb
               className="bg-transparent shadow-none after:hidden"
               style={{ backgroundColor: 'transparent' }}
@@ -126,7 +131,7 @@ export default function StudyIntervalSlider({
                 const label = (
                   <span
                     className={clsx(
-                      'mb-1 whitespace-nowrap rounded-full px-2 py-0.5 shadow',
+                      'whitespace-nowrap rounded-full px-2 py-0.5 shadow',
                       'text-xs font-medium text-white tabular-nums',
                     )}
                     style={{ backgroundColor: intervalScaleColor(value, range) }}
@@ -135,29 +140,39 @@ export default function StudyIntervalSlider({
                   </span>
                 )
                 return (
-                  <span
-                    className={clsx(
-                      'pointer-events-none absolute bottom-1/2 left-1/2 flex -translate-x-1/2 flex-col items-center',
-                      'origin-bottom transition-[scale] group-hover/scale:scale-110',
-                      isDragging && 'scale-110',
-                    )}
-                  >
-                    {isFocusVisible ? label : <HoldReveal active={isDragging}>{label}</HoldReveal>}
-                    {/* 钉子可点击，并向四周扩大 8px 的隐形触控区域 */}
+                  <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                    <span className="absolute bottom-full left-1/2 mb-3 -translate-x-1/2">
+                      {isFocusVisible ? label : <HoldReveal active={isDragging}>{label}</HoldReveal>}
+                    </span>
+                    {/* 徽章可点击，并向四周扩大 8px 的隐形触控区域 */}
                     <span
+                      data-testid="scale-face"
                       className={clsx(
-                        'pointer-events-auto relative cursor-grab active:cursor-grabbing',
+                        'pointer-events-auto relative block cursor-grab active:cursor-grabbing',
+                        'transition-[scale] group-hover/scale:scale-110',
                         "before:absolute before:-inset-2 before:content-['']",
+                        isDragging && 'scale-115',
                       )}
                     >
-                      <svg width="24" height="32" viewBox="0 0 24 32" className="block drop-shadow-sm">
-                        <path
-                          d="M12 31C12 31 2 19.5 2 12a10 10 0 0 1 20 0c0 7.5-10 19-10 19z"
+                      <svg width="28" height="28" viewBox="0 0 28 28" className="block drop-shadow-sm" aria-hidden>
+                        <circle
+                          cx="14"
+                          cy="14"
+                          r="12.5"
                           fill={intervalScaleColor(value, range)}
                           stroke="white"
                           strokeWidth="2"
                         />
-                        <circle cx="12" cy="12" r="4" fill="white" />
+                        <circle cx="10" cy="12" r="1.6" fill="white" />
+                        <circle cx="18" cy="12" r="1.6" fill="white" />
+                        <path
+                          data-testid="scale-face-mouth"
+                          d={`M9 18.5 Q14 ${18.5 + (position - 0.5) * 2 * FACE_MAX_MOUTH_BEND} 19 18.5`}
+                          fill="none"
+                          stroke="white"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                        />
                       </svg>
                     </span>
                   </span>

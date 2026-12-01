@@ -5,7 +5,7 @@ vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).hero
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 
 import StudyIntervalSlider from '@/components/study/StudyIntervalSlider'
-import { type IntervalRange, intervalScaleColor } from '@/modules/cards/cards.schema'
+import type { IntervalRange } from '@/modules/cards/cards.schema'
 
 const range: IntervalRange = { min: 500, max: 4000, def: 2000 }
 
@@ -44,9 +44,16 @@ describe('StudyIntervalSlider', () => {
     expect(screen.queryByText('2000s')).toBeNull()
   })
 
-  it('paints the pin with the scale colour at the current value', () => {
-    const { container } = setup(range, 1000)
-    expect(container.querySelector('path')?.getAttribute('fill')).toBe(intervalScaleColor(1000, range))
+  it('marks the value with a face that frowns at Hard, smiles at Easy and is neutral when collapsed', () => {
+    const mouth = () => screen.getByTestId('scale-face-mouth').getAttribute('d')
+    const { unmount } = setup(range, range.min)
+    expect(mouth()).toBe('M9 18.5 Q14 14 19 18.5')
+    unmount()
+    const easy = setup(range, range.max)
+    expect(mouth()).toBe('M9 18.5 Q14 23 19 18.5')
+    easy.unmount()
+    setup({ min: 300, max: 300, def: 300 })
+    expect(mouth()).toBe('M9 18.5 Q14 18.5 19 18.5')
   })
 
   it('reports drags and commits the released value after a short pause, then fades out', () => {
