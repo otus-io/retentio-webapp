@@ -78,7 +78,7 @@ export default function StudyIntervalSlider({
         pointerDown.current = false
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && !committing) commit(clamp(value))
+        if (e.key === 'Enter' && !committing && !isDisabled) commit(clamp(value))
       }}
     >
       <div className="flex items-center gap-3">
@@ -149,9 +149,9 @@ export default function StudyIntervalSlider({
                       data-testid="scale-face"
                       className={clsx(
                         'pointer-events-auto relative block cursor-grab active:cursor-grabbing',
-                        'transition-[scale] group-hover/scale:scale-110',
+                        'transition-[scale]',
                         "before:absolute before:-inset-2 before:content-['']",
-                        isDragging && 'scale-115',
+                        isDragging ? 'scale-115' : 'group-hover/scale:scale-110',
                       )}
                     >
                       <svg width="28" height="28" viewBox="0 0 28 28" className="block drop-shadow-sm" aria-hidden>

@@ -155,4 +155,19 @@ describe('StudyIntervalSlider', () => {
     fireEvent.change(slider, { target: { value: '301' } })
     expect(onChange).toHaveBeenCalledWith(300)
   })
+
+  it('ignores Enter while disabled', () => {
+    const { slider, onCommit } = setup(range, 2500, true)
+    fireEvent.keyDown(slider, { key: 'Enter' })
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('grows the face while dragging instead of keeping the hover size', () => {
+    setup()
+    const face = () => screen.getByTestId('scale-face').className
+    expect(face()).toContain('group-hover/scale:scale-110')
+    fireEvent.mouseDown(screen.getByTestId('slider-thumb'))
+    expect(face()).toContain('scale-115')
+    expect(face()).not.toContain('group-hover/scale:scale-110')
+  })
 })

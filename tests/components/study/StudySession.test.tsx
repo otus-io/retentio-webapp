@@ -445,4 +445,29 @@ describe('StudySession', () => {
     expect(screen.queryByTestId('leaving-card')).toBeNull()
     expect(cardWrapper().className).not.toContain('invisible')
   })
+
+  it('does not show the last review preview while a hide reloads', async () => {
+    const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
+    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null } }
+    const reload = deferred<unknown>()
+    actions.getNextCardAction
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(withCard(second))
+      .mockReturnValueOnce(reload.promise)
+    actions.reviewCardAction.mockResolvedValue({ success: true })
+    actions.hideCardAction.mockResolvedValue({ success: true })
+    render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    await clickWhenEnabled('show-answer')
+    await tapScale(1000)
+    await waitFor(() => expect(cardWrapper().className).not.toContain('invisible'))
+    expect(screen.getAllByText('adiós')).toHaveLength(1)
+
+    fireEvent.click(screen.getByText('hide-card'))
+    await waitFor(() => expect(actions.hideCardAction).toHaveBeenCalledWith({ deckId: 'd1', cardId: 'c2' }))
+    await waitFor(() => expect(actions.getNextCardAction).toHaveBeenCalledTimes(3))
+    expect(screen.queryByText('adiós')).toBeNull()
+    await act(async () => reload.resolve(withCard(null)))
+    expect(await screen.findByText('caught-up-title')).toBeTruthy()
+  })
 })

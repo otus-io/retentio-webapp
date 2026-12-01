@@ -70,8 +70,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [range, setRange] = useState<IntervalRange | null>(null)
   const card = result?.card?.card ?? null
   const upcoming = result?.card?.next_card ?? null
-  // 当前卡正在飞出（或已被清空）且请求进行中时，露出垫底的下一张
-  const showPreview = !!preview && isPending && (!card || card.id === reviewedId)
+  // 复习请求进行中、当前卡正在飞出（或已被清空）时，露出垫底的下一张；隐藏/删除不复用上次的预览
+  const showPreview = !!preview && isPending && !!reviewedId && (!card || card.id === reviewedId)
 
   const load = useCallback((filter: string) => {
     startTransition(async () => {
