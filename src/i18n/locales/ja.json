@@ -510,6 +510,7 @@
     "delete-card": "カードを削除",
     "delete-card-confirm": "このカードのみ削除されます。対応する項目とその他のカードはデッキに残ります。",
     "next-review": "次の復習まで",
+    "scale-hint": "スケールのどこでもタップ",
     "next": "次へ",
     "show-answer": "答えを表示",
     "report-sent": "問題を報告しました",

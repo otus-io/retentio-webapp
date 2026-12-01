@@ -516,6 +516,7 @@
     "delete-card": "删除卡片",
     "delete-card-confirm": "只会删除这一张卡片；对应的词条及其他卡片仍会保留。",
     "next-review": "下次复习",
+    "scale-hint": "点击刻度任意位置",
     "next": "下一张",
     "show-answer": "显示答案",
     "report-sent": "问题已报告",

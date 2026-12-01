@@ -23,11 +23,12 @@ import {
   type NextCardResult,
   reviewCardAction,
 } from '@/modules/cards/cards.action'
-import { computeIntervalRange, type IntervalRange } from '@/modules/cards/cards.schema'
+import { computeIntervalRange, type IntervalRange, type StudyCard } from '@/modules/cards/cards.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
 import type { Tag } from '@/modules/tags/tags.schema'
 import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
+import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
 import type { Key } from 'react'
 import { useCallback, useEffect, useState, useTransition } from 'react'
@@ -48,6 +49,11 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [result, setResult] = useState<NextCardResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState(false)
+  // 像 Tinder：复习后旧卡的快照向选择方向飞出（点在默认值左侧偏难→向左，右侧偏易→向右）。
+  // 快照与数据加载解耦，动画播完自行移除，因此网络再快也不会把飞行中的卡截断。
+  const [leaving, setLeaving] = useState<{ card: StudyCard, dir: 'left' | 'right' } | null>(null)
+  // 飞出时垫在下面的下一张卡（来自 next_card），直到真实响应到达；若是同一张则无缝替换
+  const [preview, setPreview] = useState<StudyCard | null>(null)
   const [interval, setIntervalSec] = useState(0)
   const [studied, setStudied] = useState(0)
   const [due, setDue] = useState<number | null>(null)
@@ -61,12 +67,17 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
   const [range, setRange] = useState<IntervalRange | null>(null)
   const card = result?.card?.card ?? null
+  const upcoming = result?.card?.next_card ?? null
+  // 当前卡正在飞出（或已被清空）且请求进行中时，露出垫底的下一张
+  const showPreview = !!preview && isPending && (!card || card.id === leaving?.card.id)
 
   const load = useCallback((filter: string) => {
     startTransition(async () => {
       const res = await getNextCardAction(deck.id, filter === ALL_TAGS ? undefined : filter)
       if (!res.success || !res.data) {
         setError(String(res.error ?? ''))
+        setLeaving(null)
+        setPreview(null)
         return
       }
       setError(null)
@@ -95,6 +106,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
       const res = await mutate()
       if (!res.success) {
         setError(String(res.error ?? ''))
+        setLeaving(null)
+        setPreview(null)
         return
       }
       if (countAsStudied) setStudied((n) => n + 1)
@@ -104,8 +117,10 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     })
   }, [load, tagId])
 
-  const handleNext = (cardId: string) => {
-    submit(() => reviewCardAction({ deckId: deck.id, cardId, interval }), true)
+  const handleNext = (reviewed: StudyCard, reviewedRange: IntervalRange, seconds: number) => {
+    setLeaving({ card: reviewed, dir: seconds < reviewedRange.def ? 'left' : 'right' })
+    setPreview(upcoming)
+    submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), true)
   }
 
   const handleMenu = (cardId: string) => (key: Key) => {
@@ -167,7 +182,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
         <AppError error={error} />
 
-        {!result && isPending && (
+        {!result && isPending && !leaving && !showPreview && (
           <div className="flex justify-center py-16"><Spinner /></div>
         )}
 
@@ -188,27 +203,78 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           </Card>
         )}
 
-        {card && range && (
-          <>
-            <StudyFlipCard
-              key={card.id}
-              revealed={revealed}
-              onFlip={() => setRevealed((r) => !r)}
-              label={t('flip-card')}
-              front={<StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />}
-              back={<StudyCardSide entries={card.back} deckId={deck.id} factId={card.fact_id} imported={imported} />}
-            />
+        {(card || leaving || showPreview) && (
+          <div className="relative h-[min(60vh,28rem)]">
+            {showPreview && preview && (
+              <Card
+                className={clsx(
+                  'absolute inset-0 animate-[card-enter_300ms_ease-out]',
+                  'justify-center overflow-y-auto py-6',
+                )}
+              >
+                <StudyCardSide entries={preview.front} deckId={deck.id} factId={preview.fact_id} imported={imported} />
+              </Card>
+            )}
+            {card && range && (
+              <div
+                key={card.id}
+                className={clsx(
+                  'absolute inset-0',
+                  card.id === leaving?.card.id && 'invisible',
+                  card.id !== preview?.id && 'animate-[card-enter_220ms_ease-out]',
+                )}
+              >
+                <StudyFlipCard
+                  revealed={revealed}
+                  onFlip={() => setRevealed((r) => !r)}
+                  label={t('flip-card')}
+                  front={(
+                    <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />
+                  )}
+                  back={(
+                    <StudyCardSide entries={card.back} deckId={deck.id} factId={card.fact_id} imported={imported} />
+                  )}
+                />
+              </div>
+            )}
+            {leaving && (
+              <div
+                key={`leaving-${leaving.card.id}`}
+                aria-hidden
+                data-testid="leaving-card"
+                className={clsx(
+                  'pointer-events-none absolute inset-0',
+                  leaving.dir === 'left'
+                    ? 'animate-[card-exit-left_350ms_ease-in_forwards]'
+                    : 'animate-[card-exit-right_350ms_ease-in_forwards]',
+                )}
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget) setLeaving(null)
+                }}
+              >
+                <Card className="size-full justify-center overflow-y-auto py-6">
+                  <StudyCardSide
+                    entries={leaving.card.back}
+                    deckId={deck.id}
+                    factId={leaving.card.fact_id}
+                    imported={imported}
+                  />
+                </Card>
+              </div>
+            )}
+          </div>
+        )}
 
-            <StudyAnswerControls
-              revealed={revealed}
-              range={range}
-              interval={interval}
-              onIntervalChange={setIntervalSec}
-              isPending={isPending}
-              onShowAnswer={() => setRevealed(true)}
-              onNext={() => handleNext(card.id)}
-            />
-          </>
+        {card && range && (
+          <StudyAnswerControls
+            revealed={revealed}
+            range={range}
+            interval={interval}
+            onIntervalChange={setIntervalSec}
+            isPending={isPending}
+            onShowAnswer={() => setRevealed(true)}
+            onNext={(seconds) => handleNext(card, range, seconds)}
+          />
         )}
       </div>
 

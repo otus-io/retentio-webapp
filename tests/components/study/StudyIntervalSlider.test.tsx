@@ -1,46 +1,120 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 
 import StudyIntervalSlider from '@/components/study/StudyIntervalSlider'
+import { type IntervalRange, intervalScaleColor } from '@/modules/cards/cards.schema'
 
-function renderSlider(min: number, max: number, onChange = vi.fn()) {
-  render(
-    <StudyIntervalSlider
-      range={{ min, max, def: min }}
-      value={min}
-      onChange={onChange}
-      isDisabled={false}
-      format={String}
-    />,
-  )
-  return screen.getByLabelText('next-review') as HTMLInputElement
+const range: IntervalRange = { min: 500, max: 4000, def: 2000 }
+
+function setup(r: IntervalRange = range, value = r.def, isDisabled = false) {
+  const onChange = vi.fn()
+  const onCommit = vi.fn()
+  const props = { range: r, value, onChange, onCommit, isDisabled, format: (s: number) => `${s}s` }
+  const view = render(<StudyIntervalSlider {...props} />)
+  const slider = screen.getByLabelText('next-review') as HTMLInputElement
+  const rerender = (next: Partial<typeof props>) => view.rerender(<StudyIntervalSlider {...props} {...next} />)
+  return { ...view, slider, onChange, onCommit, rerender }
 }
 
+const wrapper = (container: HTMLElement) => container.firstElementChild as HTMLElement
+
 describe('StudyIntervalSlider', () => {
-  it('passes the range bounds through', () => {
-    const slider = renderSlider(500, 4000)
-    expect(slider.min).toBe('500')
-    expect(slider.max).toBe('4000')
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('passes the range bounds through and keeps max above min for a collapsed range', () => {
+    const { slider, unmount } = setup()
+    expect([slider.min, slider.max]).toEqual(['500', '4000'])
+    unmount()
+    const collapsed = setup({ min: 300, max: 300, def: 300 })
+    expect([collapsed.slider.min, collapsed.slider.max]).toEqual(['300', '301'])
   })
 
-  it('keeps max above min when the range collapses to one point', () => {
-    const slider = renderSlider(300, 300)
-    expect(slider.min).toBe('300')
-    expect(slider.max).toBe('301')
+  it('shows the captions, the tap hint and ruler ticks, but no interval at rest', () => {
+    const { container } = setup()
+    expect(screen.getByText('hard')).toBeTruthy()
+    expect(screen.getByText('easy')).toBeTruthy()
+    expect(screen.getByText('scale-hint')).toBeTruthy()
+    const ticks = container.querySelectorAll('[aria-hidden] > span')
+    expect(ticks).toHaveLength(21)
+    expect([...ticks].filter((t) => t.className.includes('h-2.5'))).toHaveLength(5)
+    expect(screen.queryByText('2000s')).toBeNull()
+  })
+
+  it('paints the pin with the scale colour at the current value', () => {
+    const { container } = setup(range, 1000)
+    expect(container.querySelector('path')?.getAttribute('fill')).toBe(intervalScaleColor(1000, range))
+  })
+
+  it('reports drags and commits the released value after a short pause, then fades out', () => {
+    const { container, slider, onChange, onCommit } = setup()
+    fireEvent.change(slider, { target: { value: '3000' } })
+    expect(onChange).toHaveBeenCalledWith(3000)
+
+    fireEvent.mouseUp(slider, { target: { value: '3000' } })
+    expect(wrapper(container).className).toContain('opacity-0')
+    expect(onCommit).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(120))
+    expect(onCommit).toHaveBeenCalledWith(3000)
+  })
+
+  it('clamps the committed value to the real range when it collapses', () => {
+    const { slider, onCommit } = setup({ min: 300, max: 300, def: 300 })
+    fireEvent.change(slider, { target: { value: '301' } })
+    fireEvent.mouseUp(slider)
+    act(() => vi.advanceTimersByTime(120))
+    expect(onCommit).toHaveBeenCalledWith(300)
+  })
+
+  it('fades out while disabled and becomes usable again after a failed submit', () => {
+    const { container, slider, rerender } = setup()
+    fireEvent.mouseUp(slider)
+    act(() => vi.advanceTimersByTime(120))
+    rerender({ isDisabled: true })
+    expect(wrapper(container).className).toContain('opacity-0')
+    rerender({ isDisabled: false })
+    expect(wrapper(container).className).not.toContain('opacity-0')
+  })
+
+  it('drops a pending commit when unmounted during the pause', () => {
+    const { slider, onCommit, unmount } = setup()
+    fireEvent.mouseUp(slider)
+    unmount()
+    act(() => vi.advanceTimersByTime(500))
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
+  it('reveals the interval only after the thumb is held, never on a quick tap', () => {
+    setup(range, 900)
+    const thumb = screen.getByTestId('slider-thumb')
+
+    fireEvent.mouseDown(thumb)
+    act(() => vi.advanceTimersByTime(100))
+    fireEvent.mouseUp(thumb)
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.queryByText('900s')).toBeNull()
+
+    fireEvent.mouseDown(thumb)
+    act(() => vi.advanceTimersByTime(299))
+    expect(screen.queryByText('900s')).toBeNull()
+    act(() => vi.advanceTimersByTime(1))
+    expect(screen.getByText('900s')).toBeTruthy()
+    fireEvent.mouseUp(thumb)
+    expect(screen.queryByText('900s')).toBeNull()
   })
 
   it('forwards values inside the range unchanged', () => {
-    const onChange = vi.fn()
-    fireEvent.change(renderSlider(500, 4000, onChange), { target: { value: '1200' } })
+    const { slider, onChange } = setup()
+    fireEvent.change(slider, { target: { value: '1200' } })
     expect(onChange).toHaveBeenCalledWith(1200)
   })
 
   it('caps the value at range.max when the range collapses', () => {
-    const onChange = vi.fn()
-    fireEvent.change(renderSlider(300, 300, onChange), { target: { value: '301' } })
+    const { slider, onChange } = setup({ min: 300, max: 300, def: 300 })
+    fireEvent.change(slider, { target: { value: '301' } })
     expect(onChange).toHaveBeenCalledWith(300)
   })
 })

@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- test-only module of mocks */
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react'
 
 interface Props {
   children?: ReactNode | ((...args: unknown[]) => ReactNode)
@@ -40,7 +40,8 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
       {render(children)}
     </label>
   ),
-  Slider: ({ children, value, minValue, maxValue, onChange, ...rest }) => (
+  // Releasing the input (mouseUp) stands in for react-aria's onChangeEnd.
+  Slider: ({ children, value, minValue, maxValue, onChange, onChangeEnd, isDisabled, ...rest }) => (
     <div>
       <input
         type="range"
@@ -48,11 +49,25 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
         value={value as number}
         min={minValue as number}
         max={maxValue as number}
+        disabled={!!isDisabled}
         onChange={(e) => (onChange as (v: number) => void)(Number(e.target.value))}
+        onMouseUp={(e) => (onChangeEnd as ((v: number) => void) | undefined)?.(Number(e.currentTarget.value))}
       />
       {render(children)}
     </div>
   ),
+  'Slider.Track': ({ children, style }) => (
+    <div data-testid="slider-track" style={style as CSSProperties}>{render(children)}</div>
+  ),
+  // Pressing the thumb (mouseDown … mouseUp) drives the render prop's isDragging.
+  'Slider.Thumb': function Thumb({ children }) {
+    const [isDragging, setDragging] = useState(false)
+    return (
+      <div data-testid="slider-thumb" onMouseDown={() => setDragging(true)} onMouseUp={() => setDragging(false)}>
+        {typeof children === 'function' ? children({ isDragging }) : children}
+      </div>
+    )
+  },
   Spinner: () => <div role="status" />,
   Form: ({ children, action }) => <form action={action as never}>{render(children)}</form>,
 }

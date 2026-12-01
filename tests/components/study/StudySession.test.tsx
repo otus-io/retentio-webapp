@@ -1,4 +1,4 @@
-import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -93,6 +93,29 @@ function withCard(c: unknown = card, stats: unknown = { due_cards: 5 }) {
 
 configure({ asyncUtilTimeout: 5000 })
 
+/** Taps the interval scale (optionally at `value`); the release commits the review after a short pause. */
+async function tapScale(value?: number) {
+  const slider = await screen.findByLabelText('next-review') as HTMLInputElement
+  await waitFor(() => expect(slider.disabled).toBe(false))
+  if (value !== undefined) fireEvent.change(slider, { target: { value: String(value) } })
+  fireEvent.mouseUp(slider)
+}
+
+function deferred<T>() {
+  let resolve!: (v: T) => void
+  const promise = new Promise<T>((r) => { resolve = r })
+  return { promise, resolve }
+}
+
+/** jsdom has no AnimationEvent, so React may listen for the prefixed name; fire both. */
+function endAnimation(el: Element) {
+  fireEvent.animationEnd(el)
+  fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }))
+}
+
+/** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
+const cardWrapper = () => screen.getByRole('button', { name: 'flip-card' }).parentElement!.parentElement!
+
 async function clickWhenEnabled(text: string) {
   const el = await screen.findByText(text)
   await waitFor(() => expect((screen.getByText(text) as HTMLButtonElement).disabled).toBe(false))
@@ -121,14 +144,13 @@ describe('StudySession', () => {
     expect(screen.getAllByTestId('image')).toHaveLength(2)
     expect(screen.getByTestId('video')).toBeTruthy()
 
-    // overdue, interval 1000 → default 2000s, range 500..4000
+    // overdue, interval 1000 → default 2000s, range 500..4000; no numbers and no Next button at rest
     const slider = screen.getByLabelText('next-review') as HTMLInputElement
     expect(slider.value).toBe('2000')
-    expect(screen.getByText('8.3 minute')).toBeTruthy()
-    expect(screen.getByText('1.1 hour')).toBeTruthy()
-    fireEvent.change(slider, { target: { value: '3000' } })
+    expect(screen.queryByText('8.3 minute')).toBeNull()
+    expect(screen.queryByText('next')).toBeNull()
 
-    await clickWhenEnabled('next')
+    await tapScale(3000)
     await waitFor(() => expect(actions.reviewCardAction).toHaveBeenCalledWith({ deckId: 'd1', cardId: 'c1', interval: 3000 }))
     expect(await screen.findByText('caught-up-title')).toBeTruthy()
     expect(screen.getByText('due-progress:{"cleared":1,"target":5,"percent":"20%"}')).toBeTruthy()
@@ -210,11 +232,11 @@ describe('StudySession', () => {
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     await clickWhenEnabled('show-answer')
-    await clickWhenEnabled('next')
+    await tapScale()
 
     expect((await screen.findByTestId('error')).textContent).toBe('boom')
     expect(screen.queryByText('hola')).toBeNull()
-    expect(screen.queryByText('next')).toBeNull()
+    expect(screen.queryByLabelText('next-review')).toBeNull()
     await clickWhenEnabled('common.retry')
     expect(await screen.findByText('caught-up-title')).toBeTruthy()
     expect(actions.reviewCardAction).toHaveBeenCalledTimes(1)
@@ -259,7 +281,7 @@ describe('StudySession', () => {
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     await clickWhenEnabled('show-answer')
-    await clickWhenEnabled('next')
+    await tapScale()
     expect(await screen.findByText('due-progress:{"cleared":1,"target":50,"percent":"2%"}')).toBeTruthy()
     await waitFor(() => expect((screen.getByRole('combobox') as HTMLSelectElement).disabled).toBe(false))
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 't1' } })
@@ -285,7 +307,7 @@ describe('StudySession', () => {
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     await clickWhenEnabled('show-answer')
-    await clickWhenEnabled('next')
+    await tapScale()
     expect(await screen.findByText('due-progress:{"cleared":3,"target":300,"percent":"1%"}')).toBeTruthy()
   })
 
@@ -297,7 +319,7 @@ describe('StudySession', () => {
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     await clickWhenEnabled('show-answer')
-    await clickWhenEnabled('next')
+    await tapScale()
     expect(await screen.findByText('due-progress:{"cleared":1,"target":400,"percent":"0.25%"}')).toBeTruthy()
   })
 
@@ -364,9 +386,59 @@ describe('StudySession', () => {
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     await clickWhenEnabled('show-answer')
-    await clickWhenEnabled('next')
+    await tapScale()
     expect(await screen.findByText('adiós')).toBeTruthy()
     // the new card starts hidden again (fresh card subtree)
     expect(screen.getByText('show-answer')).toBeTruthy()
+  })
+
+  it('flies a hard pick off to the left and shows the next card underneath until it loads', async () => {
+    const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
+    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null } }
+    const review = deferred<unknown>()
+    const reload = deferred<unknown>()
+    actions.getNextCardAction.mockResolvedValueOnce(first).mockReturnValueOnce(reload.promise)
+    actions.reviewCardAction.mockReturnValue(review.promise)
+    render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    expect(cardWrapper().className).toContain('card-enter')
+    await clickWhenEnabled('show-answer')
+
+    await tapScale(1000)
+    await waitFor(() => expect(actions.reviewCardAction).toHaveBeenCalled())
+    const leaving = screen.getByTestId('leaving-card')
+    expect(leaving.className).toContain('card-exit-left')
+    expect(cardWrapper().className).toContain('invisible')
+    expect(screen.getByText('adiós')).toBeTruthy()
+
+    await act(async () => review.resolve({ success: true }))
+    expect(screen.getByText('adiós')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+
+    endAnimation(within(leaving).getByText('hello'))
+    expect(screen.getByTestId('leaving-card')).toBeTruthy()
+    endAnimation(leaving)
+    expect(screen.queryByTestId('leaving-card')).toBeNull()
+
+    await act(async () => reload.resolve(withCard(second)))
+    expect(screen.getAllByText('adiós')).toHaveLength(1)
+    expect(cardWrapper().className).not.toContain('card-enter')
+  })
+
+  it('flies an easy pick off to the right and restores the card when the review fails', async () => {
+    const review = deferred<unknown>()
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    actions.reviewCardAction.mockReturnValue(review.promise)
+    render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    await clickWhenEnabled('show-answer')
+
+    await tapScale()
+    await waitFor(() => expect(screen.getByTestId('leaving-card').className).toContain('card-exit-right'))
+
+    await act(async () => review.resolve({ success: false, error: 'nope' }))
+    expect(screen.getByTestId('error').textContent).toBe('nope')
+    expect(screen.queryByTestId('leaving-card')).toBeNull()
+    expect(cardWrapper().className).not.toContain('invisible')
   })
 })
