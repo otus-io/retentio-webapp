@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useCallback, useMemo } from 'react'
 import { useFormatter } from 'next-intl'
+import { shownName } from '@/utils/string'
 
 interface SharedDecksCardProps {
   deck: DeckCatalogItem
@@ -66,7 +67,7 @@ export default function SharedDecksCard({
           <div className="flex items-center gap-1.5 min-w-0">
             <User className="size-3 shrink-0" />
             <span className="shrink-0">{t('deck-sharing.creator')}:</span>
-            <span className="font-medium text-foreground truncate">{deck.owner}</span>
+            <span className="font-medium text-foreground truncate">{shownName(deck.owner, deck.owner_display_name)}</span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <CalendarDays className="size-3 shrink-0" />

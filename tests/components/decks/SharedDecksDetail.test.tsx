@@ -41,4 +41,16 @@ describe('SharedDecksDetail', () => {
     render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
     expect(screen.getByText('deck-sharing.import-count:0')).toBeTruthy()
   })
+
+  it('names the creator by display name, or username without one', () => {
+    const { unmount } = render(
+      <SharedDecksDetail deck={{ ...deck, owner_display_name: 'Alice T.' }} importedDeckId={null} ownedDeckId={null} />,
+    )
+    expect(screen.getByText('Alice T.')).toBeTruthy()
+    expect(screen.queryByText('alice')).toBeNull()
+    unmount()
+
+    render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
+    expect(screen.getByText('alice')).toBeTruthy()
+  })
 })

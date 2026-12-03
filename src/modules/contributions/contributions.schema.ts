@@ -94,6 +94,8 @@ export interface Contribution {
   fact_id?: string
   /** 提交者用户名 */
   reporter: string
+  /** 提交者设置的显示名称（未设置时省略） */
+  reporter_display_name?: string
   /** 提交时基于的源版本 */
   source_version: number
   /** 贡献类型 */

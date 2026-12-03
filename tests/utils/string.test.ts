@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePath } from '@/utils/string'
+import { normalizePath, shownName } from '@/utils/string'
 
 describe('normalizePath', () => {
   it('根路径 / 保持不变', () => {
@@ -24,5 +24,13 @@ describe('normalizePath', () => {
 
   it('多层路径去掉末尾 /', () => {
     expect(normalizePath('/a/b/c/')).toBe('/a/b/c')
+  })
+})
+
+describe('shownName', () => {
+  it('prefers the display name, falling back to the username', () => {
+    expect(shownName('user8k2m', 'Ally')).toBe('Ally')
+    expect(shownName('user8k2m', '')).toBe('user8k2m')
+    expect(shownName('user8k2m')).toBe('user8k2m')
   })
 })

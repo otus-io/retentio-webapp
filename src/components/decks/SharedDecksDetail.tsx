@@ -13,6 +13,7 @@ import { AppButtonLink } from '@/components/app/AppButtonLink'
 import { useUserContext } from '@/context/UserContext'
 import { showFailToast } from '@/lib/ui'
 import { importDeckAction } from '@/modules/deck-sharing/deck-sharing.action'
+import { shownName } from '@/utils/string'
 
 interface SharedDecksDetailProps {
   deck: DeckCatalogItem
@@ -90,7 +91,7 @@ export default function SharedDecksDetail({
             <div className="flex items-center gap-1.5 min-w-0">
               <User className="size-3 shrink-0" />
               <span className="shrink-0">{t('deck-sharing.creator')}:</span>
-              <span className="font-medium text-foreground truncate">{deck.owner}</span>
+              <span className="font-medium text-foreground truncate">{shownName(deck.owner, deck.owner_display_name)}</span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <CalendarDays className="size-3 shrink-0" />

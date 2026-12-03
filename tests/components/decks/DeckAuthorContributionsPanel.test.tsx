@@ -54,6 +54,17 @@ describe('DeckAuthorContributionsPanel', () => {
     vi.clearAllMocks()
   })
 
+  it('names the reporter by display name, or username without one', () => {
+    const { unmount } = render(<DeckAuthorContributionsPanel {...props} />)
+    expect(screen.getAllByText('ada').length).toBeGreaterThan(0)
+    unmount()
+
+    const named = [{ ...contribution, reporter_display_name: 'Ada L.' }] as never
+    render(<DeckAuthorContributionsPanel {...props} contributions={named} />)
+    expect(screen.getAllByText('Ada L.').length).toBeGreaterThan(0)
+    expect(screen.queryByText('ada')).toBeNull()
+  })
+
   it('switches tabs through the URL on the deck page', () => {
     render(<DeckAuthorContributionsPanel {...props} />)
     fireEvent.click(screen.getByText('tab-open'))

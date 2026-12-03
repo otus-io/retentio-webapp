@@ -17,6 +17,7 @@ import type {
   ContributionStatus,
   ContributionType,
 } from '@/modules/contributions/contributions.schema'
+import { shownName } from '@/utils/string'
 
 export type ContributionInboxTab = 'all' | ContributionStatus
 
@@ -160,7 +161,7 @@ export default function DeckAuthorContributionsPanel({
                                 </Chip>
                               </Table.Cell>
                               <Table.Cell>
-                                <span className="font-medium">{item.reporter}</span>
+                                <span className="font-medium">{shownName(item.reporter, item.reporter_display_name)}</span>
                                 <span className="ml-1 text-xs text-muted">· v{item.source_version}</span>
                               </Table.Cell>
                               <Table.Cell>{t(contributionTypeKey(item.type))}</Table.Cell>

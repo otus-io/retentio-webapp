@@ -32,6 +32,8 @@ export interface DeckCatalogItem {
   description?: string
   /** 作者用户名 */
   owner: string
+  /** 作者设置的显示名称（未设置时省略） */
+  owner_display_name?: string
   /** 字段列表（来自最新已发布快照清单） */
   fields: string[]
   /** 源卡组上的最新发布版本号 */
