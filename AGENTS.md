@@ -16,12 +16,13 @@ applies to every task. `CLAUDE.md` imports this file.
 Task-specific guidance lives in `.agents/skills/<name>/SKILL.md`. Read the matching skill before
 working in its area:
 
-| Skill          | Read it when                                     |
-| -------------- | ------------------------------------------------ |
-| `next-webapp`  | Writing or editing `src/**/*.{ts,tsx}`           |
-| `testing`      | Writing, editing or running tests under `tests/` |
-| `ci-workflows` | Reading or editing `.github/workflows/`          |
-| `heroui-react` | Building UI with HeroUI components               |
+| Skill                | Read it when                                              |
+| -------------------- | --------------------------------------------------------- |
+| `next-webapp`        | Writing or editing `src/**/*.{ts,tsx}`                    |
+| `testing`            | Writing, editing or running tests under `tests/`          |
+| `ci-workflows`       | Reading or editing `.github/workflows/`                   |
+| `heroui-react`       | Building UI with HeroUI components                        |
+| `address-pr-reviews` | After a push, or when asked to address PR review comments |
 
 `.claude/skills` is a symlink to `.agents/skills`, so every tool reads the same files.
 
