@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
-vi.mock('@/components/app/AppAvatar', () => ({ default: () => null }))
+vi.mock('@/components/app/AppAvatar', () => ({ default: ({ children }: { children: string }) => <i>{children}</i> }))
 vi.mock('@/components/auth/ProfileActions', () => ({
   default: ({ email }: { email: string }) => <div data-testid="actions">{email}</div>,
 }))
@@ -24,5 +24,14 @@ describe('Profile', () => {
       user: { data: { username: 'alice', email: 'a@b.com', email_verified: true }, meta: { msg: 'ok' } } as never,
     }))
     expect(screen.getByRole('img', { name: 'emailVerified' })).toBeTruthy()
+  })
+
+  it('shows the display name over the username', async () => {
+    render(await Profile({
+      user: { data: { username: 'alice', email: 'a@b.com', display_name: 'Ally' }, meta: { msg: 'ok' } } as never,
+    }))
+    expect(screen.getByText('Ally')).toBeTruthy()
+    expect(screen.getByText('A')).toBeTruthy()
+    expect(screen.getByText('alice')).toBeTruthy()
   })
 })

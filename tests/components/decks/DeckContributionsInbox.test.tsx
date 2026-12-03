@@ -60,6 +60,12 @@ describe('DeckContributionsInbox', () => {
     expect(actions.getOpenContributionsAction).toHaveBeenCalledWith('s1')
   })
 
+  it('names the reporter by display name when they chose one', async () => {
+    actions.getOpenContributionsAction.mockResolvedValue(page([{ ...edit, reporter_display_name: 'Ada L.' }]))
+    render(<DeckContributionsInbox sourceDeckId="s1" />)
+    expect(await screen.findByText('Ada L. · f1 · v2')).toBeTruthy()
+  })
+
   it('shows a description suggestion before and after', async () => {
     const first = { id: 'c6', type: 'description_edit', reporter: 'fe', source_version: 1, proposed_description: 'New text' }
     const changed = { ...first, id: 'c7', reported_description: 'Old text', proposed_description: 'Better text' }

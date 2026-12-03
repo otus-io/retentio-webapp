@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import AppAvatar from '@/components/app/AppAvatar'
 import ProfileActions from '@/components/auth/ProfileActions'
 import type { ProfileResponseDTO } from '@/modules/auth/auth.schema'
+import { initialOf, shownName } from '@/utils/string'
 
 interface ProfileProps {
   user: ProfileResponseDTO
@@ -20,6 +21,7 @@ export default async function Profile({ user }: ProfileProps) {
     })
     : '—'
 
+  const name = shownName(user.data.username, user.data.display_name)
   const infoItems = [
     {
       icon: User,
@@ -48,9 +50,9 @@ export default async function Profile({ user }: ProfileProps) {
         <Card.Content>
           <div className="flex flex-col items-center py-4">
             <AppAvatar size="lg">
-              {user.data.username.charAt(0).toUpperCase()}
+              {initialOf(name)}
             </AppAvatar>
-            <p className="mt-3 text-lg font-semibold">{user.data.username}</p>
+            <p className="mt-3 text-lg font-semibold">{name}</p>
             <p className="flex items-center gap-1 text-sm text-muted">
               {user.data.email}
               {user.data.email_verified && (

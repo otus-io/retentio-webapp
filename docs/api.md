@@ -20,7 +20,9 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [Verify Email](#verify-email)
   - [Resend Verification](#resend-verification)
   - [Change Email](#change-email)
+  - [Change Display Name](#change-display-name)
   - [Delete Account](#delete-account)
+- [1.1 User Profile](#11-user-profile)
 - [2. Decks](#2-decks)
   - [Create a Deck](#create-a-deck)
   - [Get a Single Deck](#get-a-single-deck)
@@ -31,6 +33,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
   - [Deck sharing (overview)](#deck-sharing-overview)
   - [Deck catalog](#deck-catalog)
   - [Publish a deck](#publish-a-deck)
+  - [Publish preview (unpublished changes)](#publish-preview-unpublished-changes)
   - [Import a published deck](#import-a-published-deck)
   - [Get import updates (diff)](#get-import-updates-diff)
   - [Sync an imported deck](#sync-an-imported-deck)
@@ -117,6 +120,7 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/profile`                                                        | GET    | Get current user profile                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `/api/profile`                                                        | DELETE | Delete the authenticated account (body: `password`). Account keys are removed first (gates the JWT), then unpublished source decks and import decks are removed; published source decks are anonymized (owner `deleted`). Failed password attempts: 5 / 15 min. See [Delete Account](#delete-account).                                                                                                                                                                                                                |
 | `/api/profile/email`                                                  | PATCH  | Start an email change (body: `email`, `password`); applied when the link mailed to the new address is opened. See [Change Email](#change-email).                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/profile/display-name`                                           | PATCH  | Set or clear the public display name (body: `display_name`). See [Change Display Name](#change-display-name).                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `/api/decks`                                                          | POST   | Create deck. Body: `name`, **`fields`** (≥1 column name, required), **`rate`** (required, 1–1000), optional **`tags`**.                                                                                                                                                                                                                                                                                                                                                                                               |
 | `/api/decks`                                                          | GET    | List all decks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `/api/decks/{id}`                                                     | GET    | Get deck details. Source decks include `visibility`, `published_version`. Import decks include `source_deck_id`, `source_version`, `imported_at`.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -140,6 +144,8 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 | `/api/decks/{id}/contributions/qa-review`                             | POST   | **(Sharing)** Importer: ask the author to adopt their QA sign-offs as `qa_review`. **201**. See [QA review request](#qa-review-request).                                                                                                                                                                                                                                                                                                                                                                              |
 | `/api/decks/{id}/contributions`                                       | GET    | **(Sharing)** Author inbox on **source** deck. Query: `status`, `type`, `reporter`, `fact_id`, `media_type`, `limit`, `offset`.                                                                                                                                                                                                                                                                                                                                                                                       |
 | `/api/decks/{id}/contributions/{contributionId}`                      | PATCH  | **(Sharing)** Author: set status `open` / `resolved` / `dismissed`.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/contributions/mine`                                             | GET    | **(Sharing)** Contributor: your counts by kind across decks and what authors did with your contributions (newest 50).                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/contributions/mine/seen`                                        | POST   | **(Sharing)** Contributor: mark outcomes up to `seen_until` as seen.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `/api/decks/{id}/contributions/{contributionId}/accept`               | POST   | **(Sharing)** Author: accept into working copy (then publish). **200**.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `/api/decks/{id}/contributions/{contributionId}/qa-review`            | GET    | **(Sharing)** Author: live status of each sign-off in a `qa_review`.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET    | **(Sharing)** Author: download immutable contribution attachment bytes.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -198,12 +204,11 @@ This guide is the Retentio REST API contract: endpoints, request bodies, and res
 `username` must not contain whitespace or `@` (**400**). A taken username returns **409**.
 
 Register does not create the account. It emails a verification link, and the account is created when that
-link is opened (`POST /auth/verify-email`). A taken email gets the same **201** response, and the address
-owner gets a "You already have a Rete account" email instead. Register sends at most one email per address
-per 60 s. This keeps register from revealing which emails have accounts. Clients should not log in right after
-register: show "check your email", then log in after verifying. Exception: with `ENV=development` and no
-`RESEND_API_KEY`, register creates the account right away, already verified, so clients can log in directly
-without `POST /auth/verify-email`. See
+link is opened (`POST /auth/verify-email`). In development without `RESEND_API_KEY` (no mailer can deliver the
+link), register creates the account right away, already verified. A taken email gets the same **201**
+response, and the address owner gets a "You already have a Rete account" email instead. Register sends at most
+one email per address per 60 s. This keeps register from revealing which emails have accounts. Clients should
+not log in right after register: show "check your email", then log in after verifying. See
 [signup-verify-before-create.md](signup-verify-before-create.md).
 
 ### Login
@@ -236,7 +241,8 @@ same **401** `Invalid credentials`, after the same bcrypt work.
 
 ### Authorize
 
-Send the token from the login response on every `/api/*` request:
+Send the token from the login response on every `/api/*` request, except the public catalog list and detail
+(`GET /api/decks/catalog`, `GET /api/decks/catalog/{id}`), which work without a token:
 
 ```http
 Authorization: Bearer <token>
@@ -416,6 +422,42 @@ Requires the `Authorization: Bearer <token>` header. Lets a user fix a mistyped 
   username → **429** `Too many attempts. Try again later.`
 - **400** when the new email equals the current one.
 
+### Change Display Name
+
+**Endpoint:** `PATCH /api/profile/display-name`
+
+Requires the `Authorization: Bearer <token>` header. Sets the public name shown instead of the username (catalog
+owner, contributor credits, contribution inbox). `GET /api/profile` returns it as `display_name` (`""` when unset).
+
+```json
+{
+  "display_name": "Alice Tanaka"
+}
+```
+
+**Response:**
+
+```json
+{
+  "data": {
+    "username": "user8k2m4x9q1z",
+    "display_name": "Alice Tanaka"
+  },
+  "meta": {
+    "msg": "Display name updated"
+  }
+}
+```
+
+- Trimmed, then 2–32 characters; spaces are allowed inside. Other whitespace, control and invisible format
+  characters (zero-width, bidi), and a leading `@` are not.
+  An empty `display_name` clears it, and clients show the username again.
+- Unique without case. **409** `Display name is already taken` when another user has it as a display name or a
+  username, or it is `deleted` or looks like a generated username (`user` + 10 lowercase letters or digits). Your own
+  username, in any case, is allowed.
+- Register refuses a username that is someone's display name (**409** `Username already exists`). Deleting the
+  account frees the name.
+
 ### Delete Account
 
 **Endpoint:** `DELETE /api/profile`
@@ -444,7 +486,7 @@ Requires the `Authorization: Bearer <token>` header. Permanently deletes the aut
 
 What the server does on success:
 
-- Deletes the account keys first (`user:{username}`, email index, verify cooldown, delete-attempt counter). `JwtAuthMiddleware` checks user-key existence, so this immediately gates the account even if later content cleanup fails.
+- Deletes the account keys first (`user:{username}`, email index, display name index, verify cooldown, delete-attempt counter). `JwtAuthMiddleware` checks user-key existence, so this immediately gates the account even if later content cleanup fails.
 - Deletes all **import** decks and all **unpublished** source decks (`published_version == 0`) owned by the user, including their facts, cards, tag associations, and user-owned media.
 - **Anonymizes published source decks** (`published_version > 0`): the deck, its snapshots, and catalog listing are kept, but `owner` is set to `deleted` and the deck is removed from the user's deck set. Importers continue studying their pinned snapshots. Media still referenced by an anonymized deck is re-owned by `deleted` rather than deleted.
 - Removes leftover tags, the user media index, and daily counters.
@@ -457,6 +499,15 @@ Notes:
 - If content purge fails after account keys are removed (**500**), the account stays gated and the token is blacklisted; the client cannot retry. Orphaned decks/media may remain until an ops reconciliation job (not part of this API) cleans up decks whose `owner` has no `user:{username}` key. Prefer orphaned content over a live account with decks already gone.
 - `deleted` is a reserved username and cannot be registered.
 - The same email or username can be registered again afterward; anonymized published decks are **not** reattached to the new account.
+
+---
+
+## 1.1 User Profile
+
+**Endpoint:** `GET /api/profile`
+
+Requires the `Authorization: Bearer <token>` header. Returns the current user's profile (username, email,
+`email_verified`, `display_name`).
 
 ---
 
@@ -865,6 +916,7 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
         "fields": ["English", "Japanese"],
         "published_version": 3,
         "fact_count": 120,
+        "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
         "qa_verified": true,
@@ -884,17 +936,19 @@ Example: `GET /api/decks/catalog?limit=20&offset=0&query=JLPT`
 }
 ```
 
-| Field                           | Meaning                                                                                                        |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `id`                            | Source deck ID — pass as `source_deck_id` to `POST /api/decks/import`.                                         |
-| `name`, `description`, `fields` | From the latest published snapshot manifest (`description` omitted when empty).                                |
-| `owner`                         | Author username.                                                                                               |
-| `published_version`             | Latest published snapshot version on the source.                                                               |
-| `fact_count`                    | Number of facts in that snapshot.                                                                              |
-| `deck_tag_names`                | Tag names on the deck in that snapshot (omitted when empty).                                                   |
-| `published_at`                  | UTC timestamp when that snapshot was created.                                                                  |
-| `import_count`                  | Total successful imports, all time. Not decremented when an import deck is deleted, so re-imports count again. |
-| `importer_count`                | Users who currently hold an import of this deck (drops when an importer deletes the import or the account).    |
+| Field                           | Meaning                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                            | Source deck ID — pass as `source_deck_id` to `POST /api/decks/import`.                                                                                                    |
+| `name`, `description`, `fields` | From the latest published snapshot manifest (`description` omitted when empty).                                                                                           |
+| `owner`                         | Author username.                                                                                                                                                          |
+| `owner_display_name`            | Display name the author chose (omitted when unset); show it instead of `owner`.                                                                                           |
+| `published_version`             | Latest published snapshot version on the source.                                                                                                                          |
+| `fact_count`                    | Number of facts in that snapshot.                                                                                                                                         |
+| `card_count`                    | Cards in that snapshot: one per stored card template of each fact, or one for a fact without templates. An import can create fewer if a template no longer fits its fact. |
+| `deck_tag_names`                | Tag names on the deck in that snapshot (omitted when empty).                                                                                                              |
+| `published_at`                  | UTC timestamp when that snapshot was created.                                                                                                                             |
+| `import_count`                  | Total successful imports, all time. Not decremented when an import deck is deleted, so re-imports count again.                                                            |
+| `importer_count`                | Users who currently hold an import of this deck (drops when an importer deletes the import or the account).                                                               |
 
 **Inclusion rules** (same as import eligibility):
 
@@ -916,7 +970,7 @@ Unpublished or non-public decks do not appear. Private decks never appear even i
 
 **Who:** Anyone (no `Authorization` header required).
 
-**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
+**Purpose:** Load **one** importable catalog row by **source deck ID** — same fields as a list entry (`id`, `name`, `description`, `owner`, `fields`, `published_version`, `fact_count`, `card_count`, `deck_tag_names`, `published_at`, `qa_verified`, `import_count`, `importer_count`). Use for catalog detail pages or direct links without paging the full list.
 
 **Path parameter:** `{id}` — source deck ID (same value as `source_deck_id` for `POST /api/decks/import`).
 
@@ -931,16 +985,23 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
     "name": "JLPT N5 Core",
     "description": "Core vocabulary for JLPT N5",
     "owner": "alice",
+    "owner_display_name": "Alice Tanaka",
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
+    "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
     "qa_verified": true,
     "import_count": 42,
     "importer_count": 37,
-    "contributors": ["bob", "carol"],
-    "contributor_count": 2
+    "contributors": ["carol", "bob"],
+    "contributor_count": 2,
+    "contributor_counts": {
+      "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
+      "bob": { "total": 1, "qa_reviews": 1, "qa_facts": 12 }
+    },
+    "contributor_display_names": { "carol": "Carol M." }
   },
   "meta": {
     "msg": "ok"
@@ -948,7 +1009,7 @@ Example: `GET /api/decks/catalog/a1b2c3d4e5f6`
 }
 ```
 
-**`contributors`** (detail only) lists, sorted, up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews); **`contributor_count`** is the full number. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read. Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
+**`contributors`** (detail only) lists up to 10 importers whose contributions the author **accepted** (any type: edits, new facts, tags, QA reviews) or whose reports the author **resolved**, most accepted contributions first, then by name; **`contributor_count`** is the full number of people. **`contributor_counts`** maps each listed name to its accepted contributions by kind: **`total`** counts every accepted contribution once (even if accepted again); **`new_clips`** (an edit that adds a clip to an entry that had none, or a new fact with audio), **`replaced_clips`** (an edit that swaps an existing clip), **`text_edits`** (an edit that changes text), **`new_facts`** (new facts), **`qa_reviews`** (QA reviews), **`qa_facts`** (facts the author signed when accepting those QA reviews, so one review covering 400 facts adds 1 to `qa_reviews` and 400 here; a fact signed again in a later review, after it changed, counts again; reviews accepted before this kind existed are not counted), **`reports`** (reports the author marked `resolved`, i.e. fixed; dismissed reports earn nothing) and **`other`** (tags, field names, description, templates, and edits that only change images/video or remove a clip) say what it changed, so one edit can count under several kinds. Kinds with no accepts are omitted. Accepts made before counts existed are not counted, so a name credited only by those has no entry, and the field is omitted when no listed name has a count. The owner and deleted accounts are never listed, and deleting an account removes its credits. On the detail **`contributor_count`** is always present (`0` when nobody has been credited yet) and **`contributors`** is omitted when empty; both are omitted only if the credits could not be read. Credits are recorded on accept, and accepts made before this field existed are backfilled the first time the detail is read (names only, not counts). **`contributor_display_names`** maps listed names to the display names they chose (omitted when none has one). Field meanings otherwise match the [list catalog](#deck-catalog) table. **`qa_verified`** is `true` when the **author** human-verified every text/audio aspect of the source deck's **current** facts; importers' sign-offs never count. The author's deck is the source of truth, so deleting a fact never turns the badge off and an unverified add turns it off before the next publish (cached up to 10 minutes; the author's writes refresh it immediately). **`description`** comes from the latest published snapshot; if the snapshot has none, the server falls back to the source deck’s stored description.
 
 **Inclusion rules:** Same as the list — public, published source deck only. Private, unpublished, or import rows → **404**.
 
@@ -1136,6 +1197,8 @@ Pass **`target_version` explicitly** only when syncing to a **specific intermedi
 **Who:** Owner of an **import** deck.
 
 **Request:** No body.
+
+**Summary (`?summary=true`):** a lighter response without fact bodies: `source_version`, `latest_version`, `added_fact_ids`, `removed_fact_ids`, `edited_fact_ids`, `media_change_count`, `card_template_change_count`, `change_summary`, description changes, and `added_card_count` / `removed_card_count` / `edited_card_count` (the cards those facts have in the latest snapshot, or the pinned one for removals: one per stored card template, or one for a fact without templates).
 
 **Success (200):** Diff from the import’s pinned `source_version` to the source’s latest `published_version`. Includes full fact bodies for added/removed rows, overlay metadata (`has_local_overlay`, `local`, `aligned` / `default_action`), and `card_template_changes`.
 
@@ -1338,7 +1401,6 @@ Examples below use source `srcdeck12345`, import `impdeck12345`, and snapshot fa
 - Overlay writes (POST/PATCH/DELETE facts) never create or update a contribution.
 - Submission bodies never include `type` — the server derives internal `type` from the route.
 - Accepted contributions update the author’s **working copy** only; the author must still [publish](#publish-a-deck) before importers see them via updates/sync.
-- Daily quota: max **200 new** contribution rows per source deck per UTC day (refreshing an open dedupe target does not consume quota) → **429** `daily contribution limit exceeded`.
 
 | Internal `type`    | Submit route (import id)                                                     |
 | ------------------ | ---------------------------------------------------------------------------- |
@@ -1767,7 +1829,11 @@ Reports appear in the author inbox but **cannot be accepted** (`report cannot be
 Asks the author to adopt the caller's QA sign-offs so they count toward the catalog badge. The server collects every
 human sign-off by the caller on the import's QA facts (local facts excluded) that carries a content `fingerprint`
 matching the author's **current** content, and freezes that list on the contribution. One open request per
-importer and deck: calling again refreshes it (new list, `updated_at` bumped, no quota). Design:
+importer and deck: calling again refreshes it (new list, `updated_at` bumped). The server also does this itself
+after every human sign-off the importer saves (`PUT …/facts/{factId}/quality` on the import), so the author's inbox
+stays current without this call; clients may still call it, e.g. to show the summary. Fields the author dismissed in an earlier request from
+the same importer are left out (re-verifying changed content offers them again), so a call can return
+`nothing to review` after a dismissal. Design:
 [`qa-review-requests.md`](qa-review-requests.md).
 
 **Success (201):**
@@ -1788,7 +1854,6 @@ importer and deck: calling again refreshes it (new list, `updated_at` bumped, no
 | Status  | `msg`                                                                                                                                                                                            |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **400** | `nothing to review` (no transferable sign-offs), `cannot request review of your own deck`, `contributions are only available on imported decks`, `message must be between 1 and 2000 characters` |
-| **429** | `daily contribution limit exceeded` (new requests only)                                                                                                                                          |
 
 **Preview (author):** `GET /api/decks/{sourceId}/contributions/{contributionId}/qa-review` evaluates each frozen
 sign-off now: `ready` (content matches, not yet signed by the author), `changed` (the author's content differs or
@@ -1815,10 +1880,56 @@ status. **400** for other contribution types.
 ```
 
 **Accept:** [Accept a contribution](#accept-a-contribution) signs every `ready` sign-off in the author's name and
-skips the rest; the response's `qa_review` adds `signed_aspects` and `skipped_aspects`. Accepting an already
+skips the rest; the response's `qa_review` adds `signed_aspects`, `signed_facts` (distinct facts with at least
+one signed field, added to the reporter's `qa_facts` count) and `skipped_aspects`. Accepting an already
 accepted `qa_review` → **400** `cannot modify accepted contribution`. Inbox rows carry the `qa_review` summary and
 no `fact_id`.
-| **429** | `daily contribution limit exceeded` |
+
+#### My contributions (contributor)
+
+Lets contributors see what happened to their work, so the app can thank them.
+
+##### Get my contributions
+
+**Endpoint:** `GET /api/contributions/mine`
+
+**Who:** Any signed-in user (their own contributions).
+
+**Success (200):**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1,
+    "unseen_by_deck": { "srcdeck12345": 1 }
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** sums the user's [`contributor_counts`](#get-one-catalog-deck) kinds over every deck they are credited on. **`outcomes`** lists, newest first, the last 50 times an author closed one of the user's contributions: `status` is `accepted`, `resolved` or `dismissed`, and each contribution is reported at most once per status (closing it the same way again records nothing, so a mistaken dismissal followed by a fix reports both). `at` has millisecond precision. **`fact_preview`** quotes the first entry text of the proposal or the reported fact (up to 80 characters; omitted when there is none). **`seen`** / **`unseen`** follow the mark set below. Outcomes and the mark are deleted with the account, and a deleted account gets no new credit, counts or outcomes.
+
+##### Mark contributions seen
+
+**Endpoint:** `POST /api/contributions/mine/seen`
+
+**Request body:** `{ "seen_until": "2026-11-29T20:00:00.123Z", "source_deck_id": "srcdeck12345" }` — `seen_until` is the `at` of the newest outcome the client showed, so outcomes that arrive meanwhile stay unseen. With `source_deck_id` (a deck's own contributions box) only that deck's outcomes are marked; without it, every deck's are. An earlier time than the current mark is ignored, a later one is capped at the current time, and a `source_deck_id` none of the user's outcomes belong to is ignored. An outcome is seen when either mark covers it, and **`unseen_by_deck`** counts the unseen ones per source deck (decks with none omitted).
+
+**Success (200):** `{ "meta": { "msg": "ok" } }`. **400** `seen_until required` when the time is missing or the body is invalid.
 
 #### Author contribution inbox
 
@@ -1855,6 +1966,7 @@ All author routes use the **source** deck id (`srcdeck12345`).
         "import_deck_id": "impdeck12345",
         "fact_id": "fact0001",
         "reporter": "bob",
+        "reporter_display_name": "Bobby",
         "source_version": 3,
         "type": "fact_edit",
         "message": "Replaced the incorrect pronunciation",
@@ -1908,13 +2020,16 @@ All author routes use the **source** deck id (`srcdeck12345`).
 }
 ```
 
-List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
+`reporter_display_name` is the display name the reporter chose (omitted when unset); the PATCH and accept responses
+carry it too. List item fields vary by `type` (e.g. tag contributions include `add_tags` / `remove_tags` / `reported_tags`; field rename includes `proposed_fields` / `reported_fields`).
 
 ##### Preview contribution media
 
 **Endpoint:** `GET /api/decks/{sourceId}/contributions/{contributionId}/media/{attachmentId}`
 
 **Who:** Source deck owner.
+
+`attachmentId` is a frozen attachment ID or a media ID in the proposed entries; any other ID returns `404`.
 
 Returns **binary** media (not JSON):
 
@@ -2270,6 +2385,11 @@ Authorization: Bearer <token>
   "data": {
     "facts": [
       {
+        "id": "b00k1ab2",
+        "entries": [{ "text": "Book" }, { "text": "本" }],
+        "tags": []
+      },
+      {
         "id": "x9k2m4np",
         "entries": [{ "text": "Apple" }, { "text": "りんご" }],
         "created_at": 1763846400000000,
@@ -2277,11 +2397,6 @@ Authorization: Bearer <token>
           { "id": "a1b2c3d4", "name": "food", "description": "" },
           { "id": "f6e5d4c3", "name": "noun", "description": "Parts of speech" }
         ]
-      },
-      {
-        "id": "b00k1ab2",
-        "entries": [{ "text": "Book" }, { "text": "本" }],
-        "tags": []
       }
     ]
   },
@@ -2718,7 +2833,7 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2`
 
 **Response shape:** Returns the **most urgent** card as `data.card` and, when a second eligible (non-hidden) card exists, the **second-most urgent** as `data.next_card`. `data.urgency` is the primary card’s urgency; `next_card` includes its own `urgency` field. `front` and `back` are arrays of **entry objects** in **template order** (one object per fact entry index on that side). Each object matches a fact **entry**: optional **`field`** (label) and optional **`text`**, **`audio`**, **`image`**, **`video`**, **`json`** string keys (omitted when empty). When present, **`field`** comes from the deck’s **`fields`** list (`fields[i]` for entry index `i`); if the deck has fewer names than entries, some objects may omit `field`. Text and its pronunciation clip are explicit siblings on the same object (e.g. `"text": "Hello"` and `"audio": "https://.../api/media/…"`). For media keys, values are **full media URLs** when the server can determine a base URL. Use each URL with the same `Authorization: Bearer <token>` to download the file.
 
-Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
+Each JSON example below has a matching integration test in [`api/tests/integration/card_test.go`](https://github.com/otus-io/retentio-backend/blob/main/api/tests/integration/card_test.go): `TestGetNextCard` (with field names from the deck) and `TestNextCardUrgencySelection` (no field names when deck labels are missing/short, text+audio+image, multi-front, front-only, split template `[[0,1],[2,3]]`, full URL host, and `next_card` ranking).
 
 **Response (no field names):**
 
@@ -3194,10 +3309,14 @@ You can attach audio, images, and video to facts. Each **entry** object uses str
 
 **Endpoint:** `POST /api/media` — multipart/form-data.
 
-| Field       | Required | Description                                                                                                                            |
-| ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `file`      | Yes      | The media file (image, audio, or video).                                                                                               |
-| `client_id` | No       | Client-generated ID for idempotent upload; if the media already exists for this user, the server returns 201 with the existing record. |
+| Field       | Required | Description                                                                                                                                                                                                                                                                               |
+| ----------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`      | Yes      | The media file (image, audio, or video).                                                                                                                                                                                                                                                  |
+| `client_id` | No       | Client-generated ID for idempotent upload: 10–64 chars of `[A-Za-z0-9_-]`, else **400**. Generate it from a secure random source: it becomes the media ID, which any signed-in user may read. If the media already exists for this user, the server returns 201 with the existing record. |
+
+**Type detection:** the server sniffs the file bytes; the part `Content-Type` is not trusted on its own. Ogg is stored as
+`audio/ogg` and WAV as `audio/wav`. MP4 and WebM files are stored as `audio/mp4` / `audio/webm` when the ftyp brand is
+`M4A`/`M4B` or the part `Content-Type` is `audio/*` (send it for recordings); otherwise as `video/mp4` / `video/webm`.
 
 **Response:**
 
@@ -3249,22 +3368,22 @@ You can attach audio, images, and video to facts. Each **entry** object uses str
 
 **Endpoint:** `GET /api/media/{id}/meta`
 
-Returns metadata only (id, owner, filename, mime, size, checksum, created_at), no file body. Without `v`, only the owner can receive working-copy metadata. With a positive **`?v=`**, any authenticated user can receive metadata for that published version.
+Returns metadata only (id, owner, filename, mime, size, checksum, created_at), no file body. Any authenticated user can read it (see **Access** below): without `v` for the working copy, or with a positive **`?v=`** for that published version.
 
 ### Download media
 
 **Endpoint:** `GET /api/media/{id}`
 
-Returns the media file (binary) for user-owned media by ID. Requires `Authorization: Bearer <token>`. Response headers include `Content-Type`, `Content-Length`, and `ETag` (same as `checksum`). Send `If-None-Match: <ETag>` to get `304 Not Modified` when the file is unchanged. The **Get Next Card** response puts full URLs in the `audio`, `image`, and `video` fields of each front/back entry (e.g. `https://api.retentio.app:8443/api/media/{id}`); use that URL with the same auth header to load the file.
+Returns the media file (binary) by ID. Requires `Authorization: Bearer <token>`. Response headers include `Content-Type`, `Content-Length`, and `ETag` (same as `checksum`). Send `If-None-Match: <ETag>` to get `304 Not Modified` when the file is unchanged. The **Get Next Card** response puts full URLs in the `audio`, `image`, and `video` fields of each front/back entry (e.g. `https://api.retentio.app:8443/api/media/{id}`); use that URL with the same auth header to load the file.
 
-**Published media:** Any authenticated user may download immutable published bytes by passing **`?v=<version>`** with a positive version. Without `v`, only the media owner may download the working copy. Import-deck card responses include the pinned `?v=` in media URLs automatically.
+**Access:** Any authenticated user may read any media (file and `/meta`) by ID; the unguessable ID is the capability. Upload, update and delete stay owner-only. Without `v` the working copy is served; pass **`?v=<version>`** (positive) for immutable published bytes. Import-deck card responses include the pinned `?v=` in media URLs automatically.
 
 ### Download media in batch
 
 **Endpoint:** `POST /api/media/batch`
 
 Downloads up to 500 files in one response, for offline deck downloads. Each item gets the same access rule as
-**Download media**: the owner's working copy without `v`, or published version `v` for any authenticated user.
+**Download media**: the working copy without `v`, or published version `v`.
 
 **Request:**
 
@@ -3281,7 +3400,7 @@ Downloads up to 500 files in one response, for offline deck downloads. Each item
 part has `X-Media-Id`, `X-Media-Version` (only when `v` was sent) and `X-Media-Status`:
 
 - `200`: the part body is the file, with `Content-Type` and `Content-Length`.
-- `403` / `404`: empty part (not the owner, or the media or its file is missing).
+- `404`: empty part (the media or its file is missing).
 
 A body that ends without the closing boundary was cut short (a file failed mid-copy); keep the complete parts and
 request the rest again. `400` when the body is not JSON, `items` is empty or holds more than 500 entries, an `id` is
@@ -3436,7 +3555,7 @@ This list does **not** include `count` / `total` — use `total_entries` for the
 | `cursors`                            | Per-column resume map (`"0"` → fact id); omitted when empty                                                                                                                              |
 | `last_fact_updated_at`               | UTC RFC3339 when cursor was last written                                                                                                                                                 |
 
-**`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
+**`PUT …/facts/{factId}/quality`** sets `last_fact_id` to that fact on success (no separate stats write needed). Optional body `columns` advances those per-column cursors (forward-only). Cursors are kept for older clients; new QA walks use `GET /api/decks/{id}/facts/ids?unverified_columns=0,2` instead, which lists (ascending) only facts with a text/audio aspect in those columns that no trusted signer has verified. Fields another reviewer has already verified and sent to the author (an **open** `qa_review` from someone other than the caller, sent on each sign-off) count as covered too, so a fact drops out of other walks once one reviewer has signed it off; two reviewers on the same fact at the same moment can still both see it. If the author dismisses that request, its facts return to everyone's walk. Column indexes outside the deck's `fields` → **400** `unverified_columns must be deck field indexes`.
 
 **Sign-offs (`by`):** every `model: human` aspect stores its signer in `by`. On PUT, echoing the stored `by` of an unchanged sign-off keeps it; any other human aspect is stamped with the caller. On imported decks the source author's sign-offs survive an importer's PUT. Each fresh human sign-off also stores a server-assigned `fingerprint` of the content the signer saw (client values are ignored); an echoed sign-off keeps its stored one. Accepting a `fact_add` / `fact_edit` contribution signs off (text and audio) what it changed in the author's name; editing a source fact clears the sign-offs of the text/audio it changed.
 
@@ -3521,7 +3640,7 @@ Deck-wide list/filter: [Quality catalog](#quality-catalog). Typical errors: [Qua
 
 ### Contributions (quality-related)
 
-Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution. Daily quota: max **200** new rows per source / UTC day (`contributionDailyLimit` in `api/deck/contribution.go`); refresh of an open dedupe target does not consume quota → **429** `daily contribution limit exceeded`.
+Importer **submit** routes use the **import** deck id. Author **inbox** routes use the **source** deck id. Overlay `PATCH`/`POST` facts do **not** create a contribution.
 
 | Internal `type`                                                                              | Submit route (import id)                     | Quality effect                                                                                                                                   |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3554,19 +3673,19 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 
 ### HTTP status codes
 
-| Code    | Meaning                                                     | Typical client action                                          |
-| ------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
-| **400** | Bad request — validation, malformed JSON, business rule     | Show `msg` to the user; fix the request                        |
-| **401** | Unauthorized — missing/invalid/revoked JWT                  | Redirect to login; clear stored token                          |
-| **403** | Forbidden — authenticated but not allowed                   | Show `msg`; do not retry without permission change             |
-| **404** | Not found — deck, fact, card, tag, media, user, catalog row | Treat as deleted or invalid ID                                 |
-| **409** | Conflict — duplicate resource or illegal state              | e.g. username taken, published deck delete, duplicate template |
-| **413** | Payload too large — media upload over size limit            | Compress or split file                                         |
-| **415** | Unsupported media type                                      | Use a supported image/audio/video/JSON format                  |
-| **429** | Too many requests — contribution daily limit                | Retry next UTC day                                             |
-| **500** | Internal server error                                       | Retry later; log `msg` for support                             |
-| **304** | Not modified — media download (`If-None-Match`)             | Use cached bytes (no JSON body)                                |
-| **206** | Partial content — media range download                      | Use returned byte range (no JSON body)                         |
+| Code    | Meaning                                                       | Typical client action                                          |
+| ------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
+| **400** | Bad request — validation, malformed JSON, business rule       | Show `msg` to the user; fix the request                        |
+| **401** | Unauthorized — missing/invalid/revoked JWT                    | Redirect to login; clear stored token                          |
+| **403** | Forbidden — authenticated but not allowed                     | Show `msg`; do not retry without permission change             |
+| **404** | Not found — deck, fact, card, tag, media, user, catalog row   | Treat as deleted or invalid ID                                 |
+| **409** | Conflict — duplicate resource or illegal state                | e.g. username taken, published deck delete, duplicate template |
+| **413** | Payload too large — media upload over size limit              | Compress or split file                                         |
+| **415** | Unsupported media type                                        | Use a supported image/audio/video/JSON format                  |
+| **429** | Too many requests — e.g. repeated password or account actions | Wait and retry                                                 |
+| **500** | Internal server error                                         | Retry later; log `msg` for support                             |
+| **304** | Not modified — media download (`If-None-Match`)               | Use cached bytes (no JSON body)                                |
+| **206** | Partial content — media range download                        | Use returned byte range (no JSON body)                         |
 
 Unregistered routes (e.g. **`POST /api/decks/{id}/reschedule`** — documented but **not wired** in the current server) return **404** from the router, typically **without** a JSON `{ "msg" }` body.
 
@@ -3630,20 +3749,23 @@ These routes need a verified email. Unverified callers get **403**
 
 ### Profile
 
-| Endpoint                   | Status  | `msg`                                                                                                                    |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/profile`         | **404** | `User not found`                                                                                                         |
-|                            | **500** | `Error retrieving user profile`, `Error parsing user data`                                                               |
-| `DELETE /api/profile`      | **400** | `Invalid request payload`, `Password is required`                                                                        |
-|                            | **401** | `Invalid credentials`                                                                                                    |
-|                            | **404** | `User not found`                                                                                                         |
-|                            | **429** | `Too many delete attempts. Try again later.`                                                                             |
-|                            | **500** | `Error deleting account`                                                                                                 |
-| `PATCH /api/profile/email` | **400** | `Invalid request payload`, `Email and password are required`, `Invalid email address`, `New email matches current email` |
-|                            | **401** | `Invalid credentials`                                                                                                    |
-|                            | **404** | `User not found`                                                                                                         |
-|                            | **429** | `Too many attempts. Try again later.`                                                                                    |
-|                            | **500** | `Error changing email`                                                                                                   |
+| Endpoint                          | Status  | `msg`                                                                                                                                  |
+| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/profile`                | **404** | `User not found`                                                                                                                       |
+|                                   | **500** | `Error retrieving user profile`, `Error parsing user data`                                                                             |
+| `DELETE /api/profile`             | **400** | `Invalid request payload`, `Password is required`                                                                                      |
+|                                   | **401** | `Invalid credentials`                                                                                                                  |
+|                                   | **404** | `User not found`                                                                                                                       |
+|                                   | **429** | `Too many delete attempts. Try again later.`                                                                                           |
+|                                   | **500** | `Error deleting account`                                                                                                               |
+| `PATCH /api/profile/email`        | **400** | `Invalid request payload`, `Email and password are required`, `Invalid email address`, `New email matches current email`               |
+|                                   | **401** | `Invalid credentials`                                                                                                                  |
+|                                   | **404** | `User not found`                                                                                                                       |
+|                                   | **429** | `Too many attempts. Try again later.`                                                                                                  |
+|                                   | **500** | `Error changing email`                                                                                                                 |
+| `PATCH /api/profile/display-name` | **400** | `Invalid request payload`, `Display name must be between 2 and 32 characters`, `Display name contains characters that are not allowed` |
+|                                   | **409** | `Display name is already taken`                                                                                                        |
+|                                   | **500** | `Error updating display name`                                                                                                          |
 
 Also subject to [JWT middleware errors](#cross-cutting-errors).
 
@@ -3712,7 +3834,6 @@ Also subject to [JWT middleware errors](#cross-cutting-errors).
 | `POST /api/decks/{id}/contributions/…` (submit) | **400** | `overlay required: fact has no private overlay`, `overlay must differ from snapshot`, `fact_id must be in local_facts`, `add_tags or remove_tags is required`, `proposed_fields length must match pinned fields`, `message is required`, … |
 |                                                 | **403** | `Not authorized`, `contributions are only available on imported decks`                                                                                                                                                                     |
 |                                                 | **404** | `deck not found`, `fact not found`, `source deck not found`                                                                                                                                                                                |
-|                                                 | **429** | `daily contribution limit exceeded`                                                                                                                                                                                                        |
 | `GET /api/decks/{id}/contributions`             | **400** | `invalid type filter`, `invalid status filter`                                                                                                                                                                                             |
 |                                                 | **403** | `Not authorized`, `contribution inbox is only available on source decks`                                                                                                                                                                   |
 |                                                 | **404** | `Deck not found`                                                                                                                                                                                                                           |
@@ -3831,7 +3952,7 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 
 | Endpoint                                                      | Status  | `msg`                                                                                                                                                                                                                      |
 | ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/media`                                             | **400** | `Invalid multipart form`, `Missing or invalid file field`, `deck_id is required`                                                                                                                                           |
+| `POST /api/media`                                             | **400** | `Invalid multipart form`, `Missing or invalid file field`, `deck_id is required`, `invalid client_id`                                                                                                                      |
 |                                                               | **403** | `Not authorized to access this deck`                                                                                                                                                                                       |
 |                                                               | **404** | `Deck not found`                                                                                                                                                                                                           |
 |                                                               | **409** | `client_id already in use`                                                                                                                                                                                                 |
@@ -3875,6 +3996,9 @@ Also subject to [JWT middleware errors](#cross-cutting-errors). Quality GET/list
 |                                                 | **403** | `Not authorized to access this deck`                                                                                                          |
 |                                                 | **404** | `Deck not found`                                                                                                                              |
 |                                                 | **500** | `Error retrieving quality`                                                                                                                    |
+| `GET /api/decks/{id}/quality/stats`             | **403** | `Not authorized to access this deck`                                                                                                          |
+|                                                 | **404** | `Deck not found`                                                                                                                              |
+|                                                 | **500** | `Error retrieving quality stats`, `Error saving quality stats`                                                                                |
 
 Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 
@@ -3904,6 +4028,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/profile`                                    | GET         | `{ "data": { user profile }, "meta": { "msg" } }`                                                                                                                                                                                                                                    |
 | `/api/profile`                                    | DELETE      | `{ "data": { "msg": "Account deleted successfully", "username", "deleted_decks", "anonymized_published_decks" }, "meta": null }`                                                                                                                                                     |
 | `/api/profile/email`                              | PATCH       | `{ "data": { "username", "email", "email_verified", "pending_email" }, "meta": null }`                                                                                                                                                                                               |
+| `/api/profile/display-name`                       | PATCH       | `{ "data": { "username", "display_name" }, "meta": { "msg" } }`                                                                                                                                                                                                                      |
 | `/api/decks`                                      | POST        | `{ "data": { "deck_id" }, "meta": { "msg" } }`                                                                                                                                                                                                                                       |
 | `/api/decks`                                      | GET         | `{ "data": { "decks": [ … ] }, "meta": { "total", "msg" } }`                                                                                                                                                                                                                         |
 | `/api/decks/{id}`                                 | GET         | `{ "data": { deck + stats }, "meta": { "msg" } }`                                                                                                                                                                                                                                    |
@@ -3927,7 +4052,7 @@ Contribution submit/inbox errors: [Deck sharing](#deck-sharing).
 | `/api/decks/{id}/cards/{cardId}`                  | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                                                                                                                                                       |
 | `/api/decks/{id}/reschedule`                      | POST        | **Not wired** — **404** (typically no JSON `{ "msg" }` body). See [Reschedule deck](#reschedule-deck).                                                                                                                                                                               |
 | `/api/decks/catalog`                              | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — defaults `limit` 50, `offset` 0; optional `query`                                                                                                                             |
-| `/api/decks/catalog/{id}`                         | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable                               |
+| `/api/decks/catalog/{id}`                         | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "qa_verified", "import_count", "importer_count" }, "meta": { "msg" } }` — one catalog row; **404** if not importable                 |
 | `/api/decks/import`                               | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                                                                                                                                               |
 | `/api/decks/{id}/publish`                         | POST        | `{ "data": { "published_version", "visibility" }, "meta": { "msg": "published" } }`                                                                                                                                                                                                  |
 | `/api/decks/{id}/publish-preview`                 | GET         | `{ "data": { "published_version", "has_unpublished_changes", "facts", "media", "tags", … }, "meta": { "msg": "ok" } }` — optional `?detail=1`                                                                                                                                        |

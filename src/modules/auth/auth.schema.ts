@@ -176,6 +176,6 @@ export type RegisterResponseDTO = BaseApiResult<
 >
 
 export type ProfileResponseDTO = BaseApiResult<
-  { email: string; username: string; email_verified: boolean },
+  { email: string; username: string; email_verified: boolean; display_name?: string },
   { created_at: string }
 >
