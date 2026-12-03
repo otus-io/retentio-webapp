@@ -26,12 +26,15 @@ export default function CatalogContributors({ deck }: { deck: DeckCatalogItem })
 
   return (
     <div className="space-y-1.5">
-      {shown.map((name) => (
-        <p key={name} className="text-sm">
-          <span className="font-semibold">{userLabel(name, deck.contributor_display_names?.[name])}</span>
-          {kindsLine(name) && <span className="ml-2 text-xs text-muted">{kindsLine(name)}</span>}
-        </p>
-      ))}
+      {shown.map((name) => {
+        const kinds = kindsLine(name)
+        return (
+          <p key={name} className="text-sm">
+            <span className="font-semibold">{userLabel(name, deck.contributor_display_names?.[name])}</span>
+            {kinds && <span className="ml-2 text-xs text-muted">{kinds}</span>}
+          </p>
+        )
+      })}
       {shown.length === names.length && unlisted > 0 && (
         <p className="text-xs text-muted">{t('contributors-others', { count: unlisted })}</p>
       )}
