@@ -448,6 +448,8 @@
     "facts-count": "{count} facts",
     "cards-count": "{count, plural, one {# card} other {# cards}}",
     "updated-on": "Updated {date}",
+    "version": "v{version}",
+    "more-tags": "+{count}",
     "contributor-count": "{count, plural, one {# contributor} other {# contributors}}",
     "contributors": "Contributors",
     "contributors-show-all": "Show all",

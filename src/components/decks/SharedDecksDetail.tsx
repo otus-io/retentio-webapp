@@ -90,8 +90,11 @@ export default function SharedDecksDetail({
                 {t('deck-sharing.contributor-count', { count: contributorCount })}
               </MetaChip>
             )}
-            <MetaChip icon={<CalendarDays />}>{publishedAt}</MetaChip>
-            <MetaChip icon={<Globe />}>v{deck.published_version}</MetaChip>
+            <MetaChip icon={<CalendarDays />}>
+              <span className="sr-only">{t('deck-sharing.published-at')} </span>
+              {publishedAt}
+            </MetaChip>
+            <MetaChip icon={<Globe />}>{t('deck-sharing.version', { version: deck.published_version })}</MetaChip>
           </div>
 
           {deck.fields.length > 0 && (
@@ -151,7 +154,10 @@ export default function SharedDecksDetail({
 
 function MetaChip({ icon, children }: { icon: ReactNode, children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs text-muted [&>svg]:size-3.5">
+    <span
+      className="flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1 text-xs text-muted
+        [&>svg]:size-3.5"
+    >
       {icon}
       <span>{children}</span>
     </span>

@@ -48,11 +48,16 @@ export default function SharedDecksCard({
             <AppLink
               onClick={(e) => { e.stopPropagation() }}
               href={`/decks/shared/${deck.id}`}
-              className="text-base font-semibold tracking-tight text-foreground hover:text-accent transition-colors line-clamp-1"
+              className="min-w-0 text-base font-semibold tracking-tight text-foreground hover:text-accent
+                transition-colors line-clamp-1"
             >
               {deck.name}
             </AppLink>
-            {deck.qa_verified && <QaVerifiedBadge />}
+            {deck.qa_verified && (
+              <span onClick={(e) => { e.stopPropagation() }}>
+                <QaVerifiedBadge />
+              </span>
+            )}
           </Card.Title>
           <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
             <Layers className="size-3 text-accent" />
@@ -66,7 +71,11 @@ export default function SharedDecksCard({
           ? (
             <div className="flex items-center gap-1.5">
               {tags.slice(0, MAX_TAGS).map((tag) => <Chip key={tag} size="sm" variant="soft">{tag}</Chip>)}
-              {tags.length > MAX_TAGS && <span className="text-xs text-muted">+{tags.length - MAX_TAGS}</span>}
+              {tags.length > MAX_TAGS && (
+                <span className="text-xs text-muted">
+                  {t('deck-sharing.more-tags', { count: tags.length - MAX_TAGS })}
+                </span>
+              )}
             </div>
           )
           : deck.description && (

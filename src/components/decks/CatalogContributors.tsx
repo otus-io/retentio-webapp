@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 /** Contribution kinds in display order, as the API names them. */
-const KINDS = ['new_clips', 'replaced_clips', 'text_edits', 'new_facts', 'qa_reviews', 'qa_facts', 'reports', 'other'] as const
+const KINDS = [
+  'new_clips', 'replaced_clips', 'text_edits', 'new_facts', 'qa_reviews', 'qa_facts', 'reports', 'other',
+] as const
 const COLLAPSED = 3
 
 /** Credits importers whose contributions the author accepted, with what each contributed. */

@@ -448,6 +448,8 @@
     "facts-count": "{count} 词条",
     "cards-count": "{count}张卡片",
     "updated-on": "{date} 更新",
+    "version": "v{version}",
+    "more-tags": "+{count}",
     "contributor-count": "{count} 位贡献者",
     "contributors": "贡献者",
     "contributors-show-all": "显示全部",

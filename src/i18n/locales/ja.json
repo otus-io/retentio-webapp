@@ -442,6 +442,8 @@
     "facts-count": "{count} 項目",
     "cards-count": "{count}枚",
     "updated-on": "{date}に更新",
+    "version": "v{version}",
+    "more-tags": "+{count}",
     "contributor-count": "貢献者 {count}人",
     "contributors": "貢献者",
     "contributors-show-all": "すべて表示",

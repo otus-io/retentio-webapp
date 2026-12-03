@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -46,14 +46,25 @@ describe('SharedDecksCard', () => {
     expect(screen.getByText('deck-sharing.updated-on:date')).toBeTruthy()
     expect(screen.getByText('b')).toBeTruthy()
     expect(screen.queryByText('c')).toBeNull()
-    expect(screen.getByText('+1')).toBeTruthy()
+    expect(screen.getByText('deck-sharing.more-tags:1')).toBeTruthy()
     expect(screen.queryByText('Core')).toBeNull()
+  })
+
+  it('keeps a tap on the QA badge from reaching the card, which opens the deck', () => {
+    const cardClick = vi.fn()
+    render(
+      <div onClick={cardClick}>
+        <SharedDecksCard deck={{ ...deck, qa_verified: true }} />
+      </div>,
+    )
+    fireEvent.click(screen.getByRole('img', { name: 'qa-verified' }))
+    expect(cardClick).not.toHaveBeenCalled()
   })
 
   it('falls back to the entry count and the description', () => {
     const { unmount } = render(<SharedDecksCard deck={{ ...deck, deck_tag_names: ['a'], description: 'Core' }} />)
     expect(screen.getByText('deck-sharing.cards-count:3')).toBeTruthy()
-    expect(screen.queryByText('+1')).toBeNull()
+    expect(screen.queryByText('deck-sharing.more-tags:1')).toBeNull()
     expect(screen.queryByRole('img', { name: 'qa-verified' })).toBeNull()
     unmount()
 
