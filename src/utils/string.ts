@@ -8,3 +8,8 @@ export function normalizePath(path: string) {
 export function shownName(username: string, displayName?: string) {
   return displayName || username
 }
+
+/** The first character of name, upper-cased, kept whole for emoji and other multi-unit characters. */
+export function initialOf(name: string) {
+  return (Array.from(name)[0] ?? '').toUpperCase()
+}

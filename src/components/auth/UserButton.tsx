@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import type { Key } from '@heroui/react'
 import { Dropdown, Label, useOverlayState } from '@heroui/react'
 import LogoutModal from '@/components/auth/LogoutModal'
+import { initialOf, shownName } from '@/utils/string'
 
 interface UserButtonProps {
   user?: ProfileResponseDTO | null
@@ -59,7 +60,7 @@ function UserAvatar({ user }: { user: ProfileResponseDTO }) {
             size="md"
             color="accent"
           >
-            {user.data.username.charAt(0).toUpperCase()}
+            {initialOf(shownName(user.data.username, user.data.display_name))}
           </AppAvatar>
         </Dropdown.Trigger>
         <Dropdown.Popover isNonModal>

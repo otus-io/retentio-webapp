@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizePath, shownName } from '@/utils/string'
+import { initialOf, normalizePath, shownName } from '@/utils/string'
 
 describe('normalizePath', () => {
   it('根路径 / 保持不变', () => {
@@ -32,5 +32,13 @@ describe('shownName', () => {
     expect(shownName('user8k2m', 'Ally')).toBe('Ally')
     expect(shownName('user8k2m', '')).toBe('user8k2m')
     expect(shownName('user8k2m')).toBe('user8k2m')
+  })
+})
+
+describe('initialOf', () => {
+  it('upper-cases the first character and keeps emoji whole', () => {
+    expect(initialOf('ally')).toBe('A')
+    expect(initialOf('😀 Kai')).toBe('😀')
+    expect(initialOf('')).toBe('')
   })
 })

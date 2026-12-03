@@ -297,7 +297,11 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
           <div>
             <p className="font-semibold">{tTypes(`types.${c.type}`)}</p>
             <p className="text-xs text-muted">
-              {[shownName(c.reporter, c.reporter_display_name), c.fact_id, c.source_version > 0 && `v${c.source_version}`]
+              {[
+                shownName(c.reporter, c.reporter_display_name),
+                c.fact_id,
+                c.source_version > 0 && `v${c.source_version}`,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>

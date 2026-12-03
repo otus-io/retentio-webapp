@@ -2,6 +2,7 @@ import { Card, Chip } from '@heroui/react'
 import { Clock, Flame, Layers, SquareStack } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import type { ProfileResponseDTO } from '@/modules/auth/auth.schema'
+import { shownName } from '@/utils/string'
 
 interface DashboardProps {
   user: ProfileResponseDTO
@@ -35,7 +36,7 @@ export default async function Dashboard({ user }: DashboardProps) {
     <div className="py-6 md:py-10 max-w-content w-full px-4 md:px-6 mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl md:text-3xl font-bold">
-          {t('welcome', { name: user.data.username })}
+          {t('welcome', { name: shownName(user.data.username, user.data.display_name) })}
         </h1>
         <p className="text-muted mt-1">{t('title')}</p>
       </div>
