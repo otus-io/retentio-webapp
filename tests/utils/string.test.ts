@@ -39,6 +39,8 @@ describe('initialOf', () => {
   it('upper-cases the first character and keeps emoji whole', () => {
     expect(initialOf('ally')).toBe('A')
     expect(initialOf('😀 Kai')).toBe('😀')
+    expect(initialOf('👍🏽 Kai')).toBe('👍🏽')
+    expect(initialOf('👩‍👩‍👧 Kai')).toBe('👩‍👩‍👧')
     expect(initialOf('')).toBe('')
   })
 })

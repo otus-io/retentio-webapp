@@ -9,9 +9,10 @@ export function shownName(username: string, displayName?: string) {
   return displayName || username
 }
 
-/** The first character of name, upper-cased, kept whole for emoji and other multi-unit characters. */
+/** The first character of name as people see it (a whole emoji, skin tone included), upper-cased. */
 export function initialOf(name: string) {
-  return (Array.from(name)[0] ?? '').toUpperCase()
+  const [first] = new Intl.Segmenter().segment(name)
+  return (first?.segment ?? '').toUpperCase()
 }
 
 /** A person as shown in the shared catalog: their display name, or `@username`. */
