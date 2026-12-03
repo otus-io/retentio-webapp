@@ -19,9 +19,10 @@
   - [重置密码](#重置密码)
   - [验证邮箱](#验证邮箱)
   - [重发验证邮件](#重发验证邮件)
-- [1.1 用户资料](#11-用户资料)
   - [修改邮箱](#修改邮箱)
+  - [修改显示名称](#修改显示名称)
   - [注销账号](#注销账号)
+- [1.1 用户资料](#11-用户资料)
 - [2. 卡组](#2-卡组)
   - [创建卡组](#创建卡组)
   - [获取单个卡组](#获取单个卡组)
@@ -32,6 +33,7 @@
   - [卡组共享（概述）](#卡组共享概述)
   - [卡组目录](#卡组目录)
   - [发布卡组](#发布卡组)
+  - [发布预览（未发布的更改）](#发布预览未发布的更改)
   - [导入已发布卡组](#导入已发布卡组)
   - [获取导入更新（差异）](#获取导入更新差异)
   - [同步导入卡组](#同步导入卡组)
@@ -105,78 +107,82 @@
 
 ## API 接口参考
 
-| 接口                                                                  | 方法   | 说明                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/auth/register`                                                      | POST   | 注册用户                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/auth/login`                                                         | POST   | 登录                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/auth/logout`                                                        | POST   | 登出（使令牌失效）                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/auth/forgot-password`                                               | POST   | 请求密码重置（发送邮件链接；见[忘记密码](#忘记密码)）                                                                                                                                                                                                                                                                                                                                                              |
-| `/auth/reset-password`                                                | POST   | 使用令牌重置密码                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/auth/verify-email`                                                  | POST   | 使用验证邮件中的令牌验证邮箱                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/auth/resend-verification`                                           | POST   | 重发验证邮件（防枚举）                                                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/profile`                                                        | GET    | 获取当前用户资料                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/profile`                                                        | DELETE | 注销当前账号（body：`password`）。先删除账号键（使 JWT 立即失效），再删除未发布的源卡组和导入卡组；已发布的源卡组会匿名化（owner 设为 `deleted`）。密码错误限流：5 次 / 15 分钟。见 [注销账号](#注销账号)。                                                                                                                                                                                                        |
-| `/api/profile/email`                                                  | PATCH  | 发起修改邮箱（body：`email`、`password`）；打开发往新邮箱的链接后生效。见 [修改邮箱](#修改邮箱)。                                                                                                                                                                                                                                                                                                                  |
-| `/api/decks`                                                          | POST   | 创建卡组。请求体：`name`、**`fields`**（≥1 列名，必填）、**`rate`**（必填，1–1000）、可选 **`tags`**。                                                                                                                                                                                                                                                                                                             |
-| `/api/decks`                                                          | GET    | 获取所有卡组                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/decks/{id}`                                                     | GET    | 获取卡组详情。源卡组含 `visibility`、`published_version`；导入卡组含 `source_deck_id`、`source_version`、`imported_at`。                                                                                                                                                                                                                                                                                           |
-| `/api/decks/{id}`                                                     | PATCH  | 更新卡组。源卡组：首次发布前可改 `visibility`。导入卡组：**仅可改 `rate`**（不可改 `name`、`fields`、`visibility`）。                                                                                                                                                                                                                                                                                              |
-| `/api/decks/{id}`                                                     | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                                                                                                                                                                                                                                                                                 |
-| `/api/decks/import`                                                   | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                                                                                                                                                                                                                                                                                             |
-| `/api/decks/catalog`                                                  | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。                                                                                                                                                                                                                     |
-| `/api/decks/catalog/{id}`                                             | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，`contributor_count` 为总数）。**无需登录。** 不可导入时 **404**。                                                                                                                                                                                                                |
-| `/api/decks/{id}/publish`                                             | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                                                                                                                                                                                                                                                                                          |
-| `/api/decks/{id}/publish-preview`                                     | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。                                                                                                                                                                                                                                                                                                                 |
-| `/api/decks/{id}/updates`                                             | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。                                                                                                                                                                                                                                                                                |
-| `/api/decks/{id}/sync`                                                | POST   | **（共享）** 导入者：推进钉住快照（可选 `target_version`，可选按词条 `decisions[]`）。仅导入卡组。**200**。                                                                                                                                                                                                                                                                                                        |
-| `/api/decks/{id}/contributions/facts/{factId}/edit`                   | POST   | **（共享）** 导入者：将当前私有 overlay 提交为 `fact_edit`。**201**。见 [导入 overlay 与贡献](#导入-overlay-与贡献)。                                                                                                                                                                                                                                                                                              |
-| `/api/decks/{id}/contributions/facts/{factId}/add`                    | POST   | **（共享）** 导入者：将 `local_facts` 词条提交为 `fact_add`。**201**。                                                                                                                                                                                                                                                                                                                                             |
-| `/api/decks/{id}/contributions/facts/{factId}/tags`                   | POST   | **（共享）** 导入者：提交词条标签增删为 `fact_tag_update`。**201**。                                                                                                                                                                                                                                                                                                                                               |
-| `/api/decks/{id}/contributions/facts/{factId}/templates`              | POST   | **（共享）** 导入者：提交卡片模板为 `template_add`。**201**。                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/decks/{id}/contributions/facts/{factId}/report`                 | POST   | **（共享）** 导入者：仅留言的 `report`（不可 accept）。**201**。                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/decks/{id}/contributions/deck-tags`                             | POST   | **（共享）** 导入者：提交卡组标签增删为 `deck_tag_update`。**201**。                                                                                                                                                                                                                                                                                                                                               |
-| `/api/decks/{id}/contributions/fields/rename`                         | POST   | **（共享）** 导入者：提交等长 `proposed_fields` 为 `field_rename`。**201**。                                                                                                                                                                                                                                                                                                                                       |
-| `/api/decks/{id}/contributions/description`                           | POST   | **（共享）** 导入者：提交 `proposed_description` 为 `description_edit`。**201**。                                                                                                                                                                                                                                                                                                                                  |
-| `/api/decks/{id}/contributions/qa-review`                             | POST   | **（共享）** 导入者：请作者采纳自己的 QA 校验，类型 `qa_review`。**201**。见 [QA 校验审核请求](#qa-校验审核请求)。                                                                                                                                                                                                                                                                                                 |
-| `/api/decks/{id}/contributions`                                       | GET    | **（共享）** 作者在**源**卡组上的贡献收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。                                                                                                                                                                                                                                                                                      |
-| `/api/decks/{id}/contributions/{contributionId}`                      | PATCH  | **（共享）** 作者：将状态设为 `open` / `resolved` / `dismissed`。                                                                                                                                                                                                                                                                                                                                                  |
-| `/api/decks/{id}/contributions/{contributionId}/accept`               | POST   | **（共享）** 作者：接受进工作副本（之后仍需发布）。**200**。                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/decks/{id}/contributions/{contributionId}/qa-review`            | GET    | **（共享）** 作者：查看 `qa_review` 中每项校验的实时状态。                                                                                                                                                                                                                                                                                                                                                         |
-| `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET    | **（共享）** 作者：下载不可变贡献附件字节。                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/decks/{id}/facts/{operation}`                                   | POST   | 添加词条：operation 为 append/prepend/shuffle/spread。请求体：facts（必填）、可选 template，以及每项词条可选 **`tags`** 或 **`tag_ids`**（同一条词条上互斥；`tags` 为名称、不存在则自动创建，`tag_ids` 为已有 ID）。列名在卡组上维护（`PATCH /api/decks/{id}` → `fields`），不在每条词条上。为已有词条添加一张卡请使用 POST `/api/decks/{id}/card`。**导入**卡组：写入私有 overlay + `local_facts`（不创建贡献）。 |
-| `/api/decks/{id}/facts`                                               | GET    | 获取词条（分页）：默认 `limit` **50**、`offset` **0**；`limit` 最大 **200**。可选 `sort`：`id`（默认）或 `created_at`（最早在前、最新在后；时间相同或无 `created_at` 时按 id）；其他值 **400**。`meta` 含 `count`、`has_more`、`limit`、`offset`、`sort`、`total`。该字段上线后新建的词条带 `created_at`（Unix 微秒）。                                                                                            |
-| `/api/decks/{id}/facts/{factId}`                                      | GET    | 获取单个词条                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/decks/{id}/facts/{factId}`                                      | PATCH  | 仅更新词条 `entries`（列名在卡组上改）。**导入**卡组：仅写私有 overlay（不创建贡献）。                                                                                                                                                                                                                                                                                                                             |
-| `/api/decks/{id}/facts/{factId}`                                      | DELETE | 删除词条。**导入**卡组：软隐藏快照词条或删除仅本地词条（不创建贡献）。                                                                                                                                                                                                                                                                                                                                             |
-| `/api/decks/{id}/facts/{factId}/quality`                              | PUT    | 整条替换写入词条编辑质量分。卡组所有者（源或导入）；导入须为钉住快照中的词条。见 [7. 质量](#7-质量)。                                                                                                                                                                                                                                                                                                              |
-| `/api/decks/{id}/facts/{factId}/quality`                              | GET    | 获取词条质量记录；无记录时 **404**。                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/decks/{id}/facts/{factId}/quality`                              | DELETE | 清除词条质量记录（无记录时仍成功）。                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/decks/{id}/quality`                                             | GET    | **（质量目录）** 列出带质量记录的词条，仅保留匹配条目。查询：`max_score`、`entry`、`aspect`、`model`、`limit`、`offset`。`meta`：`effective_score`、`total_entries`、`has_more`、`limit`、`offset`（无 `count`/`total`）。见 [质量目录](#质量目录)。                                                                                                                                                               |
-| `/api/decks/{id}/quality/stats`                                       | GET    | 人工核验计数与 QA 续读游标。见 [质量统计](#质量统计)。                                                                                                                                                                                                                                                                                                                                                             |
-| `/api/decks/{id}/card`                                                | GET    | 获取最紧急卡片。可选查询：`tag_id`，仅在当前卡组中从带该标签的词条对应卡片里选取下一张。                                                                                                                                                                                                                                                                                                                           |
-| `/api/decks/{id}/card`                                                | POST   | 为已有词条添加一张卡（如反向卡）。请求体：fact_id、template，可选 operation。                                                                                                                                                                                                                                                                                                                                      |
-| `/api/decks/{id}/card`                                                | PATCH  | 更新卡片间隔或可见性（按 card_id）                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/decks/{id}/cards`                                               | GET    | 获取卡片统计（嵌套 `stats`，形状与 GET /api/decks/{id} 相同）及 `cards` 数组。可选查询：`tag_id`，按当前卡组中该标签对应词条过滤卡片；`stats_only=true` 时省略 `cards`。                                                                                                                                                                                                                                           |
-| `/api/decks/{id}/reviews/by-day`                                      | GET    | 最近 `days` 个 UTC 日历日的稠密复习次数序列（默认 **7**，最大 **366**）。无数据的日期 `count` 为 0。见 [按日复习统计](#按日复习统计)。                                                                                                                                                                                                                                                                             |
-| `/api/decks/{id}/cards/{cardId}`                                      | DELETE | 删除单张卡片（词条及其他卡片不变）                                                                                                                                                                                                                                                                                                                                                                                 |
-| `/api/decks/{id}/reschedule`                                          | POST   | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。                                                                                                                                                                                                                                                                               |
-| `/api/tags`                                                           | POST   | 创建标签（`name`、可选 `description`）。成功时 **201**。                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/tags`                                                           | GET    | 列出当前用户全部标签。每条含 `deck_count`、`fact_count`、`used_on`。可选查询：`used_on=deck`（卡组选择器，含未使用）、`used_on=deck&deck_id={id}`（仅该卡组已关联）、`used_on=fact&deck_id={id}`（词条选择器；可选 `unused=exclude` / `unused=only`）。不带 `deck_id` 的 `used_on=fact` → **400**。                                                                                                                |
-| `/api/tags/{tagId}`                                                   | GET    | 获取单个标签                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/tags/{tagId}`                                                   | PATCH  | 部分更新标签 `name` / `description`                                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/tags/{tagId}`                                                   | DELETE | 删除标签及其所有卡组/词条关联                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/tags/{tagId}/facts`                                             | GET    | 列出带该标签的词条（`deck_id` + `fact_id`，跨卡组）                                                                                                                                                                                                                                                                                                                                                                |
-| `/api/decks/{id}/tags/{tagId}`                                        | PUT    | 将已有标签关联到卡组（无请求体）                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/decks/{id}/tags/{tagId}`                                        | DELETE | 从卡组移除标签                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/decks/{id}/tags`                                                | GET    | 列出卡组上的标签                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/decks/{id}/facts/{factId}/tags/{tagId}`                         | PUT    | 将已有标签关联到词条（无请求体）                                                                                                                                                                                                                                                                                                                                                                                   |
-| `/api/decks/{id}/facts/{factId}/tags/{tagId}`                         | DELETE | 从词条移除标签                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `/api/decks/{id}/facts/{factId}/tags`                                 | GET    | 仅列出某词条上的标签                                                                                                                                                                                                                                                                                                                                                                                               |
-| `/api/media`                                                          | POST   | 上传媒体（音频/图片）                                                                                                                                                                                                                                                                                                                                                                                              |
-| `/api/media`                                                          | GET    | 列出用户媒体（同步清单）                                                                                                                                                                                                                                                                                                                                                                                           |
-| `/api/media/{id}/meta`                                                | GET    | 获取媒体元数据（不含文件体）                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/media/{id}`                                                     | GET    | 下载媒体文件                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/media/{id}`                                                     | DELETE | 删除媒体                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 接口                                                                  | 方法   | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/register`                                                      | POST   | 注册用户                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/auth/login`                                                         | POST   | 登录                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/auth/logout`                                                        | POST   | 登出（使令牌失效）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/auth/forgot-password`                                               | POST   | 请求密码重置（发送邮件链接；见[忘记密码](#忘记密码)）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/auth/reset-password`                                                | POST   | 使用令牌重置密码                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/auth/verify-email`                                                  | POST   | 使用验证邮件中的令牌验证邮箱                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/auth/resend-verification`                                           | POST   | 重发验证邮件（防枚举）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/profile/email`                                                  | PATCH  | 发起修改邮箱（请求体：`email`、`password`）；打开发往新邮箱的链接后生效。见 [修改邮箱](#修改邮箱)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/profile/display-name`                                           | PATCH  | 设置或清除公开显示名称（请求体：`display_name`）。见 [修改显示名称](#修改显示名称)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/profile`                                                        | GET    | 获取当前用户资料                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/profile`                                                        | DELETE | 注销当前账号（body：`password`）。先删除账号键（使 JWT 立即失效），再删除未发布的源卡组和导入卡组；已发布的源卡组会匿名化（owner 设为 `deleted`）。密码错误限流：5 次 / 15 分钟。见 [注销账号](#注销账号)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/decks`                                                          | POST   | 创建卡组。请求体：`name`、**`fields`**（≥1 列名，必填）、**`rate`**（必填，1–1000）、可选 **`tags`**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks`                                                          | GET    | 获取所有卡组                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/decks/{id}`                                                     | GET    | 获取卡组详情。源卡组含 `visibility`、`published_version`；导入卡组含 `source_deck_id`、`source_version`、`imported_at`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/decks/{id}`                                                     | PATCH  | 更新卡组。源卡组：首次发布前可改 `visibility`。导入卡组：**仅可改 `rate`**（不可改 `name`、`fields`、`visibility`）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/decks/{id}`                                                     | DELETE | 删除卡组。源卡组若 `published_version > 0` → **409**。导入卡组删除时撤销媒体授权。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/import`                                                   | POST   | **（共享）** 从已发布的公开源卡组创建导入学习副本。请求体：`source_deck_id`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/catalog`                                                  | GET    | **（共享）** 列出可导入的公开已发布源卡组。**无需登录。** 查询：`limit`、`offset`，可选 `query`（名称、描述、所有者、卡组标签名）。按最新发布时间排序。`POST /api/decks/import` 导入仍需 JWT。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/decks/catalog/{id}`                                             | GET    | **（共享）** 按源卡组 ID 获取一条公开已发布目录记录（字段与列表行相同，另含 `contributors`：作者已接受其贡献的导入者，最多 10 人，按被接受次数从多到少、再按名字排序；`contributor_count` 为总人数；`contributor_counts` 为所列每人按类别统计的被接受贡献数：`total` 为总数（同一贡献重复接受只计一次），`new_clips`（为原本无音频的条目新增音频，或带音频的新词条）、`replaced_clips`（替换已有音频）、`text_edits`（修改文本）、`new_facts`（新词条）、`qa_reviews`（QA 审核）、`qa_facts`（作者接受这些 QA 审核时签署的词条数，一个覆盖 400 个词条的审核在 `qa_reviews` 计 1、在此计 400；词条修改后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计入）、`reports`（被作者标记为已解决即已修复的报告；被忽略的报告不计）、`other`（标签、字段名、简介、模板，以及只改图片/视频或删除音频的修改），一次修改可同时计入多个类别，为 0 的类别省略；计数功能上线前的接受不计入，无计数的名字不出现在其中。**无需登录。** 不可导入时 **404**。 |
+| `/api/decks/{id}/publish`                                             | POST   | **（共享）** 作者：将工作副本快照为下一 `published_version`。首次发布须 `visibility: "public"`。**200**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/decks/{id}/publish-preview`                                     | GET    | **（共享）** 作者：工作副本相对上次发布的差异（计数；`?detail=1` 含 id/预览）。仅源卡组。**200**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/updates`                                             | GET    | **（共享）** 导入者：对比钉住的 `source_version` 与源卡组最新发布（含 overlay / `aligned` / `card_template_changes`）。仅导入卡组。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/decks/{id}/sync`                                                | POST   | **（共享）** 导入者：推进钉住快照（可选 `target_version`，可选按词条 `decisions[]`）。仅导入卡组。**200**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/decks/{id}/contributions/facts/{factId}/edit`                   | POST   | **（共享）** 导入者：将当前私有 overlay 提交为 `fact_edit`。**201**。见 [导入 overlay 与贡献](#导入-overlay-与贡献)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/decks/{id}/contributions/facts/{factId}/add`                    | POST   | **（共享）** 导入者：将 `local_facts` 词条提交为 `fact_add`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/{id}/contributions/facts/{factId}/tags`                   | POST   | **（共享）** 导入者：提交词条标签增删为 `fact_tag_update`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/decks/{id}/contributions/facts/{factId}/templates`              | POST   | **（共享）** 导入者：提交卡片模板为 `template_add`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/decks/{id}/contributions/facts/{factId}/report`                 | POST   | **（共享）** 导入者：仅留言的 `report`（不可 accept）。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/decks/{id}/contributions/deck-tags`                             | POST   | **（共享）** 导入者：提交卡组标签增删为 `deck_tag_update`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/decks/{id}/contributions/fields/rename`                         | POST   | **（共享）** 导入者：提交等长 `proposed_fields` 为 `field_rename`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/decks/{id}/contributions/description`                           | POST   | **（共享）** 导入者：提交 `proposed_description` 为 `description_edit`。**201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/decks/{id}/contributions/qa-review`                             | POST   | **（共享）** 导入者：请作者采纳自己的 QA 校验，类型 `qa_review`。**201**。见 [QA 校验审核请求](#qa-校验审核请求)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/contributions`                                       | GET    | **（共享）** 作者在**源**卡组上的贡献收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/decks/{id}/contributions/{contributionId}`                      | PATCH  | **（共享）** 作者：将状态设为 `open` / `resolved` / `dismissed`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/contributions/mine`                                             | GET    | **（共享）** 贡献者：你在所有卡组中按类别的计数，以及作者对你贡献的处理结果（最新 50 条）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/contributions/mine/seen`                                        | POST   | **（共享）** 贡献者：将 `seen_until` 之前的结果标为已读。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/api/decks/{id}/contributions/{contributionId}/accept`               | POST   | **（共享）** 作者：接受进工作副本（之后仍需发布）。**200**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/decks/{id}/contributions/{contributionId}/qa-review`            | GET    | **（共享）** 作者：查看 `qa_review` 中每项校验的实时状态。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET    | **（共享）** 作者：下载不可变贡献附件字节。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `/api/decks/{id}/facts/{operation}`                                   | POST   | 添加词条：operation 为 append/prepend/shuffle/spread。请求体：facts（必填）、可选 template，以及每项词条可选 **`tags`** 或 **`tag_ids`**（同一条词条上互斥；`tags` 为名称、不存在则自动创建，`tag_ids` 为已有 ID）。列名在卡组上维护（`PATCH /api/decks/{id}` → `fields`），不在每条词条上。为已有词条添加一张卡请使用 POST `/api/decks/{id}/card`。**导入**卡组：写入私有 overlay + `local_facts`（不创建贡献）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/facts`                                               | GET    | 获取词条（分页）：默认 `limit` **50**、`offset` **0**；`limit` 最大 **200**。可选 `sort`：`id`（默认）或 `created_at`（最早在前、最新在后；时间相同或无 `created_at` 时按 id）；其他值 **400**。`meta` 含 `count`、`has_more`、`limit`、`offset`、`sort`、`total`。该字段上线后新建的词条带 `created_at`（Unix 微秒）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `/api/decks/{id}/facts/ids`                                           | GET    | 按升序返回完整词条 id 列表（`data.fact_ids`）；**不分页**（忽略 `limit` / `offset`）。`meta`：`total`。不读取词条内容与标签，因此词条记录缺失或无法解析的 id 仍会列出。用于逐条按需获取词条的 QA 流程。可选 `unverified_columns=0,2` 只列出这些列中仍需人工签署的词条 — 见 [质量统计](#质量统计)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/facts/{factId}`                                      | GET    | 获取单个词条                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/decks/{id}/facts/{factId}`                                      | PATCH  | 仅更新词条 `entries`（列名在卡组上改）。**导入**卡组：仅写私有 overlay（不创建贡献）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/{id}/facts/{factId}`                                      | DELETE | 删除词条。**导入**卡组：软隐藏快照词条或删除仅本地词条（不创建贡献）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/{id}/facts/{factId}/quality`                              | PUT    | 整条替换写入词条编辑质量分。卡组所有者（源或导入）；导入须为钉住快照中的词条。见 [7. 质量](#7-质量)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/decks/{id}/facts/{factId}/quality`                              | GET    | 获取词条质量记录；无记录时 **404**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/decks/{id}/facts/{factId}/quality`                              | DELETE | 清除词条质量记录（无记录时仍成功）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/decks/{id}/quality`                                             | GET    | **（质量目录）** 列出带质量记录的词条，仅保留匹配条目。查询：`max_score`、`entry`、`aspect`、`model`、`limit`、`offset`。`meta`：`effective_score`、`total_entries`、`has_more`、`limit`、`offset`（无 `count`/`total`）。见 [质量目录](#质量目录)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/decks/{id}/quality/stats`                                       | GET    | 人工核验计数与 QA 续读游标。见 [质量统计](#质量统计)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/{id}/card`                                                | GET    | 获取最紧急卡片。可选查询：`tag_id`，仅在当前卡组中从带该标签的词条对应卡片里选取下一张。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/decks/{id}/card`                                                | POST   | 为已有词条添加一张卡（如反向卡）。请求体：fact_id、template，可选 operation。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/decks/{id}/card`                                                | PATCH  | 更新卡片间隔或可见性（按 card_id）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/cards`                                               | GET    | 获取卡片统计（嵌套 `stats`，形状与 GET /api/decks/{id} 相同）及 `cards` 数组。可选查询：`tag_id`，按当前卡组中该标签对应词条过滤卡片；`stats_only=true` 时省略 `cards`。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/decks/{id}/reviews/by-day`                                      | GET    | 最近 `days` 个 UTC 日历日的稠密复习次数序列（默认 **7**，最大 **366**）。无数据的日期 `count` 为 0。见 [按日复习统计](#按日复习统计)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `/api/decks/{id}/cards/{cardId}`                                      | DELETE | 删除单张卡片（词条及其他卡片不变）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `/api/decks/{id}/reschedule`                                          | POST   | **未挂载** — 当前服务端未注册该路由；**404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/tags`                                                           | POST   | 创建标签（`name`、可选 `description`）。成功时 **201**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/tags`                                                           | GET    | 列出当前用户全部标签。每条含 `deck_count`、`fact_count`、`used_on`。可选查询：`used_on=deck`（卡组选择器，含未使用）、`used_on=deck&deck_id={id}`（仅该卡组已关联）、`used_on=fact&deck_id={id}`（词条选择器；可选 `unused=exclude` / `unused=only`）。不带 `deck_id` 的 `used_on=fact` → **400**。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/tags/{tagId}`                                                   | GET    | 获取单个标签                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/tags/{tagId}`                                                   | PATCH  | 部分更新标签 `name` / `description`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/tags/{tagId}`                                                   | DELETE | 删除标签及其所有卡组/词条关联                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/tags/{tagId}/facts`                                             | GET    | 列出带该标签的词条（`deck_id` + `fact_id`，跨卡组）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/decks/{id}/tags/{tagId}`                                        | PUT    | 将已有标签关联到卡组（无请求体）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/decks/{id}/tags/{tagId}`                                        | DELETE | 从卡组移除标签                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/decks/{id}/tags`                                                | GET    | 列出卡组上的标签                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/decks/{id}/facts/{factId}/tags/{tagId}`                         | PUT    | 将已有标签关联到词条（无请求体）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/decks/{id}/facts/{factId}/tags/{tagId}`                         | DELETE | 从词条移除标签                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/decks/{id}/facts/{factId}/tags`                                 | GET    | 仅列出某词条上的标签                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `/api/media`                                                          | POST   | 上传媒体（音频/图片）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `/api/media`                                                          | GET    | 列出用户媒体（同步清单）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/media/{id}/meta`                                                | GET    | 获取媒体元数据（不含文件体）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/media/{id}`                                                     | GET    | 下载媒体文件                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/media/{id}`                                                     | DELETE | 删除媒体                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ---
 
@@ -196,11 +202,18 @@
 
 `username` 不得包含空白或 `@`（**400**）。用户名已被占用返回 **409**。
 
-注册不会立即创建账号。服务端会发送验证链接，账号在打开该链接时创建（`POST /auth/verify-email`）。已被占用的邮箱同样返回 **201**，该邮箱所有者会收到“You already have a Rete account”邮件。同一邮箱每 60 秒最多发送一封注册邮件。这样注册接口不会泄露哪些邮箱已有账号。客户端不应在注册后立即登录：先提示“请查收邮件”，用户完成邮箱验证后再登录。例外：当 `ENV=development` 且未设置 `RESEND_API_KEY` 时，注册会立即创建已验证的账号，客户端可直接登录，无需 `POST /auth/verify-email`。见 [signup-verify-before-create.md](signup-verify-before-create.md)。
+注册不会立即创建账号。服务端会发送验证链接，账号在打开该链接时创建（`POST /auth/verify-email`）。在开发环境且未设置
+`RESEND_API_KEY` 时（没有可投递链接的邮件服务），注册会立即创建已验证的账号。已被占用的邮箱同样返回 **201**，该邮箱
+所有者会收到“You already have a Rete account”邮件。同一邮箱每 60 秒最多发送一封注册邮件。这样注册接口不会泄露哪些
+邮箱已有账号。客户端不应在注册后立即登录：先提示“请查收邮件”，验证后再登录。见
+[signup-verify-before-create.md](signup-verify-before-create.md)。
 
 ### 登录
 
 **接口:** `POST /auth/login`
+
+`username` 可填用户名或账号邮箱（不区分大小写）。用户名不能含 `@`，因此含 `@` 的输入按邮箱查找。账号不存在与密码错误
+返回相同的 **401** `Invalid credentials`，且执行相同的 bcrypt 计算。
 
 ```json
 {
@@ -224,7 +237,7 @@
 
 ### 授权
 
-每个 `/api/*` 请求都需携带登录响应中的 token：
+除公开目录列表与详情（`GET /api/decks/catalog`、`GET /api/decks/catalog/{id}`）可不带 token 外，每个 `/api/*` 请求都需携带登录响应中的 token：
 
 ```http
 Authorization: Bearer <token>
@@ -306,6 +319,8 @@ Authorization: Bearer <token>
 ```
 
 > 重置后，请使用新密码登录。重置令牌为一次性使用，不能重复使用。
+> 重置链接证明用户拥有该邮箱，因此重置成功也会将邮箱标记为已验证。发往账号已不再使用的邮箱的链接返回 **400**
+> `Invalid or expired reset token`。
 
 ### 验证邮箱
 
@@ -328,12 +343,14 @@ Authorization: Bearer <token>
 }
 ```
 
-注册邮件中的令牌会创建账号（已验证）；修改邮箱邮件中的令牌会应用该修改。若用户名或邮箱已被其他注册抢先占用，返回 **409** `Username already exists; sign up again with another username` 或 **409** `An account with this email already exists`。
+注册邮件中的令牌会创建账号（已验证）；修改邮箱邮件中的令牌会应用该修改。若用户名或邮箱已被其他注册抢先占用，返回
+**409** `Username already exists; sign up again with another username` 或 **409**
+`An account with this email already exists`。
 
-> 软验证：账号创建后，验证前即可登录，大多数接口也可使用。发布卡组和提交贡献在邮箱验证前返回 **403**，body 含
-> `"code": "email_not_verified"`（见 [需要已验证邮箱](#需要已验证邮箱)）。配置 Resend 时注册会发送验证邮件；
-> 当 `ENV=development` 且未设置 `RESEND_API_KEY` 时，新账号直接为已验证状态。
-> 发往账号已不再使用的邮箱的链接（见 [修改邮箱](#修改邮箱)）返回 **400** `Invalid or expired verification token`。
+> 软验证：验证前仍可登录，大部分接口可用。发布卡组与提交贡献在邮箱验证前返回 **403**，
+> `"code": "email_not_verified"`（见 [需要邮箱验证](#需要邮箱验证)）。已配置 Resend 时注册会发送验证邮件；
+> `ENV=development` 且无 `RESEND_API_KEY` 时，新账户直接创建为已验证。
+> 发往账户已不再使用的旧邮箱的链接（见 [修改邮箱](#修改邮箱)）返回 **400** `Invalid or expired verification token`。
 
 ### 重发验证邮件
 
@@ -358,19 +375,11 @@ Authorization: Bearer <token>
 
 > 始终返回 **200**（防枚举）。同一邮箱约 60 秒内限流。
 
----
-
-## 1.1 用户资料
-
-**接口：** `GET /api/profile`
-
-需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`）。
-
 ### 修改邮箱
 
-**接口：** `PATCH /api/profile/email`
+**接口:** `PATCH /api/profile/email`
 
-需在请求头中携带 `Authorization: Bearer <token>`。用户可在登录状态下修正输错的邮箱。
+需携带 `Authorization: Bearer <token>` 请求头。用于登录状态下修正填错的邮箱。
 
 ```json
 {
@@ -379,7 +388,7 @@ Authorization: Bearer <token>
 }
 ```
 
-**响应：**
+**响应:**
 
 ```json
 {
@@ -393,17 +402,51 @@ Authorization: Bearer <token>
 }
 ```
 
-- 邮箱会去除首尾空白并转为小写。此时尚未修改：`email` 与 `email_verified` 仍为当前值。
-- 确认链接会发送到新邮箱。打开该链接（`POST /auth/verify-email`）后账号切换为新邮箱，且为已验证状态；
-  发往旧邮箱的验证和重置链接随即失效。若该邮箱已被其他账号抢先占用，验证返回 **409**
-  `An account with this email already exists`。
-- 仅最近一次请求的链接有效：新的修改请求、密码重置或再次修改邮箱都会使旧链接返回 **400**
+- 邮箱会去除首尾空格并转为小写。此时尚未修改：`email` 与 `email_verified` 仍为当前值。
+- 确认链接发往新邮箱。打开链接（`POST /auth/verify-email`）后账户切换为新邮箱且已验证；此后发往旧邮箱的验证与
+  重置链接失效。若该邮箱已先被其他账户占用，验证返回 **409** `An account with this email already exists`。
+- 仅最新一次请求的链接有效：新的请求、密码重置或再次修改邮箱都会使旧链接返回 **400**
   `Invalid or expired verification token`。
-- 已被占用的邮箱同样返回 **200**，该邮箱所有者会收到“You already have a Rete account”邮件。
-  注册与修改邮箱共用同一限流：每个邮箱约 60 秒最多一封邮件。
-- 密码确认失败与 [注销账号](#注销账号) 共用限流：每个用户名 **5 次 / 15 分钟** →
-  **429** `Too many attempts. Try again later.`
-- 新邮箱与当前邮箱相同返回 **400**。
+- 已被占用的邮箱同样返回 **200**；其所有者会收到 "You already have a Rete account" 邮件。
+  注册与修改邮箱共用同一限制：每个邮箱约 60 秒最多一封邮件。
+- 密码确认失败与 [注销账号](#注销账号) 共用限流：每个用户名 **15 分钟内 5 次** → **429** `Too many attempts. Try again later.`
+- 新邮箱与当前邮箱相同时返回 **400**。
+
+### 修改显示名称
+
+**接口：** `PATCH /api/profile/display-name`
+
+需在请求头中携带 `Authorization: Bearer <token>`。设置代替用户名公开显示的名称（目录作者、贡献者致谢、贡献收件箱）。
+`GET /api/profile` 以 `display_name` 返回（未设置时为 `""`）。
+
+```json
+{
+  "display_name": "Alice Tanaka"
+}
+```
+
+**响应：**
+
+```json
+{
+  "data": {
+    "username": "user8k2m4x9q1z",
+    "display_name": "Alice Tanaka"
+  },
+  "meta": {
+    "msg": "Display name updated"
+  }
+}
+```
+
+- 去除首尾空格后须为 2–32 个字符；中间可含空格。不能含其他空白、控制字符或不可见格式字符（零宽、双向控制），
+  也不能以 `@` 开头。
+  `display_name` 为空则清除，客户端重新显示用户名。
+- 不区分大小写唯一。若已被其他用户用作显示名称或用户名，或为 `deleted`，或形如自动生成的用户名
+  （`user` + 10 个小写字母或数字），返回 **409** `Display name is already taken`。可使用自己的用户名（任意大小写）。
+- 注册时若用户名已是他人的显示名称，返回 **409** `Username already exists`。删除账户会释放该名称。
+
+---
 
 ### 注销账号
 
@@ -433,7 +476,7 @@ Authorization: Bearer <token>
 
 成功时服务端会：
 
-- 先删除账号键（`user:{username}`、邮箱索引、验证冷却、删除尝试计数）。`JwtAuthMiddleware` 会检查用户键是否存在，因此即使后续内容清理失败，账号也会立即失效。
+- 先删除账号键（`user:{username}`、邮箱索引、显示名称索引、验证冷却、删除尝试计数）。`JwtAuthMiddleware` 会检查用户键是否存在，因此即使后续内容清理失败，账号也会立即失效。
 - 删除该用户的所有**导入**卡组和所有**未发布**的源卡组（`published_version == 0`），包括其词条、卡片、标签关联和用户自有媒体。
 - **匿名化已发布的源卡组**（`published_version > 0`）：保留卡组、快照和目录条目，但 `owner` 设为 `deleted`，并从该用户的卡组集合中移除。导入者继续学习其钉住的快照。仍被匿名卡组引用的媒体会改归 `deleted` 所有，而不是删除。
 - 清理残留的标签、用户媒体索引和每日计数。
@@ -446,6 +489,14 @@ Authorization: Bearer <token>
 - 若删除账号键后内容清理失败（**500**），账号保持失效且 token 已拉黑，客户端无法重试。孤立的卡组/媒体可能残留，直到运维对账任务（不属于本 API）清理 `owner` 已无 `user:{username}` 键的卡组。宁可留下孤立内容，也不保留卡组已被删除的活跃账号。
 - `deleted` 是保留用户名，不可注册。
 - 之后可以用相同的邮箱或用户名重新注册；已匿名化的已发布卡组**不会**重新关联到新账号。
+
+---
+
+## 1.1 用户资料
+
+**接口：** `GET /api/profile`
+
+需在请求头中携带 `Authorization: Bearer <token>`。返回当前用户的资料（用户名、邮箱、`email_verified`、`display_name`）。
 
 ---
 
@@ -496,7 +547,7 @@ Authorization: Bearer <token>
 }
 ```
 
-可选 **`description`** — 卡组简介（发布后出现在目录快照中）。最多 **500** 字符；省略或 `""` 表示无简介。
+可选 **`description`** — 卡组简介（发布后也供目录中的导入者查看）。最多 **500** 字符；省略或 `""` 表示无简介。含无效控制字符 → **400**。
 
 #### 可选标签（创建时）
 
@@ -581,6 +632,7 @@ Authorization: Bearer <token>
   "data": {
     "id": "a1b2c3d4e5f6",
     "name": "English Japanese IELTS Deck",
+    "description": "雅思口语核心词汇",
     "owner": "swagger",
     "fields": ["English", "Japanese"],
     "rate": 20,
@@ -609,10 +661,11 @@ Authorization: Bearer <token>
 
 **源卡组（作者）** — 当你拥有 canonical 卡组时的可选字段：
 
-| 字段                | 说明                                               |
-| ------------------- | -------------------------------------------------- |
-| `visibility`        | `private`（默认）或 `public`。发布后决定谁可导入。 |
-| `published_version` | 最新已发布快照版本。`0` = 从未发布。               |
+| 字段                | 说明                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `visibility`        | `private`（默认）或 `public`。发布后决定谁可导入。                 |
+| `published_version` | 最新已发布快照版本。`0` = 从未发布。                               |
+| `description`       | 可选简介（为空时省略）。导入卡组上取自钉住的源快照（同步时更新）。 |
 
 **导入卡组（订阅者）** — 当设置了 `source_deck_id` 时的可选字段：
 
@@ -650,6 +703,7 @@ Authorization: Bearer <token>
           "total_reviews": 0,
           "total_reviews_today": 0
         },
+        "qa_verified": false,
         "created_at": "2026-02-08T12:00:00Z",
         "updated_at": "2026-02-08T12:00:00Z"
       }
@@ -690,6 +744,9 @@ Authorization: Bearer <token>
 >
 > `new_cards_today` 与 `total_reviews_today` 以 **UTC** 午夜为界。按日复习桶见 `deck:{id}:reviews_by_day`；可用 [按日复习统计](#按日复习统计)（`GET /api/decks/{id}/reviews/by-day?days=7`）读取稠密序列。
 >
+> 当卡组至少有一个 text/audio 方面且全部由可信签署人人工核验时，**`qa_verified`** 为 `true`。可信签署人为所有者，
+> 导入卡组上还包括源作者（导入卡组的本地词条不计入）。最多缓存 10 分钟；质量写入、词条增删改与同步会立即刷新。
+>
 > 统计信息是实时计算的。对于刚创建的空卡组，所有值都为 `0`。
 > 添加词条后，`cards_count` 和 `unseen_cards` 会增加。
 > 随着复习的进行，`reviewed_cards` 会增长，`unseen_cards` 会减少。
@@ -713,18 +770,19 @@ Authorization: Bearer <token>
 ```json
 {
   "name": "更新后的卡组名称",
+  "description": "用于目录与导入者的新简介",
   "fields": ["English", "Japanese"],
   "rate": 30,
   "visibility": "public"
 }
 ```
 
-> **源卡组：** 除 `name` 外，其余键均为可选。**每次请求 `name` 必填。**
+> **源卡组：** 除 `name` 外，其余键均为可选。**`description`** 可设置或清空（`""`）；最多 **500** 字符。仅修改描述后需再次 **`POST /publish`** 才会出现在目录快照中。**每次请求 `name` 必填。**
 > **`visibility`**（`private` \| `public`）仅适用于**源卡组**，且仅在 `published_version == 0` 时可改。首次成功发布后可见性**不可变**（省略或传当前值；传不同值 → **400**）。
 > 在**源卡组**上，若 **`fields`** 以**非空**数组发送，则**整体替换**列名列表（长度 ≥ 1 即可）。省略 `fields` 或传空数组则列名不变。
 > 提供 **`rate`** 时须在 1–1000 之间。
 >
-> **导入卡组**（已设置 `source_deck_id`）：仅 **`rate`** 可改。**每次 PATCH 必须带 `rate`**（例如仅 `{ "rate": 30 }`）。**不得**发送 **`name`** 或 **`fields`**（即使与当前值相同）→ **400** `cannot change name on an imported deck` / `cannot change fields on an imported deck`。非空 **`visibility`** → **400**。卡组标题与列结构来自钉住的快照，并在 [同步](#同步导入卡组) 时从作者侧刷新。
+> **导入卡组**（已设置 `source_deck_id`）：仅 **`rate`** 可改。**每次 PATCH 必须带 `rate`**（例如仅 `{ "rate": 30 }`）。**不得**发送 **`name`**、**`description`** 或 **`fields`**（即使与当前值相同）→ **400** `cannot change name on an imported deck` / `cannot change description on an imported deck` / `cannot change fields on an imported deck`。非空 **`visibility`** → **400**。卡组标题、描述与列结构来自钉住的快照，并在 [同步](#同步导入卡组) 时从作者侧刷新。
 
 当请求体中的 **`rate`** 存在且与卡组当前 **`rate`** **不同** 时，服务器对**未学习**卡片（`DueDate - LastReview == 1`）做**仅调整间隔（gap）**的重排：未学习行按**引入顺序**（`DueDate` 升序，再 `card_id`）排列；该顺序中**第一张**（最早到期）保留时间戳；其后每张未学习的 `DueDate` 相对前一张未学习卡按 **`86400 / 新 rate`** 秒递增（与新增卡片引入间隔定义一致）。**已学习**卡片不变。卡组 JSON 与卡片键在**同一** Redis 事务中更新。省略 `rate` 或 `rate` 未变则不重写卡片时间戳。
 
@@ -845,8 +903,10 @@ Authorization: Bearer <token>
         "fields": ["English", "Japanese"],
         "published_version": 3,
         "fact_count": 120,
+        "card_count": 240,
         "deck_tag_names": ["JLPT N5", "verbs"],
         "published_at": "2026-05-22T12:00:00Z",
+        "qa_verified": true,
         "import_count": 42,
         "importer_count": 37
       }
@@ -863,17 +923,19 @@ Authorization: Bearer <token>
 }
 ```
 
-| 字段                            | 含义                                                                   |
-| ------------------------------- | ---------------------------------------------------------------------- |
-| `id`                            | 源卡组 ID — 作为 `source_deck_id` 传给 `POST /api/decks/import`。      |
-| `name`, `description`, `fields` | 来自最新已发布快照清单（`description` 为空时省略）。                   |
-| `owner`                         | 作者用户名。                                                           |
-| `published_version`             | 源卡组上的最新发布版本号。                                             |
-| `fact_count`                    | 该快照中的词条数。                                                     |
-| `deck_tag_names`                | 快照中的卡组标签名（无标签时可省略）。                                 |
-| `published_at`                  | 该快照创建的 UTC 时间。                                                |
-| `import_count`                  | 累计成功导入次数。删除导入卡组不会减少，重新导入会再次计数。           |
-| `importer_count`                | 当前持有该卡组导入副本的用户数（导入者删除导入卡组或注销账号时减少）。 |
+| 字段                            | 含义                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `id`                            | 源卡组 ID — 作为 `source_deck_id` 传给 `POST /api/decks/import`。                                                              |
+| `name`, `description`, `fields` | 来自最新已发布快照清单（`description` 为空时省略）。                                                                           |
+| `owner`                         | 作者用户名。                                                                                                                   |
+| `owner_display_name`            | 作者设置的显示名称（未设置时省略）；应代替 `owner` 显示。                                                                      |
+| `published_version`             | 源卡组上的最新发布版本号。                                                                                                     |
+| `fact_count`                    | 该快照中的词条数。                                                                                                             |
+| `card_count`                    | 该快照的卡片数：每个词条按其保存的卡片模板各计一张，没有模板的词条计一张。若某个模板已不适用于其词条，导入生成的卡片可能更少。 |
+| `deck_tag_names`                | 快照中的卡组标签名（无标签时可省略）。                                                                                         |
+| `published_at`                  | 该快照创建的 UTC 时间。                                                                                                        |
+| `import_count`                  | 累计成功导入次数。删除导入卡组不会减少，重新导入会再次计数。                                                                   |
+| `importer_count`                | 当前持有该卡组导入副本的用户数（导入者删除导入卡组或注销账号时减少）。                                                         |
 
 **收录条件**（与导入资格相同）：
 
@@ -895,7 +957,7 @@ Authorization: Bearer <token>
 
 **调用方：** 任何人（无需 `Authorization` 头）。
 
-**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`deck_tag_names`、`published_at`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
+**用途：** 按**源卡组 ID** 加载**一条**可导入的目录记录 — 字段与列表行相同（`id`、`name`、`description`、`owner`、`fields`、`published_version`、`fact_count`、`card_count`、`deck_tag_names`、`published_at`、`qa_verified`、`import_count`、`importer_count`）。用于目录详情页或直接链接，无需翻页扫描整个列表。
 
 **路径参数：** `{id}` — 源卡组 ID（与 `POST /api/decks/import` 的 `source_deck_id` 相同）。
 
@@ -910,13 +972,23 @@ Authorization: Bearer <token>
     "name": "JLPT N5 Core",
     "description": "JLPT N5 核心词汇",
     "owner": "alice",
+    "owner_display_name": "Alice Tanaka",
     "fields": ["English", "Japanese"],
     "published_version": 3,
     "fact_count": 120,
+    "card_count": 240,
     "deck_tag_names": ["JLPT N5", "verbs"],
     "published_at": "2026-05-22T12:00:00Z",
+    "qa_verified": true,
     "import_count": 42,
-    "importer_count": 37
+    "importer_count": 37,
+    "contributors": ["carol", "bob"],
+    "contributor_count": 2,
+    "contributor_counts": {
+      "carol": { "total": 3, "new_clips": 2, "text_edits": 1 },
+      "bob": { "total": 1, "qa_reviews": 1, "qa_facts": 12 }
+    },
+    "contributor_display_names": { "carol": "Carol M." }
   },
   "meta": {
     "msg": "ok"
@@ -924,7 +996,7 @@ Authorization: Bearer <token>
 }
 ```
 
-字段含义见上方[列表](#卡组目录)表格。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
+**`contributors`**（仅详情）列出最多 10 位导入者：作者**接受**过其贡献（任意类型：编辑、新词条、标签、QA 审核）或**已解决**过其举报的人；按被接受贡献数从多到少排序，再按名称排序。**`contributor_count`** 为总人数。**`contributor_counts`** 将每个列出的名称映射为其被接受贡献的分类计数：**`total`** 每条被接受的贡献只计一次（即使再次接受）；**`new_clips`**（为原本没有音频的 entry 添加音频的编辑，或带音频的新词条）、**`replaced_clips`**（替换已有音频的编辑）、**`text_edits`**（修改文本的编辑）、**`new_facts`**（新词条）、**`qa_reviews`**（QA 审核）、**`qa_facts`**（作者接受这些 QA 审核时签署的词条数，因此一次覆盖 400 个词条的审核在 `qa_reviews` 记 1、在此记 400；词条变更后在之后的审核中再次签署会再计一次；该类别上线前接受的审核不计）、**`reports`**（作者标为 `resolved`，即已修复的举报；被忽略的举报不计）以及 **`other`**（标签、字段名、描述、模板，以及仅修改图片/视频或删除音频的编辑）表示改了什么，因此一条编辑可能计入多个类别。没有被接受记录的类别省略。计数上线前的接受不计，因此仅由这类接受获得署名的名称没有条目；列出的名称都没有计数时省略该字段。所有者与已删除账号从不列出，删除账号会移除其署名。详情中 **`contributor_count`** 总是存在（尚无人获得署名时为 `0`），**`contributors`** 为空时省略；仅在无法读取署名时两者都省略。署名在接受时记录；该字段上线前的接受会在首次读取详情时回填（仅名称，不含计数）。**`contributor_display_names`** 将列出的名称映射为其设置的显示名称（都未设置时省略）。其余字段含义见[列表](#卡组目录)表格。当**作者**已人工核验源卡组**当前**词条的所有 text/audio 方面时，**`qa_verified`** 为 `true`；导入者的签署从不计入。作者的卡组是事实来源，因此删除词条不会关闭该标记，而未核验的新增会在下次发布前就关闭它（最多缓存 10 分钟；作者的写入会立即刷新）。**`description`** 来自最新已发布快照；若快照中为空，服务器回退到源卡组上存储的描述。
 
 **收录条件：** 与列表相同 — 仅公开、已发布的源卡组。私有、未发布或导入行 → **404**。
 
@@ -980,6 +1052,54 @@ Authorization: Bearer <token>
 | **403** | `Not authorized`                                                                                                                                 |
 | **404** | `Deck not found`                                                                                                                                 |
 | **409** | `no changes to publish`（工作副本与上一快照相同）                                                                                                |
+
+---
+
+### 发布预览（未发布的更改）
+
+**接口：** `GET /api/decks/{id}/publish-preview`
+
+**调用方：** **源**卡组所有者（非导入行）。
+
+**用途：** 将作者的**工作副本**与上次发布的快照比较。客户端用它提示“有未发布的更改”，并在 `POST /publish` 前显示汇总。
+见 [publish-preview-and-update-indicators.md](publish-preview-and-update-indicators.md)。
+
+**查询参数：** 可选 `detail=1`（或 `true`）— 包含词条 id/预览行与 `media_changes`。
+
+**成功（200）— 计数（默认）：**
+
+```json
+{
+  "data": {
+    "published_version": 3,
+    "has_unpublished_changes": true,
+    "facts": { "added": 1, "edited": 3, "removed": 0 },
+    "media": { "added": 2, "updated": 1, "deleted": 1 },
+    "tags": {
+      "deck": { "added": 1, "removed": 0 },
+      "facts": { "added": 4, "removed": 2, "facts_changed": 3 }
+    },
+    "card_templates_changed": 1,
+    "meta_changed": false
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+对已发布过的卡组，`has_unpublished_changes` 与 `POST /publish` 是否会成功一致：`false` 表示再次发布会返回 **409**
+（无更改）。从未发布的卡组（`published_version == 0`）没有可比较的快照，因此得到空预览（`has_unpublished_changes: false`，
+计数为零），但其首次 `POST /publish` 仍会成功。
+
+卡组 **name**、**description**、**fields** 和/或 **rate** 与上次清单不同时，`meta_changed` 为 true。所有卡组元数据都计入
+发布指纹，因此仅修改元数据也会使 `has_unpublished_changes: true`，且 `POST /publish` 会成功。
+
+**错误：**
+
+| 状态码  | 典型 `msg`                                           |
+| ------- | ---------------------------------------------------- |
+| **400** | `publish preview is only available for source decks` |
+| **403** | `Not authorized`                                     |
+| **404** | `Deck not found`                                     |
 
 ---
 
@@ -1065,6 +1185,8 @@ Authorization: Bearer <token>
 **调用方：** **导入**卡组所有者。
 
 **请求：** 无请求体。
+
+**摘要（`?summary=true`）：** 不含词条正文的轻量响应：`source_version`、`latest_version`、`added_fact_ids`、`removed_fact_ids`、`edited_fact_ids`、`media_change_count`、`card_template_change_count`、`change_summary`、简介变更，以及 `added_card_count` / `removed_card_count` / `edited_card_count`（这些词条在最新快照中的卡片数，删除的按钉住的快照计：每个保存的卡片模板一张，没有模板的词条计一张）。
 
 **成功（200）：** 从导入卡组钉住的 `source_version` 到源卡组最新 `published_version` 的差异。包含新增/删除行的完整词条正文、overlay 元数据（`has_local_overlay`、`local`、`aligned` / `default_action`）以及 `card_template_changes`。
 
@@ -1244,7 +1366,7 @@ Authorization: Bearer <token>
 
 #### 导入者的媒体
 
-- 导入者可通过 `GET /api/media/{id}?v=<version>` 下载作者已发布的媒体。所需版本来自词条列表（`GET /api/decks/{importId}/facts`）返回的 `data.media_versions`（`{ mediaId: pinnedVersion }`）；不要用卡组 `source_version` 当作 `v`（媒体 copy-on-write 可能钉在更旧的版本）。下一张卡片响应已在媒体 URL 中嵌入 `?v=`。
+- 导入者可通过 `GET /api/media/{id}?v=<version>` 下载作者已发布的媒体。
 - 返回**版本化**二进制，非作者工作副本。
 - 非所有者必须提供 `v`，且 `v` 必须为正整数。
 - 导入者可用 `POST /api/media` 且 `deck_id={importId}` 上传**自己的**媒体，用于私有 overlay / 贡献。
@@ -1267,7 +1389,6 @@ Authorization: Bearer <token>
 - overlay 写入（POST/PATCH/DELETE 词条）从不创建或更新贡献。
 - 提交请求体不含 `type` — 服务端由路由推导内部 `type`。
 - 接受贡献仅更新作者**工作副本**；作者仍须 [发布](#发布卡组) 后，导入者才能通过 updates/sync 看到变更。
-- 每日配额：每个源卡组每个 UTC 日最多 **200 条新**贡献（刷新已有 open 去重目标不占配额）→ **429** `daily contribution limit exceeded`。
 
 | 内部 `type`        | 提交路由（导入卡组 id）                                               |
 | ------------------ | --------------------------------------------------------------------- |
@@ -1683,7 +1804,52 @@ Authorization: Bearer <token>
 | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 | **403** | `Not authorized`、`contributions are only available on imported decks`                                                                                                                                                                     |
 | **404** | `deck not found`、`fact not found`、`source deck not found`                                                                                                                                                                                |
-| **429** | `daily contribution limit exceeded`                                                                                                                                                                                                        |
+
+#### 我的贡献（贡献者）
+
+让贡献者看到自己贡献的处理结果，方便客户端向其致谢。
+
+##### 获取我的贡献
+
+**端点：** `GET /api/contributions/mine`
+
+**调用者：** 任意已登录用户（仅本人贡献）。
+
+**成功（200）：**
+
+```json
+{
+  "data": {
+    "counts": { "total": 3, "new_clips": 2, "reports": 1 },
+    "outcomes": [
+      {
+        "contribution_id": "cont0001",
+        "source_deck_id": "srcdeck12345",
+        "deck_name": "JLPT N5 Core",
+        "type": "report",
+        "status": "resolved",
+        "fact_preview": "りんご",
+        "by": "alice",
+        "at": "2026-11-29T20:00:00.123Z",
+        "seen": false
+      }
+    ],
+    "unseen": 1,
+    "unseen_by_deck": { "srcdeck12345": 1 }
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**`counts`** 为用户在所有被署名卡组中按类别（同 `contributor_counts`）的计数之和。**`outcomes`** 按时间倒序列出作者最近 50 次处理其贡献的结果：`status` 为 `accepted`、`resolved` 或 `dismissed`，同一贡献的同一状态最多记录一次（以相同方式再次处理不再记录；误忽略后又修复则两条都会记录）。`at` 精确到毫秒。**`fact_preview`** 为提议或被报告词条的第一段文本（最多 80 字符，无则省略）。**`seen`** / **`unseen`** 依据下方的已读标记。删除账号时一并删除结果与标记，已删除的账号不再获得署名、计数或结果。
+
+##### 标记为已读
+
+**端点：** `POST /api/contributions/mine/seen`
+
+**请求体：** `{ "seen_until": "2026-11-29T20:00:00.123Z", "source_deck_id": "srcdeck12345" }` —— `seen_until` 为客户端已展示的最新结果的 `at`，期间新到的结果仍为未读。带 `source_deck_id`（某个卡组自己的贡献箱）时只标记该卡组的结果；不带时标记所有卡组。早于当前标记的时间会被忽略，晚于当前时间的按当前时间处理；用户没有任何结果属于该 `source_deck_id` 时请求会被忽略。任一标记覆盖的结果即为已读；**`unseen_by_deck`** 按源卡组统计未读数（为 0 的卡组省略）。
+
+**成功（200）：** `{ "meta": { "msg": "ok" } }`。缺少时间或请求体无效时返回 **400** `seen_until required`。
 
 #### 作者贡献收件箱
 
@@ -1697,16 +1863,55 @@ Authorization: Bearer <token>
 
 请作者采纳调用者的 QA 校验，使其计入目录徽章。服务端收集调用者在导入卡组 QA 词条（不含本地词条）上的人工校验：须带内容
 `fingerprint`，且与作者**当前**内容一致；该列表在提交时冻结。每个导入者每个卡组最多一个未处理请求，再次调用会刷新它（重新收集，
-更新 `updated_at`，不占配额）。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
+更新 `updated_at`）。导入者每次保存人工校验（在导入卡组上 `PUT …/facts/{factId}/quality`）后，服务端也会自动执行此操作，
+因此无需调用本接口作者收件箱也会保持最新；客户端仍可调用，例如用于显示汇总。同一导入者此前被作者忽略的字段不会再次提交（内容变更后重新校验则会再次提交），因此忽略后调用可能返回 `nothing to review`。无可转交的校验 → **400** `nothing to review`；调用者是源卡组作者 → **400**
 `cannot request review of your own deck`。成功响应 **201**，`data.qa_review` 为 `{ "facts", "aspects" }`。设计说明：
 [`qa-review-requests.md`](qa-review-requests.md)。
 
+**成功（201）：**
+
+```json
+{
+  "data": {
+    "contribution_id": "cont0009",
+    "source_deck_id": "srcdeck12345",
+    "type": "qa_review",
+    "status": "open",
+    "qa_review": { "facts": 120, "aspects": 240 }
+  },
+  "meta": { "msg": "contribution submitted" }
+}
+```
+
+| 状态码  | `msg`                                                                                                                                                                                  |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **400** | `nothing to review`（无可转交的校验）、`cannot request review of your own deck`、`contributions are only available on imported decks`、`message must be between 1 and 2000 characters` |
+
 **预览（作者）：** `GET /api/decks/{sourceId}/contributions/{contributionId}/qa-review` 实时评估每项冻结的校验：`ready`
 （内容一致且作者尚未校验）、`changed`（作者内容已变或条目已删）、`verified`（作者已校验）、`removed`（词条已不在卡组）。
-返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。其他贡献类型 → **400**。
+返回 `summary` 计数和按词条分组的 `facts`（`fact_id`、`preview`、`aspects`）。适用于任何状态。其他贡献类型 → **400**。
 
-**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects` 与
-`skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。
+```json
+{
+  "data": {
+    "summary": { "ready": 230, "changed": 6, "verified": 4, "removed": 0 },
+    "facts": [
+      {
+        "fact_id": "fact0001",
+        "preview": "Apple",
+        "aspects": [
+          { "entry": 0, "aspect": "text", "status": "ready" },
+          { "entry": 0, "aspect": "audio", "status": "changed" }
+        ]
+      }
+    ]
+  },
+  "meta": { "msg": "ok" }
+}
+```
+
+**接受：** [接受贡献](#接受贡献) 以作者名义签署所有 `ready` 项，其余跳过；响应的 `qa_review` 增加 `signed_aspects`、
+`signed_facts`（至少签署了一个字段的不同词条数，计入提交者的 `qa_facts`）与 `skipped_aspects`。已接受的 `qa_review` 再次接受 → **400** `cannot modify accepted contribution`。收件箱行带 `qa_review` 汇总，不含 `fact_id`。
 
 ##### 列出贡献
 
@@ -1739,6 +1944,7 @@ Authorization: Bearer <token>
         "import_deck_id": "impdeck12345",
         "fact_id": "fact0001",
         "reporter": "bob",
+        "reporter_display_name": "Bobby",
         "source_version": 3,
         "type": "fact_edit",
         "message": "Replaced the incorrect pronunciation",
@@ -1792,13 +1998,15 @@ Authorization: Bearer <token>
 }
 ```
 
-列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
+`reporter_display_name` 为提交者设置的显示名称（未设置时省略）；PATCH 与 accept 响应同样包含。列表项字段随 `type` 变化（例如标签贡献含 `add_tags` / `remove_tags` / `reported_tags`；字段重命名含 `proposed_fields` / `reported_fields`）。
 
 ##### 预览贡献媒体
 
 **接口：** `GET /api/decks/{sourceId}/contributions/{contributionId}/media/{attachmentId}`
 
 **调用方：** 源卡组所有者。
+
+`attachmentId` 为冻结附件 ID，或提议条目中的媒体 ID；其他 ID 返回 `404`。
 
 返回**二进制**媒体（非 JSON）：
 
@@ -2158,19 +2366,18 @@ Authorization: Bearer <token>
   "data": {
     "facts": [
       {
+        "id": "b00k1ab2",
+        "entries": [{ "text": "Book" }, { "text": "本" }],
+        "tags": []
+      },
+      {
         "id": "x9k2m4np",
         "entries": [{ "text": "Apple" }, { "text": "りんご" }],
-        "fields": ["English", "Japanese"],
         "created_at": 1763846400000000,
         "tags": [
           { "id": "a1b2c3d4", "name": "food", "description": "" },
           { "id": "f6e5d4c3", "name": "noun", "description": "Parts of speech" }
         ]
-      },
-      {
-        "id": "b00k1ab2",
-        "entries": [{ "text": "Book" }, { "text": "本" }],
-        "tags": []
       }
     ]
   },
@@ -2190,7 +2397,9 @@ Authorization: Bearer <token>
 
 每个词条均包含 **`tags`**：`{ "id", "name", "description" }` 对象数组；无标签时为 `[]`。同一词条可有**多个**标签；列表与详情接口中标签按 **name** 排序。标签不存放在 Redis 的 `fact:{id}` JSON 内，由服务端按用户维度的关联键解析。
 
-**导入卡组：** `data` 还包含 **`media_versions`**，将本页词条中的每个媒体 id 映射到其钉住的快照版本（下载地址为 `/api/media/{mediaId}?v={version}`）。不在映射中的 id（如本地词条的媒体）不带 `v` 获取。自有卡组，以及快照清单不可用的导入卡组，省略该字段。
+**导入卡组：** `data` 还包含 **`media_versions`**，将本页词条中的每个媒体 id 映射到其钉住的快照版本（下载地址为
+`/api/media/{mediaId}?v={version}`）。不在映射中的 id（如本地词条的媒体）不带 `v` 获取。自有卡组，以及快照清单不可用的
+导入卡组，省略该字段。
 
 ```json
 { "media_versions": { "eloc-x9k2m4np-0-16762-1787232390671": 15 } }
@@ -2208,7 +2417,6 @@ Authorization: Bearer <token>
     "fact": {
       "id": "x9k2m4np",
       "entries": [{ "text": "Apple" }, { "text": "りんご" }],
-      "fields": ["English", "Japanese"],
       "tags": [
         { "id": "a1b2c3d4", "name": "food", "description": "" },
         { "id": "f6e5d4c3", "name": "noun", "description": "Parts of speech" }
@@ -2601,9 +2809,9 @@ Accept: application/json
 
 - `id`: `a1b2c3d4e5f6`（您的卡组 ID）
 
-**响应结构：** `front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
+**响应结构：** 以 `data.card` 返回**最紧急**的卡片；存在第二张符合条件（未隐藏）的卡片时，以 `data.next_card` 返回**第二紧急**的卡片。`data.urgency` 为主卡片的紧急度；`next_card` 自带 `urgency` 字段。`front` 与 `back` 为按 **template 顺序**排列的 **entry 对象数组**（正面/背面每一侧每个 fact entry 索引对应一个对象）。每个对象与 fact **entry** 一致：可选 **`field`**（列名标签）及可选 **`text`**、**`audio`**、**`image`**、**`video`**、**`json`** 字符串键（无内容则省略）。存在 **`field`** 时来自卡组 **`fields`**（entry 索引 `i` 对应 `fields[i]`）；卡组列名少于 entry 数时，部分对象可能无 `field`。正文与读音可在同一对象并列（如 `"text": "Hello"` 与 `"audio": "https://.../api/media/…"`）。媒体键在服务端能确定 base URL 时为**完整 URL**；用相同 `Authorization: Bearer <token>` 下载。
 
-下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host）。
+下列 JSON 示例均有对应集成测试：[`api/tests/integration/card_test.go`](../api/tests/integration/card_test.go) 中的 `TestGetNextCard`（含卡组字段名）与 `TestNextCardUrgencySelection`（卡组列名缺失/过短、text+audio+image、多正面、仅正面、分屏 template `[[0,1],[2,3]]`、完整 URL host 以及 `next_card` 排序）。
 
 **响应（无字段名）：**
 
@@ -2621,7 +2829,19 @@ Accept: application/json
       "front": [{ "text": "Apple" }],
       "back": [{ "text": "苹果" }]
     },
-    "urgency": 1.0
+    "urgency": 1.0,
+    "next_card": {
+      "id": "cardB",
+      "fact_id": "factB",
+      "template": [[0], [1]],
+      "last_review": 1763269600,
+      "due_date": 1763269900,
+      "hidden": false,
+      "created_at": 1763269500,
+      "front": [{ "text": "Book" }],
+      "back": [{ "text": "书" }],
+      "urgency": 0.5
+    }
   },
   "meta": {
     "msg": "Next urgent card retrieved successfully"
@@ -3065,10 +3285,14 @@ Accept: application/json
 
 **接口：** `POST /api/media` — multipart/form-data。
 
-| 字段        | 必填 | 说明                                                                           |
-| ----------- | ---- | ------------------------------------------------------------------------------ |
-| `file`      | 是   | 媒体文件（图片、音频或视频）。                                                 |
-| `client_id` | 否   | 客户端生成的 ID，用于幂等上传；若该用户下该媒体已存在，则返回 201 及已有记录。 |
+| 字段        | 必填 | 说明                                                                                                                                                                                              |
+| ----------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `file`      | 是   | 媒体文件（图片、音频或视频）。                                                                                                                                                                    |
+| `client_id` | 否   | 客户端生成的 ID，用于幂等上传：须为 10–64 个 `[A-Za-z0-9_-]` 字符且由安全随机源生成（它将成为媒体 ID，任何已登录用户均可读取），否则返回 **400**。若该用户下该媒体已存在，则返回 201 及已有记录。 |
+
+**类型识别：** 服务端按文件字节嗅探类型，不单独信任分段的 `Content-Type`。Ogg 存为 `audio/ogg`，WAV 存为 `audio/wav`。
+MP4 与 WebM 文件在 ftyp 品牌为 `M4A`/`M4B` 或分段 `Content-Type` 为 `audio/*` 时（录音请携带）存为 `audio/mp4` / `audio/webm`，
+否则存为 `video/mp4` / `video/webm`。
 
 **响应：**
 
@@ -3126,16 +3350,16 @@ Accept: application/json
 
 **接口：** `GET /api/media/{id}`
 
-按 ID 返回用户拥有的媒体文件（二进制）。需在请求头中携带 `Authorization: Bearer <token>`。响应头包含 `Content-Type`、`Content-Length` 和 `ETag`（与 `checksum` 一致）。请求头中携带 `If-None-Match: <ETag>` 可在文件未变更时获得 `304 Not Modified`。**获取下一张卡片** 接口会在每个正面/背面词条对象的 `audio`、`image`、`video` 字段中给出完整 URL（如 `https://api.retentio.app:8443/api/media/{id}`）；使用该 URL 并携带相同认证头即可加载文件。
+按 ID 返回媒体文件（二进制）。需在请求头中携带 `Authorization: Bearer <token>`。响应头包含 `Content-Type`、`Content-Length` 和 `ETag`（与 `checksum` 一致）。请求头中携带 `If-None-Match: <ETag>` 可在文件未变更时获得 `304 Not Modified`。**获取下一张卡片** 接口会在每个正面/背面词条对象的 `audio`、`image`、`video` 字段中给出完整 URL（如 `https://api.retentio.app:8443/api/media/{id}`）；使用该 URL 并携带相同认证头即可加载文件。
 
-**已发布媒体：** 任何已认证用户均可通过正整数 **`?v=<version>`** 下载不可变的已发布字节。不提供 `v` 时，仅媒体所有者可下载工作副本。导入卡组的卡片响应会自动在媒体 URL 中包含钉住的 `?v=`；词条列表通过 `data.media_versions` 给出每个媒体 id 的钉住版本（见 [获取所有词条](#获取所有词条)）。
+**访问规则：** 任何已认证用户均可按 ID 读取任意媒体（文件及 `/meta`），不可猜测的 ID 即为访问凭证。上传、更新和删除仍仅限所有者。不提供 `v` 时返回工作副本；传入正整数 **`?v=<version>`** 获取不可变的已发布字节。导入卡组的卡片响应会自动在媒体 URL 中包含钉住的 `?v=`。
 
 ### 批量下载媒体
 
 **接口：** `POST /api/media/batch`
 
-一次响应下载最多 500 个文件，供离线下载卡组使用。每一项的访问规则与 **下载媒体** 相同：不带 `v` 时仅所有者可下载工作副本；带正整数
-`v` 时任何已认证用户均可下载对应已发布版本。
+一次响应下载最多 500 个文件，供离线下载卡组使用。每一项的访问规则与 **下载媒体** 相同：不带 `v` 时返回工作副本；带正整数
+`v` 时返回对应已发布版本。
 
 **请求：**
 
@@ -3152,7 +3376,7 @@ Accept: application/json
 `X-Media-Id`、`X-Media-Version`（仅在请求带 `v` 时）和 `X-Media-Status`：
 
 - `200`：part 内容为文件本身，并带 `Content-Type` 和 `Content-Length`。
-- `403` / `404`：空 part（非所有者，或媒体及其文件不存在）。
+- `404`：空 part（媒体及其文件不存在）。
 
 响应体若没有结束分隔符即结束，表示中途被截断（某文件复制失败）；保留已完整的 part，其余重新请求。请求体不是 JSON、`items`
 为空或超过 500 项、`id` 为空或 `v` 不是正整数时返回 `400`。
@@ -3298,15 +3522,19 @@ Accept: application/json
 }
 ```
 
-| 字段                                 | 含义                                                            |
-| ------------------------------------ | --------------------------------------------------------------- |
-| `verified_aspects` / `total_aspects` | 人工/10 的可打分 text/audio 方面 vs 全部非空 text/audio 字段    |
-| `verified_facts` / `total_facts`     | 全部可打分方面均已人工核验的词条 vs 至少有 1 个可打分方面的词条 |
-| `last_fact_id`                       | 旧版卡组级 QA 续读游标；未设置时省略                            |
-| `cursors`                            | 按列续读映射（`"0"` → fact id）；为空时省略                     |
-| `last_fact_updated_at`               | 游标上次写入时间（UTC RFC3339）                                 |
+| 字段                                 | 含义                                                                                                                                   |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `verified_aspects` / `total_aspects` | 人工/10 的可打分 text/audio 方面 vs 全部非空 text/audio 字段。仅卡组所有者（导入卡组还包括源作者）的签署计入；导入卡组的本地词条不计入 |
+| `verified_facts` / `total_facts`     | 全部可打分方面均已人工核验的词条 vs 至少有 1 个可打分方面的词条                                                                        |
+| `last_fact_id`                       | 旧版卡组级 QA 续读游标；未设置时省略                                                                                                   |
+| `cursors`                            | 按列续读映射（`"0"` → fact id）；为空时省略                                                                                            |
+| `last_fact_updated_at`               | 游标上次写入时间（UTC RFC3339）                                                                                                        |
 
-**`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。
+QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升序只列出这些列中仍需可信人员人工校验的词条。其他审核者已校验并已提交给作者的字段（来自调用者以外的人的**未处理** `qa_review`，每次校验后即提交）也视为已覆盖，因此某位审核者校验后，该词条会从其他人的走查中移除；两位审核者同时停留在同一词条上时仍可能都看到它。作者忽略该请求后，这些词条会回到所有人的走查中。列索引超出卡组 `fields` → **400** `unverified_columns must be deck field indexes`。
+
+**`PUT …/facts/{factId}/quality`** 成功时将该词条写入 `last_fact_id`（无需单独写 stats）。可选请求体 `columns` 会前进对应列的续读游标（仅向前）。游标为旧版客户端保留；新的 QA 走查改用上述 `unverified_columns` 列表。
+
+**签署（`by`）：** 每个 `model: human` 方面都在 `by` 中保存签署人。PUT 时，原样回传未变更签署的已存 `by` 会保留它；其他人工方面会记为调用者。导入卡组上，源作者的签署在导入者 PUT 后仍保留。每次新的人工签署还会保存服务端生成的、签署人所见内容的 `fingerprint`（忽略客户端传值）；回传的签署保留已存值。接受 `fact_add` / `fact_edit` 贡献会以作者名义签署其更改的内容（text 与 audio）；编辑源词条会清除其更改的 text/audio 的签署。
 
 | 状态码  | 典型 `msg`                                                     |
 | ------- | -------------------------------------------------------------- |
@@ -3316,26 +3544,26 @@ Accept: application/json
 
 相关路由（细节见下方各小节）：
 
-| 接口                                                                  | 方法   | 调用方                 | 摘要                                                                                                                                                                 |
-| --------------------------------------------------------------------- | ------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/decks/{id}/facts/{factId}/quality`                              | PUT    | 卡组所有者（源或导入） | 整条替换质量记录。导入：仅钉住快照词条；索引按快照校验。任一方面 `model: human` 时设置 `verified_by`。成功后推进卡组 QA `last_fact_id`（见 [质量统计](#质量统计)）。 |
-| `/api/decks/{id}/facts/{factId}/quality`                              | GET    | 卡组所有者             | 单条词条；无记录 **404**。源或导入。                                                                                                                                 |
-| `/api/decks/{id}/facts/{factId}/quality`                              | DELETE | 源所有者               | 清除质量（缺失亦可）。                                                                                                                                               |
-| `/api/decks/{id}/quality`                                             | GET    | 卡组所有者             | 本目录（再生队列）。源或导入。                                                                                                                                       |
-| `/api/decks/{id}/contributions/facts/{factId}/edit`                   | POST   | 导入所有者             | `fact_edit` — 冻结 overlay。**201**。                                                                                                                                |
-| `/api/decks/{id}/contributions/facts/{factId}/add`                    | POST   | 导入所有者             | `fact_add`。**201**。                                                                                                                                                |
-| `/api/decks/{id}/contributions/facts/{factId}/tags`                   | POST   | 导入所有者             | `fact_tag_update`。**201**。                                                                                                                                         |
-| `/api/decks/{id}/contributions/facts/{factId}/templates`              | POST   | 导入所有者             | `template_add`。**201**。                                                                                                                                            |
-| `/api/decks/{id}/contributions/facts/{factId}/report`                 | POST   | 导入所有者             | `report`（不可 accept）。**201**。                                                                                                                                   |
-| `/api/decks/{id}/contributions/deck-tags`                             | POST   | 导入所有者             | `deck_tag_update`。**201**。                                                                                                                                         |
-| `/api/decks/{id}/contributions/fields/rename`                         | POST   | 导入所有者             | `field_rename`。**201**。                                                                                                                                            |
-| `/api/decks/{id}/contributions/description`                           | POST   | 导入所有者             | `description_edit`。**201**。                                                                                                                                        |
-| `/api/decks/{id}/contributions/qa-review`                             | POST   | 导入所有者             | `qa_review`：请作者采纳 QA 校验。**201**。                                                                                                                           |
-| `/api/decks/{id}/contributions`                                       | GET    | 源所有者               | 作者收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。                                                                         |
-| `/api/decks/{id}/contributions/{contributionId}`                      | PATCH  | 源所有者               | 状态 `open` / `resolved` / `dismissed`。                                                                                                                             |
-| `/api/decks/{id}/contributions/{contributionId}/accept`               | POST   | 源所有者               | 接受进工作副本（之后仍需 [发布](#发布卡组)）。                                                                                                                       |
-| `/api/decks/{id}/contributions/{contributionId}/qa-review`            | GET    | 源所有者               | `qa_review` 各项校验的实时状态。                                                                                                                                     |
-| `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET    | 源所有者               | 下载贡献附件字节。                                                                                                                                                   |
+| 接口                                                                  | 方法   | 调用方                 | 摘要                                                                                                                                                                                            |
+| --------------------------------------------------------------------- | ------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/decks/{id}/facts/{factId}/quality`                              | PUT    | 卡组所有者（源或导入） | 整条替换质量记录。导入：仅钉住快照词条；索引按快照校验。任一方面 `model: human` 时设置 `verified_by`，并为每个人工方面设置 `by`。成功后推进卡组 QA `last_fact_id`（见 [质量统计](#质量统计)）。 |
+| `/api/decks/{id}/facts/{factId}/quality`                              | GET    | 卡组所有者             | 单条词条；无记录 **404**。源或导入。                                                                                                                                                            |
+| `/api/decks/{id}/facts/{factId}/quality`                              | DELETE | 源所有者               | 清除质量（缺失亦可）。                                                                                                                                                                          |
+| `/api/decks/{id}/quality`                                             | GET    | 卡组所有者             | 本目录（再生队列）。源或导入。                                                                                                                                                                  |
+| `/api/decks/{id}/contributions/facts/{factId}/edit`                   | POST   | 导入所有者             | `fact_edit` — 冻结 overlay。**201**。                                                                                                                                                           |
+| `/api/decks/{id}/contributions/facts/{factId}/add`                    | POST   | 导入所有者             | `fact_add`。**201**。                                                                                                                                                                           |
+| `/api/decks/{id}/contributions/facts/{factId}/tags`                   | POST   | 导入所有者             | `fact_tag_update`。**201**。                                                                                                                                                                    |
+| `/api/decks/{id}/contributions/facts/{factId}/templates`              | POST   | 导入所有者             | `template_add`。**201**。                                                                                                                                                                       |
+| `/api/decks/{id}/contributions/facts/{factId}/report`                 | POST   | 导入所有者             | `report`（不可 accept）。**201**。                                                                                                                                                              |
+| `/api/decks/{id}/contributions/deck-tags`                             | POST   | 导入所有者             | `deck_tag_update`。**201**。                                                                                                                                                                    |
+| `/api/decks/{id}/contributions/fields/rename`                         | POST   | 导入所有者             | `field_rename`。**201**。                                                                                                                                                                       |
+| `/api/decks/{id}/contributions/description`                           | POST   | 导入所有者             | `description_edit`。**201**。                                                                                                                                                                   |
+| `/api/decks/{id}/contributions/qa-review`                             | POST   | 导入所有者             | `qa_review`：请作者采纳 QA 校验。**201**。                                                                                                                                                      |
+| `/api/decks/{id}/contributions`                                       | GET    | 源所有者               | 作者收件箱。查询：`status`、`type`、`reporter`、`fact_id`、`media_type`、`limit`、`offset`。                                                                                                    |
+| `/api/decks/{id}/contributions/{contributionId}`                      | PATCH  | 源所有者               | 状态 `open` / `resolved` / `dismissed`。                                                                                                                                                        |
+| `/api/decks/{id}/contributions/{contributionId}/accept`               | POST   | 源所有者               | 接受进工作副本（之后仍需 [发布](#发布卡组)）。                                                                                                                                                  |
+| `/api/decks/{id}/contributions/{contributionId}/qa-review`            | GET    | 源所有者               | `qa_review` 各项校验的实时状态。                                                                                                                                                                |
+| `/api/decks/{id}/contributions/{contributionId}/media/{attachmentId}` | GET    | 源所有者               | 下载贡献附件字节。                                                                                                                                                                              |
 
 贡献请求/响应示例：[导入 overlay 与贡献](#导入-overlay-与贡献)。错误：[质量错误](#质量错误) 与 [卡组共享](#卡组共享)（见 [错误响应参考](#错误响应参考)）。
 
@@ -3343,7 +3571,7 @@ Accept: application/json
 
 用于发现值得再生的内容（弱例句、差音频）的编辑分。不是学习内容，也不在发布快照中。**PUT** 为源或导入卡组所有者（导入：词条须在钉住快照中；entry 索引按快照校验）。**GET** / 列表：源或导入卡组所有者。**DELETE** 仍仅源所有者（导入 → **400** `fact quality is only available on source decks`）。列表/筛选：[质量目录](#质量目录)。设计说明：[`fact-quality.md`](fact-quality.md)。
 
-各 entry 索引（`"0"`、`"2"`，…，对应词条 `entries` 位置）可为 `text` 和/或 `audio` 打分，`score` **1–10**（1 最差），`model`（`claude`、`elevenlabs`、`human` 等）。删除词条或卡组会删除其质量；缩短 `entries` 会丢弃已不存在索引的分数。**PUT 整条替换**；服务器设置 `fact_id`、`updated_at` 与 `verified_by`（任一方面 `model: human` 时为 JWT 用户名；勿放在请求体）。成功时还将卡组 QA 续读游标（`last_fact_id`）设为该词条 — 见 [质量统计](#质量统计)。空 `entries`、某索引缺少 `text`/`audio`、非规范键（`"02"`）、越界索引、空 `model`、或分数不在 1–10 → **400**。导入卡组上，钉住快照外的词条 → **400** `fact not in pinned snapshot`。
+各 entry 索引（`"0"`、`"2"`，…，对应词条 `entries` 位置）可为 `text` 和/或 `audio` 打分，`score` **1–10**（1 最差），`model`（`claude`、`elevenlabs`、`human` 等）。删除词条或卡组会删除其质量（从已发布卡组删除词条除外：导入者在同步前仍持有该词条，因此保留记录）；缩短 `entries` 会丢弃已不存在索引的分数。**PUT 整条替换**；服务器设置 `fact_id`、`updated_at` 与 `verified_by`（任一方面 `model: human` 时为 JWT 用户名；勿放在请求体）。成功时还将卡组 QA 续读游标（`last_fact_id`）设为该词条。可选 `columns`（entry 索引）将对应列的续读游标前进到该词条，仅向前 — 见 [质量统计](#质量统计)。空 `entries`、某索引缺少 `text`/`audio`、非规范键（`"02"`）、越界索引、空 `model`、或分数不在 1–10 → **400**。导入卡组上，钉住快照外的词条 → **400** `fact not in pinned snapshot`。
 
 **接口：** `PUT /api/decks/{id}/facts/{factId}/quality`
 
@@ -3355,7 +3583,8 @@ Accept: application/json
       "text": { "score": 1, "model": "claude" },
       "audio": { "score": 3, "model": "elevenlabs" }
     }
-  }
+  },
+  "columns": [0, 2]
 }
 ```
 
@@ -3388,7 +3617,7 @@ Accept: application/json
 
 ### 贡献（与质量相关）
 
-导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。每日配额：每个源卡组 / UTC 日最多 **200** 条新行（`api/deck/contribution.go` 中的 `contributionDailyLimit`）；刷新已有 open 去重目标不占配额 → **429** `daily contribution limit exceeded`。
+导入者**提交**路由使用**导入**卡组 id。作者**收件箱**路由使用**源**卡组 id。对词条的 overlay `PATCH`/`POST` **不会**创建贡献。
 
 | 内部 `type`                                                                                  | 提交路由（导入 id）                          | 对质量的影响                                                                                  |
 | -------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -3408,7 +3637,8 @@ Accept: application/json
 
 ## 错误响应参考
 
-所有 JSON API 错误使用同一结构——**没有数字型应用错误码**，只有 HTTP 状态码和字符串 `msg`：
+所有 JSON API 错误使用同一结构——HTTP 状态码和字符串 `msg`。少数错误另带稳定的字符串 `code` 供客户端分支处理
+（见 [需要邮箱验证](#需要邮箱验证)）：
 
 ```json
 { "msg": "Deck not found" }
@@ -3430,7 +3660,7 @@ Accept: application/json
 | **409** | 冲突 — 资源重复或状态不允许                         | 如用户名已占用、已发布卡组不可删、模板重复 |
 | **413** | 请求体过大 — 媒体上传超限                           | 压缩或拆分文件                             |
 | **415** | 不支持的媒体类型                                    | 使用支持的图片/音频/视频/JSON 格式         |
-| **429** | 请求过多 — 贡献每日上限                             | 下一 UTC 日再试                            |
+| **429** | 请求过多 — 例如频繁的密码或账号操作                 | 稍后重试                                   |
 | **500** | 服务器内部错误                                      | 稍后重试；记录 `msg` 便于排查              |
 | **304** | 未修改 — 媒体下载（`If-None-Match`）                | 使用本地缓存（无 JSON body）               |
 | **206** | 部分内容 — 媒体 Range 下载                          | 使用返回的字节范围（无 JSON body）         |
@@ -3457,6 +3687,16 @@ Accept: application/json
 | **500** | `Error parsing deck data`            | 存储中卡组 JSON 损坏              |
 
 ---
+
+### 需要邮箱验证
+
+以下接口需要已验证的邮箱。未验证的调用方收到 **403**
+`{ "msg": "Email verification required", "code": "email_not_verified" }`；客户端应提供
+[重发验证邮件](#重发验证邮件)。邮箱验证功能上线前创建的账户视为已验证。
+
+- `POST /api/decks/{id}/publish`
+- `POST /api/decks/{id}/contributions/facts/{factId}/edit`、`/add`、`/tags`、`/templates`、`/report`
+- `POST /api/decks/{id}/contributions/deck-tags`、`/fields/rename`、`/description`、`/qa-review`
 
 ### 身份验证（`/auth/*`）
 
@@ -3487,20 +3727,23 @@ Accept: application/json
 
 ### 用户资料
 
-| 接口                       | 状态    | `msg`                                                                                                                    |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/profile`         | **404** | `User not found`                                                                                                         |
-|                            | **500** | `Error retrieving user profile`、`Error parsing user data`                                                               |
-| `DELETE /api/profile`      | **400** | `Invalid request payload`、`Password is required`                                                                        |
-|                            | **401** | `Invalid credentials`                                                                                                    |
-|                            | **404** | `User not found`                                                                                                         |
-|                            | **429** | `Too many delete attempts. Try again later.`                                                                             |
-|                            | **500** | `Error deleting account`                                                                                                 |
-| `PATCH /api/profile/email` | **400** | `Invalid request payload`、`Email and password are required`、`Invalid email address`、`New email matches current email` |
-|                            | **401** | `Invalid credentials`                                                                                                    |
-|                            | **404** | `User not found`                                                                                                         |
-|                            | **429** | `Too many attempts. Try again later.`                                                                                    |
-|                            | **500** | `Error changing email`                                                                                                   |
+| 接口                              | 状态    | `msg`                                                                                                                                  |
+| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/profile`                | **404** | `User not found`                                                                                                                       |
+|                                   | **500** | `Error retrieving user profile`、`Error parsing user data`                                                                             |
+| `DELETE /api/profile`             | **400** | `Invalid request payload`、`Password is required`                                                                                      |
+|                                   | **401** | `Invalid credentials`                                                                                                                  |
+|                                   | **404** | `User not found`                                                                                                                       |
+|                                   | **429** | `Too many delete attempts. Try again later.`                                                                                           |
+|                                   | **500** | `Error deleting account`                                                                                                               |
+| `PATCH /api/profile/email`        | **400** | `Invalid request payload`、`Email and password are required`、`Invalid email address`、`New email matches current email`               |
+|                                   | **401** | `Invalid credentials`                                                                                                                  |
+|                                   | **404** | `User not found`                                                                                                                       |
+|                                   | **429** | `Too many attempts. Try again later.`                                                                                                  |
+|                                   | **500** | `Error changing email`                                                                                                                 |
+| `PATCH /api/profile/display-name` | **400** | `Invalid request payload`、`Display name must be between 2 and 32 characters`、`Display name contains characters that are not allowed` |
+|                                   | **409** | `Display name is already taken`                                                                                                        |
+|                                   | **500** | `Error updating display name`                                                                                                          |
 
 另受 [JWT 中间件错误](#通用错误) 约束。
 
@@ -3554,6 +3797,9 @@ Accept: application/json
 |                                                | **404** | `Deck not found`                                                                                                                                                                                                                           |
 |                                                | **409** | `no changes to publish`                                                                                                                                                                                                                    |
 |                                                | **500** | 其他发布失败（`msg` 为原始 `err.Error()`）                                                                                                                                                                                                 |
+| `GET /api/decks/{id}/publish-preview`          | **400** | `publish preview is only available for source decks`                                                                                                                                                                                       |
+|                                                | **403** | `Not authorized`                                                                                                                                                                                                                           |
+|                                                | **404** | `Deck not found`                                                                                                                                                                                                                           |
 | `POST /api/decks/import`                       | **400** | `source_deck_id is required`                                                                                                                                                                                                               |
 |                                                | **400** | `maximum number of tags reached`、`maximum tags per deck reached`、`maximum fact tags per deck reached`                                                                                                                                    |
 |                                                | **403** | `source deck is not importable`、`source deck has not been published`、`cannot import an imported deck`、`cannot import your own deck`                                                                                                     |
@@ -3566,7 +3812,6 @@ Accept: application/json
 | `POST /api/decks/{id}/contributions/…`（提交） | **400** | `overlay required: fact has no private overlay`、`overlay must differ from snapshot`、`fact_id must be in local_facts`、`add_tags or remove_tags is required`、`proposed_fields length must match pinned fields`、`message is required` 等 |
 |                                                | **403** | `Not authorized`、`contributions are only available on imported decks`                                                                                                                                                                     |
 |                                                | **404** | `deck not found`、`fact not found`、`source deck not found`                                                                                                                                                                                |
-|                                                | **429** | `daily contribution limit exceeded`                                                                                                                                                                                                        |
 | `GET /api/decks/{id}/contributions`            | **400** | `invalid type filter`、`invalid status filter`                                                                                                                                                                                             |
 |                                                | **403** | `Not authorized`、`contribution inbox is only available on source decks`                                                                                                                                                                   |
 |                                                | **404** | `Deck not found`                                                                                                                                                                                                                           |
@@ -3685,7 +3930,7 @@ Accept: application/json
 
 | 接口                                                          | 状态    | `msg`                                                                                                                                                                                                                      |
 | ------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/media`                                             | **400** | `Invalid multipart form`、`Missing or invalid file field`、`deck_id is required`                                                                                                                                           |
+| `POST /api/media`                                             | **400** | `Invalid multipart form`、`Missing or invalid file field`、`deck_id is required`、`invalid client_id`                                                                                                                      |
 |                                                               | **403** | `Not authorized to access this deck`                                                                                                                                                                                       |
 |                                                               | **404** | `Deck not found`                                                                                                                                                                                                           |
 |                                                               | **409** | `client_id already in use`                                                                                                                                                                                                 |
@@ -3761,6 +4006,7 @@ Accept: application/json
 | `/api/profile`                                    | GET         | `{ "data": { 用户资料 }, "meta": { "msg" } }`                                                                                                                                                                                                                            |
 | `/api/profile`                                    | DELETE      | `{ "data": { "msg": "Account deleted successfully", "username", "deleted_decks", "anonymized_published_decks" }, "meta": null }`                                                                                                                                         |
 | `/api/profile/email`                              | PATCH       | `{ "data": { "username", "email", "email_verified", "pending_email" }, "meta": null }`                                                                                                                                                                                   |
+| `/api/profile/display-name`                       | PATCH       | `{ "data": { "username", "display_name" }, "meta": { "msg" } }`                                                                                                                                                                                                          |
 | `/api/decks`                                      | POST        | `{ "data": { "deck_id" }, "meta": { "msg" } }`                                                                                                                                                                                                                           |
 | `/api/decks`                                      | GET         | `{ "data": { "decks": [ … ] }, "meta": { "total", "msg" } }`                                                                                                                                                                                                             |
 | `/api/decks/{id}`                                 | GET         | `{ "data": { 卡组 + 统计 }, "meta": { "msg" } }`                                                                                                                                                                                                                         |
@@ -3784,7 +4030,7 @@ Accept: application/json
 | `/api/decks/{id}/cards/{cardId}`                  | DELETE      | `{ "data": { "card_id" }, "meta": { "msg" } }`                                                                                                                                                                                                                           |
 | `/api/decks/{id}/reschedule`                      | POST        | **未挂载** — **404**（通常无 JSON `{ "msg" }` body）。见 [假期模式（平移复习计划）](#假期模式平移复习计划)。                                                                                                                                                             |
 | `/api/decks/catalog`                              | GET         | `{ "data": { "decks": [ … ] }, "meta": { "msg", "count", "total", "limit", "offset", "has_more" } }` — 默认 `limit` 50、`offset` 0；可选 `query`                                                                                                                         |
-| `/api/decks/catalog/{id}`                         | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404**                                            |
+| `/api/decks/catalog/{id}`                         | GET         | `{ "data": { "id", "name", "description", "owner", "fields", "published_version", "fact_count", "card_count", "deck_tag_names", "published_at", "import_count", "importer_count" }, "meta": { "msg" } }` — 单条目录记录；不可导入时 **404**                              |
 | `/api/decks/import`                               | POST        | **201** — `{ "data": { "id", "source_deck_id", "source_version", "imported_at" }, "meta": { "msg" } }`                                                                                                                                                                   |
 | `/api/decks/{id}/publish`                         | POST        | `{ "data": { "published_version", "visibility" }, "meta": { "msg": "published" } }`                                                                                                                                                                                      |
 | `/api/decks/{id}/publish-preview`                 | GET         | `{ "data": { "published_version", "has_unpublished_changes", "facts", "media", "tags", … }, "meta": { "msg": "ok" } }` — optional `?detail=1`                                                                                                                            |
