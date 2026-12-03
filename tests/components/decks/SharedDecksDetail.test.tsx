@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string, values?: { count?: number }) =>
-    values?.count === undefined ? key : `${key}:${values.count}`,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${Object.values(values).join(',')}` : key,
   useFormatter: () => ({ dateTime: () => 'date' }),
 }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
@@ -51,6 +51,54 @@ describe('SharedDecksDetail', () => {
     unmount()
 
     render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
-    expect(screen.getByText('alice')).toBeTruthy()
+    expect(screen.getByText('@alice')).toBeTruthy()
+  })
+
+  it('shows what the app shows: badge, counts, version, fields, tags, description and contributors', () => {
+    render(
+      <SharedDecksDetail
+        deck={{
+          ...deck,
+          qa_verified: true,
+          card_count: 6,
+          contributor_count: 1,
+          contributors: ['carol'],
+          contributor_display_names: { carol: 'Carol M.' },
+          fields: ['English', 'Japanese'],
+          deck_tag_names: ['JLPT N5'],
+          description: 'Core words',
+        }}
+        importedDeckId={null}
+        ownedDeckId={null}
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'qa-verified' })).toBeTruthy()
+    expect(screen.getByText('deck-sharing.cards-count:6')).toBeTruthy()
+    expect(screen.getByText('deck-sharing.contributor-count:1')).toBeTruthy()
+    expect(screen.getByText('v1')).toBeTruthy()
+    expect(screen.getByText('Japanese')).toBeTruthy()
+    expect(screen.getByText('JLPT N5')).toBeTruthy()
+    expect(screen.getByText('Core words')).toBeTruthy()
+    expect(screen.getByText('deck-sharing.contributors')).toBeTruthy()
+    expect(screen.getByText('Carol M.')).toBeTruthy()
+  })
+
+  it('links to the owned or imported deck instead of importing', () => {
+    const { unmount } = render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId="own-1" />)
+    expect(screen.getByText('deck-sharing.view-my-deck').getAttribute('href')).toBe('/decks/own-1')
+    unmount()
+
+    render(<SharedDecksDetail deck={deck} importedDeckId="imp-1" ownedDeckId={null} />)
+    expect(screen.getByText('deck-sharing.go-study').getAttribute('href')).toBe('/decks/imp-1')
+    expect(screen.queryByText('deck-sharing.import')).toBeNull()
+  })
+
+  it('leaves out what a deck does not have and counts entries from older servers', () => {
+    render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
+    expect(screen.queryByRole('img', { name: 'qa-verified' })).toBeNull()
+    expect(screen.getByText('deck-sharing.cards-count:3')).toBeTruthy()
+    for (const label of ['contributor-count', 'fields', 'tags', 'about', 'contributors']) {
+      expect(screen.queryByText(new RegExp(`^deck-sharing\\.${label}`))).toBeNull()
+    }
   })
 })

@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${Object.values(values).join(',')}` : key,
   useFormatter: () => ({ dateTime: () => 'date' }),
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -31,6 +32,32 @@ describe('SharedDecksCard', () => {
     unmount()
 
     render(<SharedDecksCard deck={deck} />)
-    expect(screen.getByText('alice')).toBeTruthy()
+    expect(screen.getByText('@alice')).toBeTruthy()
+  })
+
+  it('shows the card count, badge, update date and at most two tags', () => {
+    render(
+      <SharedDecksCard
+        deck={{ ...deck, card_count: 6, qa_verified: true, deck_tag_names: ['a', 'b', 'c'], description: 'Core' }}
+      />,
+    )
+    expect(screen.getByText('deck-sharing.cards-count:6')).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'qa-verified' })).toBeTruthy()
+    expect(screen.getByText('deck-sharing.updated-on:date')).toBeTruthy()
+    expect(screen.getByText('b')).toBeTruthy()
+    expect(screen.queryByText('c')).toBeNull()
+    expect(screen.getByText('+1')).toBeTruthy()
+    expect(screen.queryByText('Core')).toBeNull()
+  })
+
+  it('falls back to the entry count and the description', () => {
+    const { unmount } = render(<SharedDecksCard deck={{ ...deck, deck_tag_names: ['a'], description: 'Core' }} />)
+    expect(screen.getByText('deck-sharing.cards-count:3')).toBeTruthy()
+    expect(screen.queryByText('+1')).toBeNull()
+    expect(screen.queryByRole('img', { name: 'qa-verified' })).toBeNull()
+    unmount()
+
+    render(<SharedDecksCard deck={{ ...deck, description: 'Core' }} />)
+    expect(screen.getByText('Core')).toBeTruthy()
   })
 })

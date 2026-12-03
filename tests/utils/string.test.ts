@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialOf, normalizePath, shownName } from '@/utils/string'
+import { initialOf, normalizePath, shownName, userLabel } from '@/utils/string'
 
 describe('normalizePath', () => {
   it('根路径 / 保持不变', () => {
@@ -40,5 +40,12 @@ describe('initialOf', () => {
     expect(initialOf('ally')).toBe('A')
     expect(initialOf('😀 Kai')).toBe('😀')
     expect(initialOf('')).toBe('')
+  })
+})
+
+describe('userLabel', () => {
+  it('shows the display name, or @username without one', () => {
+    expect(userLabel('alice', 'Alice T.')).toBe('Alice T.')
+    expect(userLabel('alice')).toBe('@alice')
   })
 })

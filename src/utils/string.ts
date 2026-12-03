@@ -13,3 +13,8 @@ export function shownName(username: string, displayName?: string) {
 export function initialOf(name: string) {
   return (Array.from(name)[0] ?? '').toUpperCase()
 }
+
+/** A person as shown in the shared catalog: their display name, or `@username`. */
+export function userLabel(username: string, displayName?: string) {
+  return displayName || `@${username}`
+}

@@ -40,6 +40,8 @@ export interface DeckCatalogItem {
   published_version: number
   /** 该快照中的词条数 */
   fact_count: number
+  /** 该快照中的卡片数（旧服务端省略，此时按词条数显示） */
+  card_count?: number
   /** 快照中的卡组标签名（无标签时省略） */
   deck_tag_names?: string[]
   /** 该快照创建的 UTC 时间 */
@@ -48,6 +50,16 @@ export interface DeckCatalogItem {
   import_count?: number
   /** 当前持有该卡组导入副本的用户数（导入者删除导入卡组或注销账号时减少） */
   importer_count?: number
+  /** 作者已人工核验当前所有词条的 text/audio */
+  qa_verified?: boolean
+  /** 获得署名的导入者，最多 10 位（仅详情） */
+  contributors?: string[]
+  /** 获得署名的总人数（仅详情） */
+  contributor_count?: number
+  /** 每位列出的贡献者按类别的被接受贡献数（仅详情） */
+  contributor_counts?: Record<string, Record<string, number>>
+  /** 列出的贡献者中设置了显示名称的人（仅详情） */
+  contributor_display_names?: Record<string, string>
 }
 
 /**
