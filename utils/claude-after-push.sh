@@ -12,22 +12,60 @@
 command -v jq &> /dev/null || exit 0
 
 COMMAND="$(jq -r '.tool_input.command // empty')"
+
+# Rewrites the command so the regexes below see shell words, without evaluating anything: quote characters are
+# dropped, and whitespace or separators inside quotes (or after a backslash) become `_`. A quoted `-C "my dir"`
+# then reads as one word, and `echo "; git push"` holds no command boundary.
+shell_words() {
+    local in="$1" out="" quote="" c i
+    for ((i = 0; i < ${#in}; i++)); do
+        c="${in:i:1}"
+        if [[ "$c" == "\\" && "$quote" != "'" ]]; then
+            ((i++))
+            c="${in:i:1}"
+            [[ "$c" =~ [[:space:]\;\&\|\(\)] ]] && c="_"
+            out+="$c"
+        elif [ -z "$quote" ] && [[ "$c" == [\'\"] ]]; then
+            quote="$c"
+        elif [ -n "$quote" ] && [ "$c" = "$quote" ]; then
+            quote=""
+        elif [ -n "$quote" ] && [[ "$c" =~ [[:space:]\;\&\|\(\)] ]]; then
+            out+="_"
+        else
+            out+="$c"
+        fi
+    done
+    printf '%s' "$out"
+}
+COMMAND="$(shell_words "$COMMAND")"
+
 # `git push` at the start of a command segment (string start, newline, ; & | a subshell, or after do/then/else),
 # optionally after VAR=value prefixes and git global options such as -C <dir>.
 SEP=$'(^|[;&|(\n]|[[:space:]](do|then|else))[[:space:]]*'
 ENV_VARS='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 GIT_OPTS='(-[Cc][[:space:]]+[^[:space:]]+[[:space:]]+)*'
 PUSH_RE="${SEP}${ENV_VARS}git[[:space:]]+${GIT_OPTS}push([[:space:];&|)]|$)"
-[[ "$COMMAND" =~ $PUSH_RE ]] || exit 0
-[[ "${BASH_REMATCH[0]}" =~ CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && exit 0
-# The push's own arguments, up to the next ; & or |. None when the match already ended at a separator.
-PUSH_ARGS=""
-if [[ "${BASH_REMATCH[0]: -1}" =~ [[:space:]] ]]; then
-    PUSH_ARGS=" ${COMMAND#*"${BASH_REMATCH[0]}"}"
-    PUSH_ARGS="${PUSH_ARGS%%[;&|]*}"
-fi
-# Pushes that publish no reviewable commits.
-[[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && exit 0
+# Each push segment is judged on its own; one eligible push is enough.
+ELIGIBLE=""
+REST="$COMMAND"
+while [ -z "$ELIGIBLE" ] && [[ "$REST" =~ $PUSH_RE ]]; do
+    # Saved now: every later =~ overwrites BASH_REMATCH.
+    PUSH_MATCH="${BASH_REMATCH[0]}"
+    AFTER="${REST#*"$PUSH_MATCH"}"
+    # The push's own arguments, up to the next separator. None when the match already ended at one.
+    PUSH_ARGS=""
+    if [[ "${PUSH_MATCH: -1}" =~ [[:space:]] ]]; then
+        PUSH_ARGS=" ${AFTER%%[;&|$'\n']*}"
+        REST="${AFTER#"${PUSH_ARGS# }"}"
+    else
+        REST=";$AFTER"
+    fi
+    # Skipped: pushes the caller opted out of, and pushes that publish no reviewable commits.
+    [[ "$PUSH_MATCH" =~ CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
+    [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && continue
+    ELIGIBLE=1
+done
+[ -n "$ELIGIBLE" ] || exit 0
 
 # The command is left out on purpose: the agent knows what it ran, and echoing it back would replay any text in it.
 CONTEXT="A git push just ran. If it pushed commits to a branch with an open pull request, run the \
