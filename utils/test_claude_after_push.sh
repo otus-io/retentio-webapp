@@ -33,6 +33,7 @@ expect fire '(git push)'
 expect fire 'for r in a b; do git -C $r push; done'
 expect fire 'if true; then git push; fi'
 expect fire 'FOO=1 git push'
+expect fire $'echo a\\\n; git push'
 
 # Global options, quoted or not.
 expect fire 'git -C dir push'
@@ -52,6 +53,7 @@ expect skip 'echo "; git push"'
 expect skip "echo 'a | git push'"
 expect skip 'echo "x \" ; git push"'
 expect skip 'echo x\;git push'
+expect skip $'echo "a\n; git push"'
 
 # Pushes that publish no reviewable commits.
 expect skip 'git push --dry-run'
@@ -72,6 +74,9 @@ expect fire 'CLAUDE_SKIP_PR_REVIEWS=1 git push; git -C other push'
 expect fire 'git push --dry-run && git push'
 expect fire 'git push;git push --dry-run'
 expect fire $'git push -n\ngit push'
+expect fire $'git push\ngit push -n'
+expect fire $'git push\necho -n hi'
+expect fire 'X=CLAUDE_SKIP_PR_REVIEWS=1 git push'
 expect skip 'CLAUDE_SKIP_PR_REVIEWS=1 git push && git push --delete origin x'
 
 # Without jq the hook stays silent.

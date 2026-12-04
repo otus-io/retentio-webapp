@@ -12,30 +12,37 @@
 command -v jq &> /dev/null || exit 0
 
 COMMAND="$(jq -r '.tool_input.command // empty')"
+# Most Bash calls are not pushes: leave before the parsing below.
+[[ "$COMMAND" == *push* ]] || exit 0
 
 # Rewrites the command so the regexes below see shell words, without evaluating anything: quote characters are
 # dropped, and whitespace or separators inside quotes (or after a backslash) become `_`. A quoted `-C "my dir"`
 # then reads as one word, and `echo "; git push"` holds no command boundary.
 shell_words() {
-    local in="$1" out="" quote="" c i
-    for ((i = 0; i < ${#in}; i++)); do
-        c="${in:i:1}"
-        if [[ "$c" == "\\" && "$quote" != "'" ]]; then
-            ((i++))
-            c="${in:i:1}"
-            [[ "$c" =~ [[:space:]\;\&\|\(\)] ]] && c="_"
-            out+="$c"
-        elif [ -z "$quote" ] && [[ "$c" == [\'\"] ]]; then
-            quote="$c"
-        elif [ -n "$quote" ] && [ "$c" = "$quote" ]; then
-            quote=""
-        elif [ -n "$quote" ] && [[ "$c" =~ [[:space:]\;\&\|\(\)] ]]; then
-            out+="_"
-        else
-            out+="$c"
-        fi
-    done
-    printf '%s' "$out"
+    # awk walks the text once; bash's ${var:i:1} rescans from the start on every read, which stalls on long commands.
+    printf '%s' "$1" | awk '
+        { line = $0; n = length(line); out = "" }
+        {
+            for (i = 1; i <= n; i++) {
+                c = substr(line, i, 1)
+                if (c == "\\" && quote != "\047") {
+                    if (++i > n) { esc = 1; break }
+                    c = substr(line, i, 1)
+                    out = out (c ~ /[[:space:];&|()]/ ? "_" : c)
+                } else if (quote == "" && (c == "\047" || c == "\"")) {
+                    quote = c
+                } else if (quote != "" && c == quote) {
+                    quote = ""
+                } else if (quote != "" && c ~ /[[:space:];&|()]/) {
+                    out = out "_"
+                } else {
+                    out = out c
+                }
+            }
+            # A newline inside quotes or after a backslash is part of a word, not a command boundary.
+            printf "%s%s", out, ((quote != "" || esc) ? "_" : "\n")
+            esc = 0
+        }'
 }
 COMMAND="$(shell_words "$COMMAND")"
 
@@ -54,14 +61,15 @@ while [ -z "$ELIGIBLE" ] && [[ "$REST" =~ $PUSH_RE ]]; do
     AFTER="${REST#*"$PUSH_MATCH"}"
     # The push's own arguments, up to the next separator. None when the match already ended at one.
     PUSH_ARGS=""
-    if [[ "${PUSH_MATCH: -1}" =~ [[:space:]] ]]; then
+    # A match that ended at a newline also ended its command: the next line is not its arguments.
+    if [[ "${PUSH_MATCH: -1}" == [[:blank:]] ]]; then
         PUSH_ARGS=" ${AFTER%%[;&|$'\n']*}"
         REST="${AFTER#"${PUSH_ARGS# }"}"
     else
         REST=";$AFTER"
     fi
     # Skipped: pushes the caller opted out of, and pushes that publish no reviewable commits.
-    [[ "$PUSH_MATCH" =~ CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
+    [[ "$PUSH_MATCH" =~ (^|[[:space:]\;\&\|\(])CLAUDE_SKIP_PR_REVIEWS=1[[:space:]] ]] && continue
     [[ "$PUSH_ARGS " =~ [[:space:]](--dry-run|--delete|-n|-d)[[:space:]] ]] && continue
     ELIGIBLE=1
 done
