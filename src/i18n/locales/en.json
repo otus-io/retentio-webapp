@@ -431,7 +431,6 @@
     "due-progress": "{cleared}/{target} ({percent})",
     "hard": "Hard",
     "easy": "Easy",
-    "flip-card": "Flip card",
     "caught-up-title": "All caught up!",
     "caught-up-description": "No cards are due right now. Come back later or add more cards.",
     "reload": "Check again",
@@ -495,6 +494,7 @@
     "verify-finish": "Verify & finish"
   },
   "deck-menu": {
+    "delete-deck": "Delete Deck",
     "add-fact": "Add card",
     "published": "Published!",
     "publish-failed": "Couldn't publish the deck",

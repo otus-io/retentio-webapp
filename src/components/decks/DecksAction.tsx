@@ -117,7 +117,7 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
                 >
                   <div className="flex items-center gap-1">
                     <Trash2 className="size-3.5 text-danger" />
-                    <Label>{t('common.delete')}</Label>
+                    <Label>{t('deck-menu.delete-deck')}</Label>
                   </div>
                 </Dropdown.Item>
               )

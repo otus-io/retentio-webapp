@@ -166,13 +166,6 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
   return (
     <LayoutPage
-      // Badges and the deck menu sit in the header like the mobile deck screen's app bar.
-      actions={(
-        <span className="flex items-center">
-          <DeckBadges deck={deck} sharing={sharing ?? undefined} onOpenSheet={setSheet} />
-          <DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />
-        </span>
-      )}
       breadcrumbs={[
         { href: '/decks', title: tRoot('term.decks') },
         { href: `/decks/${deck.id}`, title: deck.name },
@@ -195,9 +188,11 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               }}
             />
           )}
-          {card && (
-            <StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />
-          )}
+          {/* Badges and the deck menu, lined up above the card menu in the card's top-right corner. */}
+          <span className="ml-auto flex items-center pr-3">
+            <DeckBadges deck={deck} sharing={sharing ?? undefined} onOpenSheet={setSheet} />
+            <DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />
+          </span>
         </div>
 
         {dueTarget !== null && <StudyDueProgress cleared={cleared} target={target} />}
@@ -249,7 +244,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                 <StudyFlipCard
                   revealed={revealed}
                   onFlip={() => setRevealed((r) => !r)}
-                  label={t('flip-card')}
+                  menu={<StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />}
                   front={(
                     <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />
                   )}

@@ -24,7 +24,7 @@ describe('DecksAction', () => {
   it('shows only the requested items and opens the QA page', () => {
     render(<DecksAction deck={deck} actions={['facts', 'qa']} />)
     expect(screen.queryByText('common.edit-deck')).toBeNull()
-    expect(screen.queryByText('common.delete')).toBeNull()
+    expect(screen.queryByText('deck-menu.delete-deck')).toBeNull()
     fireEvent.click(screen.getByText('qa.title'))
     expect(push).toHaveBeenCalledWith('/decks/d1/qa')
     fireEvent.click(screen.getByText('common.add'))
@@ -59,7 +59,7 @@ describe('DecksAction', () => {
     expect(screen.queryByText('qa.title')).toBeNull()
     fireEvent.click(screen.getByText('common.edit-deck'))
     expect(push).toHaveBeenCalledWith('/decks/d1/edit')
-    fireEvent.click(screen.getByText('common.delete'))
+    fireEvent.click(screen.getByText('deck-menu.delete-deck'))
     expect(screen.getByTestId('delete-modal')).toBeTruthy()
   })
 })

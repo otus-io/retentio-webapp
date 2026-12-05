@@ -117,7 +117,7 @@ function endAnimation(el: Element) {
 }
 
 /** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
-const cardWrapper = () => screen.getByRole('button', { name: 'flip-card' }).parentElement!.parentElement!
+const cardWrapper = () => screen.getByText('hide-card').closest('.absolute.inset-0')!
 
 async function clickWhenEnabled(text: string) {
   const el = await screen.findByText(text)
@@ -245,24 +245,22 @@ describe('StudySession', () => {
     expect(actions.reviewCardAction).toHaveBeenCalledTimes(1)
   })
 
-  it('flips the card by click or its flip button, but not from controls inside it', async () => {
+  it('flips the card by click, but not from controls inside it', async () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
-    const flipButton = screen.getByRole('button', { name: 'flip-card' })
+    expect(screen.queryByRole('button', { name: 'flip-card' })).toBeNull()
 
     fireEvent.click(screen.getByTestId('audio'))
     expect(screen.queryByText('hello')).toBeNull()
     fireEvent.click(screen.getByText('hola'))
     expect(screen.getByText('hello')).toBeTruthy()
-    expect(flipButton.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('hard')).toBeTruthy()
     expect(screen.queryByText('show-answer')).toBeNull()
 
-    fireEvent.click(flipButton)
+    fireEvent.click(screen.getByText('hello'))
     expect(screen.queryByText('hello')).toBeNull()
     expect(screen.getByText('show-answer')).toBeTruthy()
-    expect(flipButton.getAttribute('aria-pressed')).toBe('false')
   })
 
   it('starts a new progress target when the tag filter changes', async () => {

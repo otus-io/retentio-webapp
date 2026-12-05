@@ -425,7 +425,6 @@
     "due-progress": "{cleared}/{target}（{percent}）",
     "hard": "難しい",
     "easy": "簡単",
-    "flip-card": "カードをめくる",
     "caught-up-title": "すべて完了しました！",
     "caught-up-description": "今は期限のカードがありません。後でもう一度確認するか、カードを追加してください。",
     "reload": "もう一度確認",
@@ -489,6 +488,7 @@
     "verify-finish": "確認して完了"
   },
   "deck-menu": {
+    "delete-deck": "デッキを削除",
     "add-fact": "カードを追加",
     "published": "公開しました！",
     "publish-failed": "公開できませんでした",
