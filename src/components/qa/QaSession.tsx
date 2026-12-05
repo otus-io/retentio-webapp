@@ -29,6 +29,8 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 
 const prefsKey = (deckId: string) => `qa_columns_${deckId}`
+// The theme gives fields no border, so an unchecked box would vanish on the card.
+const CHECKBOX_CONTROL = 'border-2 border-muted in-data-[selected=true]:border-transparent'
 
 function loadColumns(deckId: string, count: number): Set<number> {
   const all = new Set(Array.from({ length: Math.max(count, 1) }, (_, i) => i))
@@ -236,7 +238,7 @@ export default function QaSession({ deck }: QaSessionProps) {
                     return next
                   })}
                 >
-                  <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                  <Checkbox.Control className={CHECKBOX_CONTROL}><Checkbox.Indicator /></Checkbox.Control>
                   <Checkbox.Content><Label>{field}</Label></Checkbox.Content>
                 </Checkbox>
               ))}
@@ -296,7 +298,7 @@ export default function QaSession({ deck }: QaSessionProps) {
                   </div>
                   {scoreable.has(i) && (
                     <Checkbox isSelected={checked.has(i)} onChange={() => toggle(fact, i)} isDisabled={isPending}>
-                      <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                      <Checkbox.Control className={CHECKBOX_CONTROL}><Checkbox.Indicator /></Checkbox.Control>
                       <Checkbox.Content><Label>{t('verified')}</Label></Checkbox.Content>
                     </Checkbox>
                   )}
