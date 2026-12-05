@@ -3,7 +3,9 @@ import {
   addFactRow,
   createDeck,
   gotoDeckFacts,
-  openDeckDetailFromList,
+  openDeckFromList,
+  openDeckSheet,
+  publishFromDeckScreen,
   skipUnlessE2ECredentials,
   uniqueName,
 } from './helpers'
@@ -68,12 +70,8 @@ test.describe('Shared deck import', () => {
     const authorPage = await authorContext.newPage()
 
     await createDeck(authorPage, deckName)
-    await openDeckDetailFromList(authorPage, deckName)
-    await authorPage.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    const publishDialog = authorPage.getByRole('dialog')
-    await publishDialog.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    await expect(publishDialog).toBeHidden({ timeout: 15000 })
-    await expect(authorPage.getByText('v1', { exact: true })).toBeVisible()
+    await openDeckFromList(authorPage, deckName)
+    expect(await publishFromDeckScreen(authorPage)).toBe('v1')
     const authorDeckPath = new URL(authorPage.url()).pathname
     const sourceDeckId = authorDeckPath.split('/').at(-1)
     expect(sourceDeckId).toBeTruthy()
@@ -101,23 +99,24 @@ test.describe('Shared deck import', () => {
 
     await gotoDeckFacts(authorPage, deckName)
     await addFactRow(authorPage)
-    await openDeckDetailFromList(authorPage, deckName)
-    await authorPage.getByRole('button', { name: t('deck-sharing.republish') }).click()
-    await expect(authorPage.getByText('v2', { exact: true })).toBeVisible({ timeout: 15000 })
+    await openDeckFromList(authorPage, deckName)
+    expect(await publishFromDeckScreen(authorPage, true)).toBe('v2')
 
+    // The deck screen shows the update as a badge, like the mobile app.
     await page.reload()
-    await expect(page.getByText(t('deck-sharing.updates-title'))).toBeVisible()
-    const addedFacts = page.getByText(`${t('deck-sharing.added-facts')} (1)`, { exact: true })
-    await expect(addedFacts).toBeVisible()
-    await addedFacts.click()
-    await page.getByRole('button', { name: t('deck-sharing.apply-updates') }).click()
-    await expect(page.getByText(t('deck-sharing.up-to-date-title'))).toBeVisible({ timeout: 15000 })
+    await page.getByRole('button', { name: t('deck-menu.check-updates') }).click()
+    const updatesDialog = page.getByRole('dialog')
+    await updatesDialog.getByRole('button', { name: t('updates.review-changes') }).click()
+    await expect(updatesDialog.getByText(t('updates.added-section', { entries: 1, cards: 1 }))).toBeVisible()
+    await updatesDialog.getByRole('button', { name: t('updates.sync-now') }).click()
+    await expect(page.getByText(t('updates.sync-success'))).toBeVisible({ timeout: 15000 })
+    await page.keyboard.press('Escape')
 
     await authorContext.close()
 
     await page.goto('/decks')
     const importedDeck = page.locator('[data-slot="card"]').filter({
-      has: page.locator(`a[href="${importedDeckPath}/study"]`),
+      has: page.locator(`a[href="${importedDeckPath}"]`),
     })
     await expect(importedDeck).toBeVisible()
 
@@ -142,11 +141,8 @@ test.describe('Shared deck import', () => {
     const authorPage = await authorContext.newPage()
 
     await createDeck(authorPage, deckName)
-    await openDeckDetailFromList(authorPage, deckName)
-    await authorPage.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    const publishDialog = authorPage.getByRole('dialog')
-    await publishDialog.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    await expect(publishDialog).toBeHidden({ timeout: 15000 })
+    await openDeckFromList(authorPage, deckName)
+    await publishFromDeckScreen(authorPage)
     const authorDeckPath = new URL(authorPage.url()).pathname
 
     await page.goto('/decks/shared')
@@ -162,7 +158,9 @@ test.describe('Shared deck import', () => {
     const importedDeckId = new URL(page.url()).pathname.split('/').at(-1)
     expect(importedDeckId).toBeTruthy()
 
-    await page.getByRole('button', { name: t('contributions.field-rename-title') }).click()
+    // Importers propose from the deck menu's Contributions sheet; saving sends right away.
+    const outbox = await openDeckSheet(page, 'outbox')
+    await outbox.getByRole('button', { name: t('contributions.field-rename-title') }).click()
     const fieldRenameDialog = page.getByRole('dialog', { name: t('contributions.field-rename-title') })
     await fieldRenameDialog.getByRole('textbox', {
       name: t('contributions.suggested-field', { number: 1 }),
@@ -172,21 +170,19 @@ test.describe('Shared deck import', () => {
     }).fill(proposedFields[1])
     await fieldRenameDialog.getByRole('button', { name: t('common.save') }).click()
     await expect(fieldRenameDialog).toBeHidden()
-    await expect(page.getByRole('tab', {
-      name: t('contributions.sent-tab', { count: 1 }),
-    })).toBeVisible({ timeout: 15000 })
+    await expect(outbox.getByRole('button', { name: t('outbox.tab-sent', { count: 1 }) })).toBeVisible({ timeout: 15000 })
 
-    await page.getByRole('button', { name: t('contributions.deck-tags-title') }).click()
-    const deckTagsDialog = page.getByRole('dialog', { name: t('contributions.deck-tags-title') })
-    await deckTagsDialog.getByRole('textbox', { name: t('contributions.add-tags') }).fill(proposedTag)
-    await deckTagsDialog.getByRole('button', { name: t('common.save') }).click()
-    await expect(deckTagsDialog).toBeHidden()
-
-    await expect(page.getByRole('tab', {
-      name: t('contributions.sent-tab', { count: 2 }),
-    })).toBeVisible({ timeout: 15000 })
-    await expect(page.getByText(proposedFields.join(' · '), { exact: true })).toBeVisible()
-    await expect(page.getByText(`+${proposedTag}`, { exact: true })).toBeVisible()
+    const proposeTag = async (tag: string, sentCount: number) => {
+      await outbox.getByRole('button', { name: t('contributions.deck-tags-title') }).click()
+      const deckTagsDialog = page.getByRole('dialog', { name: t('contributions.deck-tags-title') })
+      await deckTagsDialog.getByRole('textbox', { name: t('contributions.add-tags') }).fill(tag)
+      await deckTagsDialog.getByRole('button', { name: t('common.save') }).click()
+      await expect(deckTagsDialog).toBeHidden()
+      await expect(outbox.getByRole('button', {
+        name: t('outbox.tab-sent', { count: sentCount }),
+      })).toBeVisible({ timeout: 15000 })
+    }
+    await proposeTag(proposedTag, 2)
 
     const sentKinds = await page.evaluate((storageKey) => {
       const items = JSON.parse(localStorage.getItem(storageKey) ?? '[]') as { kind?: string }[]
@@ -194,58 +190,25 @@ test.describe('Shared deck import', () => {
     }, `retentio_sent_contribs_v1:${importedDeckId}`)
     expect(sentKinds).toEqual(['deck_tags', 'field_rename'])
 
-    await authorPage.reload()
-    await expect(authorPage.getByText(t('author-contributions.title'), { exact: true })).toBeVisible()
-    const fieldRenameRow = authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.field_rename'),
-    })
-    await expect(fieldRenameRow).toBeVisible()
-    await fieldRenameRow.getByRole('button', {
-      name: t('author-contributions.accept-proposal'),
-    }).click()
-    await expect(fieldRenameRow).toHaveCount(0, { timeout: 15000 })
-
-    const deckTagRow = authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.deck_tag_update'),
-    })
-    await expect(deckTagRow).toBeVisible()
-    await deckTagRow.getByRole('button', { name: t('author-contributions.dismiss') }).click()
-    await expect(deckTagRow).toHaveCount(0, { timeout: 15000 })
-
-    await authorPage.getByRole('tab', { name: t('author-contributions.tabs.accepted') }).click()
-    await expect(authorPage).toHaveURL(/contributionStatus=accepted/)
-    await expect(authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.field_rename'),
-    })).toBeVisible()
-
-    await authorPage.getByRole('tab', { name: t('author-contributions.tabs.dismissed') }).click()
-    await expect(authorPage).toHaveURL(/contributionStatus=dismissed/)
-    await expect(authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.deck_tag_update'),
-    })).toBeVisible()
-
-    const resolvedTag = uniqueName('resolved-tag')
-    await page.getByRole('button', { name: t('contributions.deck-tags-title') }).click()
-    const secondDeckTagsDialog = page.getByRole('dialog', { name: t('contributions.deck-tags-title') })
-    await secondDeckTagsDialog.getByRole('textbox', { name: t('contributions.add-tags') }).fill(resolvedTag)
-    await secondDeckTagsDialog.getByRole('button', { name: t('common.save') }).click()
-    await expect(page.getByText(`+${resolvedTag}`, { exact: true })).toBeVisible({ timeout: 15000 })
-
+    // The author sees an inbox badge on the deck screen and handles each contribution in the sheet.
     await authorPage.goto(authorDeckPath)
-    const secondDeckTagRow = authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.deck_tag_update'),
+    await authorPage.getByRole('button', { name: t('deck-menu.contributions-inbox') }).click()
+    const inbox = authorPage.getByRole('dialog')
+    const item = (type: string) => inbox.locator('.rounded-xl').filter({
+      hasText: t(`author-contributions.types.${type}`),
     })
-    await expect(secondDeckTagRow).toBeVisible()
-    await secondDeckTagRow.getByRole('button', {
-      name: t('author-contributions.mark-resolved'),
-    }).click()
-    await expect(secondDeckTagRow).toHaveCount(0, { timeout: 15000 })
+    await item('field_rename').getByRole('button', { name: t('inbox.accept'), exact: true }).click()
+    await expect(item('field_rename')).toHaveCount(0, { timeout: 15000 })
+    await item('deck_tag_update').getByRole('button', { name: t('inbox.dismiss') }).click()
+    await expect(item('deck_tag_update')).toHaveCount(0, { timeout: 15000 })
+    await authorPage.keyboard.press('Escape')
 
-    await authorPage.getByRole('tab', { name: t('author-contributions.tabs.resolved') }).click()
-    await expect(authorPage).toHaveURL(/contributionStatus=resolved/)
-    await expect(authorPage.getByRole('row').filter({
-      hasText: t('author-contributions.types.deck_tag_update'),
-    })).toBeVisible()
+    await proposeTag(uniqueName('resolved-tag'), 3)
+
+    await authorPage.reload()
+    await authorPage.getByRole('button', { name: t('deck-menu.contributions-inbox') }).click()
+    await item('deck_tag_update').getByRole('button', { name: t('inbox.resolve') }).click()
+    await expect(item('deck_tag_update')).toHaveCount(0, { timeout: 15000 })
 
     await authorContext.close()
   })

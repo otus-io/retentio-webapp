@@ -1,6 +1,7 @@
 'use client'
 import AppLink from '@/components/app/AppLink'
 import HighlightedText from '@/components/common/HighlightedText'
+import DeckBadges from '@/components/decks/DeckBadges'
 import DecksAction from '@/components/decks/DecksAction'
 import { deckMenuActions } from '@/components/decks/deckMenuActions'
 import DeckSharingSheet, { type DeckSheetKind } from '@/components/decks/DeckSharingSheet'
@@ -9,31 +10,14 @@ import type { Deck } from '@/modules/decks/decks.schema'
 import { formatPercent } from '@/utils/format'
 import { Card, Chip } from '@heroui/react'
 import clsx from 'clsx'
-import { Inbox, RefreshCw, Share2 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 interface DecksCardProps {
   deck: Deck,
   highlight?: string,
   sharing?: DeckSharingStatus,
-}
-
-/** Icon that only shows when there is something to act on, with a dot like the mobile app's badge. */
-function DeckBadge({ label, onPress, children }: { label: string, onPress: () => void, children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="relative rounded-full p-1.5 text-muted transition-colors hover:bg-default hover:text-foreground"
-      onClick={onPress}
-    >
-      {children}
-      <span className="absolute right-1 top-1 size-1.5 rounded-full bg-danger" />
-    </button>
-  )
 }
 
 function DeckStat({ value, label, emphasis = false }: { value: number, label: string, emphasis?: boolean }) {
@@ -67,12 +51,10 @@ export default function DecksCard({
   const router = useRouter()
   const t = useTranslations()
   const { stats } = deck
-  const studyHref = `/decks/${deck.id}/study`
+  const studyHref = `/decks/${deck.id}`
   const learned = stats.cards_count - stats.unseen_cards
   const percent = stats.cards_count > 0 ? Math.min(Math.max(learned / stats.cards_count, 0), 1) * 100 : 0
   const [sheet, setSheet] = useState<DeckSheetKind | null>(null)
-  const imported = !!deck.source_deck_id
-  const publishedSource = !imported && deck.published_version > 0
 
   return (
     <Card
@@ -93,21 +75,7 @@ export default function DecksCard({
         )}
         {/* Badge, menu and sheet clicks must not start studying (the card's own click). */}
         <span className="flex items-center" onClick={(e) => e.stopPropagation()}>
-          {publishedSource && sharing?.openContributions && (
-            <DeckBadge label={t('deck-menu.contributions-inbox')} onPress={() => setSheet('inbox')}>
-              <Inbox className="size-4" />
-            </DeckBadge>
-          )}
-          {publishedSource && sharing?.flash && (
-            <DeckBadge label={t('deck-menu.publish-update')} onPress={() => setSheet('publish')}>
-              <Share2 className="size-4" />
-            </DeckBadge>
-          )}
-          {imported && sharing?.flash && (
-            <DeckBadge label={t('deck-menu.check-updates')} onPress={() => setSheet('updates')}>
-              <RefreshCw className="size-4" />
-            </DeckBadge>
-          )}
+          <DeckBadges deck={deck} sharing={sharing} onOpenSheet={setSheet} />
           <DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />
           {sheet && <DeckSharingSheet deck={deck} kind={sheet} onClose={() => setSheet(null)} />}
         </span>

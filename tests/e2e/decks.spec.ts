@@ -5,16 +5,16 @@ import {
   createTagInDeckPicker,
   ensureAndVerifyTagViaLibrary,
   gotoDeckFacts,
-  openDeckDetailFromList,
+  openDeckFromList,
   openDeckEditFromList,
   removeTagChipInDeckForm,
   selectTagsInDeckForm,
   skipUnlessE2ECredentials,
   submitDeckForm,
-  tagChipOnDeckDetail,
+  publishFromDeckScreen,
+  selectedTagInDeckForm,
   uniqueName,
 } from './helpers'
-import { t } from './i18n'
 
 test.describe('Decks', () => {
   test.beforeEach(() => {
@@ -31,22 +31,13 @@ test.describe('Decks', () => {
     const deckName = uniqueName('PublishDeck')
 
     await createDeck(page, deckName)
-    await openDeckDetailFromList(page, deckName)
-
-    await page.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    const firstPublishDialog = page.getByRole('dialog')
-    await expect(firstPublishDialog.getByText(t('deck-sharing.irreversible-description'))).toBeVisible()
-    await firstPublishDialog.getByRole('button', { name: t('deck-sharing.publish') }).click()
-    await expect(firstPublishDialog).toBeHidden({ timeout: 15000 })
-    await expect(page.getByText('v1', { exact: true })).toBeVisible()
+    await openDeckFromList(page, deckName)
+    expect(await publishFromDeckScreen(page)).toBe('v1')
 
     await gotoDeckFacts(page, deckName)
     await addFactRow(page)
-    await openDeckDetailFromList(page, deckName)
-
-    await page.getByRole('button', { name: t('deck-sharing.republish') }).click()
-    await expect(page.getByRole('dialog')).toBeHidden()
-    await expect(page.getByText('v2', { exact: true })).toBeVisible({ timeout: 15000 })
+    await openDeckFromList(page, deckName)
+    expect(await publishFromDeckScreen(page, true)).toBe('v2')
   })
 
   test('should update deck name and fields', async ({ page }) => {
@@ -77,8 +68,8 @@ test.describe('Decks', () => {
     await selectTagsInDeckForm(page, [tagName])
     await submitDeckForm(page)
 
-    await openDeckDetailFromList(page, deckName)
-    await expect(tagChipOnDeckDetail(page, tagName)).toBeVisible()
+    await openDeckEditFromList(page, deckName)
+    await expect(selectedTagInDeckForm(page, tagName)).toBeVisible()
   })
 
   test('should detach tag on deck edit', async ({ page }) => {
@@ -95,8 +86,8 @@ test.describe('Decks', () => {
     await removeTagChipInDeckForm(page, tagName)
     await submitDeckForm(page)
 
-    await openDeckDetailFromList(page, deckName)
-    await expect(tagChipOnDeckDetail(page, tagName)).toHaveCount(0)
+    await openDeckEditFromList(page, deckName)
+    await expect(selectedTagInDeckForm(page, tagName)).toHaveCount(0)
   })
 
   test('should inline-create tag in TagPicker on deck edit', async ({ page }) => {
@@ -119,8 +110,8 @@ test.describe('Decks', () => {
     const tagName = await ensureAndVerifyTagViaLibrary(page, { name: preferredTagName })
     await createDeck(page, deckName, [tagName])
 
-    await openDeckDetailFromList(page, deckName)
-    await expect(tagChipOnDeckDetail(page, tagName)).toBeVisible()
+    await openDeckEditFromList(page, deckName)
+    await expect(selectedTagInDeckForm(page, tagName)).toBeVisible()
   })
 
   test('should persist deck tags after reload', async ({ page }) => {
@@ -133,10 +124,10 @@ test.describe('Decks', () => {
     await selectTagsInDeckForm(page, [tagName])
     await submitDeckForm(page)
 
-    await openDeckDetailFromList(page, deckName)
-    await expect(tagChipOnDeckDetail(page, tagName)).toBeVisible()
+    await openDeckEditFromList(page, deckName)
+    await expect(selectedTagInDeckForm(page, tagName)).toBeVisible()
 
     await page.reload()
-    await expect(tagChipOnDeckDetail(page, tagName)).toBeVisible()
+    await expect(selectedTagInDeckForm(page, tagName)).toBeVisible()
   })
 })

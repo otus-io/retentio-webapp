@@ -2,7 +2,7 @@
 
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
-import { PublishPreviewSummary } from '@/components/decks/DeckPublishPanel'
+import PublishPreviewSummary from '@/components/decks/PublishPreviewSummary'
 import { publishDeckAction } from '@/modules/deck-sharing/deck-sharing.action'
 import type { PublishPreview } from '@/modules/deck-sharing/deck-sharing.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
@@ -67,7 +67,13 @@ export default function DeckPublishSheet({ deck, preview }: DeckPublishSheetProp
           <>
             {isUpdate
               ? preview && <PublishPreviewSummary preview={preview} />
-              : <p className="text-sm text-muted">{t('deck-sharing.publish-description')}</p>}
+              : (
+                <>
+                  <p className="text-sm text-muted">{t('deck-sharing.publish-description')}</p>
+                  {/* The first publish cannot be undone. */}
+                  <p className="text-sm text-warning">{t('deck-sharing.irreversible-description')}</p>
+                </>
+              )}
             <AppError error={error} />
             <AppButton fullWidth isPending={isPending} onPress={publish}>
               {isUpdate ? t('deck-menu.publish-update') : t('deck-sharing.publish')}

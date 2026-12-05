@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import z from 'zod'
 import { EMAIL_NOT_VERIFIED_CODE } from '@/modules/auth/auth.schema'
-import { getAllDecksService } from '@/modules/decks/decks.service'
+import { getAllDecksService, getDeckService } from '@/modules/decks/decks.service'
 import type {
   DeckSharingStatus,
   DeckUpdateFactDetail,
@@ -163,6 +163,12 @@ export async function syncDeckWithDecisionsAction(
  * My Decks 卡片提醒（页面渲染后在浏览器里加载，并定时刷新）。
  * 卡组在服务端按当前用户加载，不信任客户端输入。
  */
+/** One deck's badges for its deck screen; the deck is loaded on the server for the current user. */
+export async function getDeckSharingStatusAction(deckId: string): Promise<DeckSharingStatus | null> {
+  const deck = await getDeckService(deckId)
+  return deck.success ? (await getDeckSharingStatusesService([deck.data]))[deckId] ?? null : null
+}
+
 export async function getDeckSharingStatusesAction(): Promise<Record<string, DeckSharingStatus>> {
   const decks = await getAllDecksService()
   return decks.success ? getDeckSharingStatusesService(decks.data.decks ?? []) : {}

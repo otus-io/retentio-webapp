@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { API_BASE_URL, JWT_COOKIE_NAME } from '../../src/config/index'
 import { getTestUserAuthStatePath } from './global-setup'
+import { t } from './i18n'
 
 export function skipUnlessE2ECredentials(user: 1 | 2 = 1) {
   const suffix = user === 1 ? '' : `_${user}`
@@ -359,14 +360,34 @@ export async function deleteTagViaLibrary(page: Page, tagName: string) {
 /**
  * 从 decks 列表进入 deck 详情页
  */
-export async function openDeckDetailFromList(page: Page, deckName: string) {
+export async function openDeckFromList(page: Page, deckName: string) {
   await page.goto('/decks')
   await page.waitForLoadState('networkidle')
   const card = page.locator('[data-slot="card"]').filter({ hasText: deckName }).first()
   await expect(card).toBeVisible()
-  await card.locator('[data-slot="dropdown-trigger"]').click()
-  await page.locator('[data-slot="dropdown-popover"] [data-slot="menu-item"][data-key="details"]').click()
+  await card.getByRole('link', { name: deckName }).click()
   await page.waitForURL(/\/decks\/[^/]+$/)
+}
+
+/** On the deck screen: open one of the deck menu's sheets (publish, inbox, outbox, updates…). */
+export async function openDeckSheet(page: Page, key: string) {
+  await page.getByRole('button', { name: t('common.deck-options') }).click()
+  await page.locator(`[data-slot="dropdown-popover"] [data-slot="menu-item"][data-key="${key}"]`).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+/** On the deck screen: publish (or publish the next version) from the deck menu; returns the published version. */
+export async function publishFromDeckScreen(page: Page, isUpdate = false) {
+  const dialog = await openDeckSheet(page, 'publish')
+  const button = isUpdate ? t('deck-menu.publish-update') : t('deck-sharing.publish')
+  await dialog.getByRole('button', { name: button, exact: true }).click()
+  await expect(dialog.getByText(t('deck-menu.published'))).toBeVisible({ timeout: 15000 })
+  const version = await dialog.getByText(/^v\d+$/).textContent()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  return version
 }
 
 /**
@@ -413,8 +434,8 @@ export async function removeTagChipInDeckForm(page: Page, tagName: string) {
 /**
  * deck 详情页上的 tag chip（只读 TagItem）
  */
-export function tagChipOnDeckDetail(page: Page, tagName: string) {
-  return page.locator('[data-slot="chip"]').filter({ hasText: tagName }).first()
+export function selectedTagInDeckForm(page: Page, tagName: string) {
+  return page.locator('[aria-label="selected tag"]').getByText(tagName)
 }
 
 /**

@@ -7,7 +7,8 @@ const notFound = vi.fn(() => {
 })
 
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
-vi.mock('next/navigation', () => ({ notFound: () => notFound() }))
+const redirect = vi.fn()
+vi.mock('next/navigation', () => ({ notFound: () => notFound(), redirect: (url: string) => redirect(url) }))
 const getStudyTagsService = vi.fn()
 vi.mock('@/modules/decks/decks.service', () => ({ getDeckService: (id: string) => getDeckService(id) }))
 vi.mock('@/modules/cards/cards.service', () => ({ getStudyTagsService: (id: string) => getStudyTagsService(id) }))
@@ -19,12 +20,13 @@ vi.mock('@/components/study/StudySession', () => ({
 vi.mock('@/components/qa/QaSession', () => ({ default: ({ deck }: { deck: { id: string } }) => <div>qa {deck.id}</div> }))
 vi.mock('@/components/app/ClientOnly', () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 
-import StudyPage, { generateMetadata as studyMeta } from '@/app/(default)/decks/[id]/study/page'
+import StudyPage, { generateMetadata as studyMeta } from '@/app/(default)/decks/[id]/page'
+import OldStudyPage from '@/app/(default)/decks/[id]/study/page'
 import QaPage, { generateMetadata as qaMeta } from '@/app/(default)/decks/[id]/qa/page'
 
 const props = { params: Promise.resolve({ id: 'd1' }), searchParams: Promise.resolve({}) } as never
 
-describe('study and qa pages', () => {
+describe('deck (study) and qa pages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -51,6 +53,11 @@ describe('study and qa pages', () => {
     getDeckService.mockResolvedValue({ success: false })
     await expect(StudyPage(props)).rejects.toThrow('NOT_FOUND')
     await expect(QaPage(props)).rejects.toThrow('NOT_FOUND')
+  })
+
+  it('sends old study links to the deck screen', async () => {
+    await OldStudyPage(props)
+    expect(redirect).toHaveBeenCalledWith('/decks/d1')
   })
 
   it('set titles', async () => {

@@ -10,8 +10,8 @@ vi.mock('@/components/app/AppButton', async () => ({ default: (await import('../
 vi.mock('@/components/app/AppError', () => ({
   default: ({ error }: { error?: string | null }) => (error ? <div data-testid="error">{error}</div> : null),
 }))
-vi.mock('@/components/decks/DeckPublishPanel', () => ({
-  PublishPreviewSummary: () => <div data-testid="summary" />,
+vi.mock('@/components/decks/PublishPreviewSummary', () => ({
+  default: () => <div data-testid="summary" />,
 }))
 
 import DeckPublishSheet from '@/components/decks/DeckPublishSheet'
@@ -30,6 +30,7 @@ describe('DeckPublishSheet', () => {
     expect(screen.getByText('deck-menu.publish-deck')).toBeTruthy()
     expect(screen.getByText('Spanish')).toBeTruthy()
     expect(screen.getByText('deck-sharing.publish-description')).toBeTruthy()
+    expect(screen.getByText('deck-sharing.irreversible-description')).toBeTruthy()
     await act(async () => fireEvent.click(screen.getByText('deck-sharing.publish')))
     const [payload, , formData] = publishDeckAction.mock.calls[0]
     expect(payload).toEqual({ deckId: 'd1', currentVersion: 0 })

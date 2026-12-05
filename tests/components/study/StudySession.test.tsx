@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   deleteCardAction: vi.fn(),
 }))
 const push = vi.fn()
+const getDeckSharingStatusAction = vi.hoisted(() => vi.fn(async () => null as unknown))
 const submitReport = vi.fn()
 const toast = vi.fn()
 
@@ -19,6 +20,7 @@ vi.mock('next-intl', () => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/modules/cards/cards.action', () => actions)
+vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction }))
 vi.mock('@/modules/contributions/contributions.action', () => ({
   submitReportContributionAction: (...a: unknown[]) => submitReport(...a),
 }))
@@ -293,11 +295,38 @@ describe('StudySession', () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
-    const menu = screen.getByText('deck-menu:details,facts,edit,publish,qa,delete')
+    const menu = screen.getByText('deck-menu:facts,edit,publish,qa,delete')
     fireEvent.click(menu)
     expect(screen.getByTestId('deck-sheet').textContent).toBe('publish')
     fireEvent.click(screen.getByTestId('deck-sheet'))
     expect(screen.queryByTestId('deck-sheet')).toBeNull()
+  })
+
+  it('shows what is new on the deck, like the mobile deck screen, and refreshes it after a sheet', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    getDeckSharingStatusAction
+      .mockResolvedValueOnce({ flash: true, openContributions: true })
+      .mockResolvedValueOnce({ flash: false, openContributions: false })
+    render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    expect(getDeckSharingStatusAction).toHaveBeenCalledWith('d1')
+    fireEvent.click(await screen.findByLabelText('deck-menu.publish-update'))
+    expect(screen.getByTestId('deck-sheet').textContent).toBe('publish')
+    expect(screen.getByLabelText('deck-menu.contributions-inbox')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('deck-sheet'))
+    await waitFor(() => expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull())
+    expect(screen.queryByLabelText('deck-menu.contributions-inbox')).toBeNull()
+    expect(getDeckSharingStatusAction).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a deck status that arrives after leaving the screen', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    let resolve: (v: unknown) => void = () => {}
+    getDeckSharingStatusAction.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    const { unmount } = render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    unmount()
+    await act(async () => resolve({ flash: true, openContributions: false }))
+    expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull()
   })
 
   it('measures progress against the due count at session start', async () => {
