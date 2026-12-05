@@ -155,7 +155,7 @@ export default function DecksDetail({ deck, updates, publishPreview, authorContr
               </DecksIconLabel>
 
               <DecksIconLabel icon={ListIcon} color="violet">
-                <span className="text-muted-foreground">{t('term.facts')}:</span>
+                <span className="text-muted-foreground">{t('term.entries')}:</span>
                 <span className="font-medium text-foreground ml-1">{deck.stats.facts_count}</span>
               </DecksIconLabel>
 

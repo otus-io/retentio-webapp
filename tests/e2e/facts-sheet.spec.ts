@@ -215,7 +215,7 @@ test.describe('Facts sheet', () => {
     await factCell(page, 0, 0).click()
     await factCell(page, 0, 1).click({ modifiers: ['Shift'] })
     await page.keyboard.press('Delete')
-    await expect(page.getByText("A fact can't be empty")).toBeVisible()
+    await expect(page.getByText("A card can't be empty")).toBeVisible()
     await expect(factCell(page, 0, 0)).toHaveText('f0')
     await expect(factCell(page, 0, 1)).toHaveText('b0')
     await expect(page.getByText('All Facts(2)')).toBeVisible()

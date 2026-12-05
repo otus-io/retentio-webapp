@@ -60,7 +60,7 @@
       "correct": {
         "git": "commit",
         "title": "边学边改",
-        "description": "发现错误？直接在你的副本中修改词条，立即生效，只影响你自己。"
+        "description": "发现错误？直接在你的副本中修改卡片，立即生效，只影响你自己。"
       },
       "propose": {
         "git": "pull request",
@@ -310,7 +310,7 @@
   "term": {
     "decks": "卡组",
     "id": "ID",
-    "facts": "词条",
+    "facts": "卡片",
     "name": "名称",
     "due": "待复习",
     "progress": "进度",
@@ -524,16 +524,16 @@
     "easy": "简单",
     "flip-card": "翻转卡片",
     "caught-up-title": "全部完成！",
-    "caught-up-description": "当前没有到期的卡片。稍后再来，或添加更多词条。",
+    "caught-up-description": "当前没有到期的卡片。稍后再来，或添加更多卡片。",
     "reload": "重新检查",
     "card-options": "卡片选项",
     "hide-card": "隐藏卡片",
-    "edit-fact": "编辑词条",
-    "edit-fact-load-failed": "无法加载该词条",
+    "edit-fact": "编辑卡片",
+    "edit-fact-load-failed": "无法加载该卡片",
     "edit-fact-save-failed": "保存失败",
     "report-issue": "报告问题",
     "delete-card": "删除卡片",
-    "delete-card-confirm": "只会删除这一张卡片；对应的词条及其他卡片仍会保留。",
+    "delete-card-confirm": "这张卡片将被删除。",
     "next-review": "下次复习",
     "scale-hint": "点击刻度任意位置",
     "next": "下一张",
@@ -577,22 +577,22 @@
     "change-columns": "选择列",
     "share-with-author": "与作者分享核验结果",
     "review-sent": "已向作者发送 {count} 个已校验字段",
-    "position": "第 {current} / {total} 条",
+    "position": "第 {current} / {total} 张",
     "verified": "已核验",
     "prev": "上一条",
     "skip": "跳过",
-    "edit": "编辑词条",
+    "edit": "编辑卡片",
     "verify-next": "核验并继续",
     "verify-finish": "核验并完成"
   },
   "deck-menu": {
-    "add-fact": "添加词条",
+    "add-fact": "添加卡片",
     "published": "已发布！",
     "publish-failed": "发布失败",
     "publish-deck": "发布卡组",
-    "publish-update": "更新已发布版本",
+    "publish-update": "发布更新",
     "contributions-inbox": "贡献收件箱",
-    "pending-outbox": "未发送贡献",
+    "pending-outbox": "贡献",
     "check-updates": "检查更新",
     "load-failed": "加载失败"
   },
@@ -629,9 +629,9 @@
     "description-changed": "描述已更改",
     "review-changes": "查看变更",
     "hide-review": "收起变更",
-    "edited-section": "修改词条（{count}）",
-    "removed-section": "删除词条（{count}）",
-    "added-section": "新增词条（{count}）",
+    "edited-section": "修改：{entries} 个词条（{cards} 张卡片）",
+    "removed-section": "删除：{entries} 个词条（{cards} 张卡片）",
+    "added-section": "新增：{entries} 个词条（{cards} 张卡片）",
     "media-section": "媒体变更（{count}）",
     "templates-section": "卡片模板变更（{count}）",
     "aligned": "已对齐",
@@ -663,24 +663,24 @@
     "cleared": "{count, plural, =1 {已清空 1 项待发送} other {已清空 # 项待发送}}"
   },
   "add-fact": {
-    "submit": "保存词条",
-    "success": "已添加词条",
-    "failed": "无法添加词条",
+    "submit": "保存卡片",
+    "success": "已添加卡片",
+    "failed": "无法添加卡片",
     "needs-content": "每个字段都需要填写文本。",
-    "mark-verified": "我已检查此词条（标记为已核验）"
+    "mark-verified": "我已检查此卡片（标记为已核验）"
   },
   "auto-send": {
-    "fact-added-not-sent": "词条已添加，但未能发送给作者。",
+    "fact-added-not-sent": "卡片已添加，但未能发送给作者。",
     "sent": "已发送给作者",
-    "unsent": "已保存，但暂未发送给作者，可在未发送贡献中重试。",
-    "fact-added-sent": "词条已添加并发送给作者",
-    "fact-added-unsent": "词条已添加，但暂未发送给作者，可在未发送贡献中重试。"
+    "unsent": "已保存，但暂未发送给作者，可在“贡献”中重试。",
+    "fact-added-sent": "卡片已添加并发送给作者",
+    "fact-added-unsent": "卡片已添加，但暂未发送给作者，可在“贡献”中重试。"
   },
   "facts-grid": {
     "save-failed": "无法保存你的修改",
-    "load-failed": "无法加载全部词条，请刷新页面重试。",
-    "delete-failed": "无法删除该词条",
-    "empty-fact": "词条不能为空。要删除词条，请选中行号后按 Delete 键。",
+    "load-failed": "无法加载全部卡片，请刷新页面重试。",
+    "delete-failed": "无法删除该卡片",
+    "empty-fact": "卡片不能为空。要删除卡片，请选中行号后按 Delete 键。",
     "copy": "复制",
     "paste": "粘贴",
     "paste-blocked": "浏览器不允许从菜单粘贴，请按 Ctrl+V（Mac 上为 ⌘V）。"

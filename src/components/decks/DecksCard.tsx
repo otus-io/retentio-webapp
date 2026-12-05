@@ -116,7 +116,7 @@ export default function DecksCard({
       <div className="grid grid-cols-3 gap-2">
         <DeckStat value={stats.total_reviews ?? 0} label={t('common.total-reviews')} />
         <DeckStat value={stats.due_cards} label={t('term.due')} emphasis />
-        <DeckStat value={stats.facts_count} label={t('term.facts')} />
+        <DeckStat value={stats.cards_count} label={t('term.cards')} />
       </div>
 
       <div className="flex flex-col gap-1.5">

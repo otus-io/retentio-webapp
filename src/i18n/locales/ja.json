@@ -60,7 +60,7 @@
       "correct": {
         "git": "commit",
         "title": "学びながら修正",
-        "description": "間違いを見つけたら、コピー内の項目を編集。変更はすぐ、あなただけに反映されます。"
+        "description": "間違いを見つけたら、コピー内のカードを編集。変更はすぐ、あなただけに反映されます。"
       },
       "propose": {
         "git": "pull request",
@@ -75,7 +75,7 @@
       "sync": {
         "git": "pull",
         "title": "新バージョンを同期",
-        "description": "変更内容を確認し、項目ごとに更新を取り込むか自分の編集を残すかを選べます。"
+        "description": "変更内容を確認し、カードごとに更新を取り込むか自分の編集を残すかを選べます。"
       }
     },
     "howItWorks": {
@@ -304,7 +304,7 @@
   "term": {
     "decks": "デッキ",
     "id": "ID",
-    "facts": "項目",
+    "facts": "カード",
     "name": "名前",
     "due": "要復習",
     "progress": "進捗",
@@ -518,16 +518,16 @@
     "easy": "簡単",
     "flip-card": "カードをめくる",
     "caught-up-title": "すべて完了しました！",
-    "caught-up-description": "今は期限のカードがありません。後でもう一度確認するか、項目を追加してください。",
+    "caught-up-description": "今は期限のカードがありません。後でもう一度確認するか、カードを追加してください。",
     "reload": "もう一度確認",
     "card-options": "カードのオプション",
     "hide-card": "カードを非表示",
-    "edit-fact": "項目を編集",
-    "edit-fact-load-failed": "この項目を読み込めませんでした",
+    "edit-fact": "カードを編集",
+    "edit-fact-load-failed": "このカードを読み込めませんでした",
     "edit-fact-save-failed": "変更を保存できませんでした",
     "report-issue": "問題を報告",
     "delete-card": "カードを削除",
-    "delete-card-confirm": "このカードのみ削除されます。対応する項目とその他のカードはデッキに残ります。",
+    "delete-card-confirm": "このカードは削除されます。",
     "next-review": "次の復習まで",
     "scale-hint": "スケールのどこでもタップ",
     "next": "次へ",
@@ -571,22 +571,22 @@
     "change-columns": "列を選ぶ",
     "share-with-author": "確認結果を作成者と共有",
     "review-sent": "確認済みの{count}フィールドを作成者に送りました",
-    "position": "{total}件中{current}件目",
+    "position": "{total}枚中{current}枚目",
     "verified": "確認済みにする",
     "prev": "前へ",
     "skip": "スキップ",
-    "edit": "項目を編集",
+    "edit": "カードを編集",
     "verify-next": "確認して次へ",
     "verify-finish": "確認して完了"
   },
   "deck-menu": {
-    "add-fact": "項目を追加",
+    "add-fact": "カードを追加",
     "published": "公開しました！",
     "publish-failed": "公開できませんでした",
     "publish-deck": "デッキを公開",
-    "publish-update": "公開バージョンを更新",
+    "publish-update": "変更を公開",
     "contributions-inbox": "貢献受信箱",
-    "pending-outbox": "未送信の貢献",
+    "pending-outbox": "貢献",
     "check-updates": "更新を確認",
     "load-failed": "読み込めませんでした"
   },
@@ -623,9 +623,9 @@
     "description-changed": "説明が変更されました",
     "review-changes": "変更を確認",
     "hide-review": "レビューを非表示",
-    "edited-section": "編集された項目（{count}）",
-    "removed-section": "削除された項目（{count}）",
-    "added-section": "追加された項目（{count}）",
+    "edited-section": "編集：{entries}件の項目（{cards}枚のカード）",
+    "removed-section": "削除：{entries}件の項目（{cards}枚のカード）",
+    "added-section": "追加：{entries}件の項目（{cards}枚のカード）",
     "media-section": "メディア変更（{count}）",
     "templates-section": "カードテンプレート変更（{count}）",
     "aligned": "揃っています",
@@ -657,24 +657,24 @@
     "cleared": "{count, plural, =1 {送信待ち1件をクリアしました} other {送信待ち#件をクリアしました}}"
   },
   "add-fact": {
-    "submit": "項目を保存",
-    "success": "項目を追加しました",
-    "failed": "項目を追加できませんでした",
+    "submit": "カードを保存",
+    "success": "カードを追加しました",
+    "failed": "カードを追加できませんでした",
     "needs-content": "各フィールドにテキストが必要です。",
-    "mark-verified": "この項目を確認しました（確認済みにする）"
+    "mark-verified": "このカードを確認しました（確認済みにする）"
   },
   "auto-send": {
-    "fact-added-not-sent": "項目を追加しましたが、作成者に送れませんでした。",
+    "fact-added-not-sent": "カードを追加しましたが、作成者に送れませんでした。",
     "sent": "作成者に送りました",
-    "unsent": "保存しましたが、作成者に送れませんでした。未送信の貢献から再送できます。",
-    "fact-added-sent": "項目を追加し、作成者に送りました",
-    "fact-added-unsent": "項目を追加しましたが、作成者に送れませんでした。未送信の貢献から再送できます。"
+    "unsent": "保存しましたが、作成者に送れませんでした。「貢献」から再送できます。",
+    "fact-added-sent": "カードを追加し、作成者に送りました",
+    "fact-added-unsent": "カードを追加しましたが、作成者に送れませんでした。「貢献」から再送できます。"
   },
   "facts-grid": {
     "save-failed": "変更を保存できませんでした",
-    "load-failed": "すべての項目を読み込めませんでした。ページを再読み込みしてください。",
-    "delete-failed": "この項目を削除できませんでした",
-    "empty-fact": "項目を空にすることはできません。削除するには行番号を選択して Delete キーを押してください。",
+    "load-failed": "すべてのカードを読み込めませんでした。ページを再読み込みしてください。",
+    "delete-failed": "このカードを削除できませんでした",
+    "empty-fact": "カードを空にすることはできません。削除するには行番号を選択して Delete キーを押してください。",
     "copy": "コピー",
     "paste": "貼り付け",
     "paste-blocked": "ブラウザがメニューからの貼り付けをブロックしました。Ctrl+V（Mac では ⌘V）を押してください。"
