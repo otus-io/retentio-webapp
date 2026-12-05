@@ -189,6 +189,7 @@
     "verifyEmailPending": "メールアドレスを確認しています…",
     "verifyEmailSuccess": "メールアドレスの確認が完了しました。",
     "verifyEmailOpenAppHint": "スマホのアプリで続行してください。",
+    "verifyEmailOpenAppLogin": "アプリでログイン",
     "verifyEmailGetIos": "iOSアプリを入手（TestFlight）",
     "verifyEmailGetAndroid": "Androidアプリを入手",
     "verifyEmailMissingToken": "確認リンクがないか、無効です。",
@@ -370,6 +371,7 @@
     }
   },
   "deck-sharing": {
+    "open-in-app": "アプリで開く",
     "preview-no-changes": "前回のバージョン以降、未公開の変更はありません。",
     "preview-has-changes": "未公開の変更",
     "preview-facts": "項目：追加 {added}、編集 {edited}、削除 {removed}",

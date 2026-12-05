@@ -14,4 +14,6 @@ export const CONTACT_EMAIL = 'research@retentio.app'
 export const TESTFLIGHT_JOIN_URL = 'https://testflight.apple.com/join/46KgYyth'
 /** Guide page explaining how to join Google Play testing and install the Android app. */
 export const ANDROID_INSTALL_PATH = '/guide/get-started/install-android'
+/** Android application id; must match public/.well-known/assetlinks.json. */
+export const ANDROID_PACKAGE = 'srs.app.retentio'
 

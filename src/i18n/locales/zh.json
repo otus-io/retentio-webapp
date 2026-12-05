@@ -189,6 +189,7 @@
     "verifyEmailPending": "正在验证邮箱…",
     "verifyEmailSuccess": "邮箱验证成功。",
     "verifyEmailOpenAppHint": "请在手机上打开应用继续。",
+    "verifyEmailOpenAppLogin": "在应用中登录",
     "verifyEmailGetIos": "获取 iOS 应用（TestFlight）",
     "verifyEmailGetAndroid": "获取 Android 应用",
     "verifyEmailMissingToken": "验证链接缺失或无效。",
@@ -376,6 +377,7 @@
     }
   },
   "deck-sharing": {
+    "open-in-app": "在应用中打开",
     "preview-no-changes": "自上个版本以来没有未发布的更改。",
     "preview-has-changes": "未发布的更改",
     "preview-facts": "词条：新增 {added}，修改 {edited}，删除 {removed}",

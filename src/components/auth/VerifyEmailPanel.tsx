@@ -13,6 +13,7 @@ import { verifyEmailAction } from '@/modules/auth/auth.action'
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppLink from '@/components/app/AppLink'
+import OpenInAppButton from '@/components/app/OpenInAppButton'
 
 type Status = 'pending' | 'success' | 'error'
 
@@ -92,6 +93,9 @@ export default function VerifyEmailPanel({
                   <p className="text-sm text-default-500">{t('verifyEmailSuccess')}</p>
                   <p className="text-sm text-default-500">{t('verifyEmailOpenAppHint')}</p>
                   <div className="flex flex-col gap-2">
+                    <OpenInAppButton path={LOGIN_PATH} size="lg" fullWidth>
+                      {t('verifyEmailOpenAppLogin')}
+                    </OpenInAppButton>
                     <a
                       href={TESTFLIGHT_JOIN_URL}
                       target="_blank"
