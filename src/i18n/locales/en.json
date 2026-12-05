@@ -477,7 +477,7 @@
     "partial-load": "Some decks could not be loaded, so these numbers may be incomplete."
   },
   "qa": {
-    "title": "QA mode",
+    "title": "Quality Check",
     "pick-columns": "Choose columns",
     "pick-columns-description": "Only selected columns appear during this QA walk. Your choice is remembered for this deck.",
     "start": "Start QA",

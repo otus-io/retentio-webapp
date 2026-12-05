@@ -477,7 +477,7 @@
     "partial-load": "部分卡组加载失败，以下数据可能不完整。"
   },
   "qa": {
-    "title": "QA 模式",
+    "title": "质量检查",
     "pick-columns": "选择列",
     "pick-columns-description": "本次 QA 只显示所选列。选择会为本卡组记住。",
     "start": "开始 QA",

@@ -471,7 +471,7 @@
     "partial-load": "一部のデッキを読み込めなかったため、数値が不完全な可能性があります。"
   },
   "qa": {
-    "title": "QAモード",
+    "title": "品質チェック",
     "pick-columns": "列を選ぶ",
     "pick-columns-description": "選んだ列だけがこの QA ウォークに表示されます。選択はこのデッキ用に保存されます。",
     "start": "QA を開始",
