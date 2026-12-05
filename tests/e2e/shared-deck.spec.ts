@@ -103,11 +103,6 @@ test.describe('Shared deck import', () => {
     await addFactRow(authorPage)
     await openDeckDetailFromList(authorPage, deckName)
     await authorPage.getByRole('button', { name: t('deck-sharing.republish') }).click()
-    const republishDialog = authorPage.getByRole('dialog')
-    await republishDialog.getByRole('textbox', {
-      name: t('deck-sharing.version-label'),
-    }).fill('2')
-    await republishDialog.getByRole('button', { name: t('deck-sharing.republish') }).click()
     await expect(authorPage.getByText('v2', { exact: true })).toBeVisible({ timeout: 15000 })
 
     await page.reload()

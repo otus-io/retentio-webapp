@@ -45,16 +45,8 @@ test.describe('Decks', () => {
     await openDeckDetailFromList(page, deckName)
 
     await page.getByRole('button', { name: t('deck-sharing.republish') }).click()
-    const republishDialog = page.getByRole('dialog')
-    const versionInput = republishDialog.getByRole('textbox', {
-      name: t('deck-sharing.version-label'),
-    })
-    await expect(versionInput).toHaveValue('2')
-
-    await versionInput.fill('2')
-    await republishDialog.getByRole('button', { name: t('deck-sharing.republish') }).click()
-    await expect(republishDialog).toBeHidden({ timeout: 15000 })
-    await expect(page.getByText('v2', { exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByText('v2', { exact: true })).toBeVisible({ timeout: 15000 })
   })
 
   test('should update deck name and fields', async ({ page }) => {
