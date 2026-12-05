@@ -485,7 +485,7 @@
     "change-columns": "Choose columns",
     "share-with-author": "Share sign-offs with author",
     "review-sent": "{count, plural, one {Sent # verified field to the author} other {Sent # verified fields to the author}}",
-    "position": "Card {current} of {total}",
+    "position": "Entry {current} of {total}",
     "verified": "Verified",
     "prev": "Previous",
     "skip": "Skip",

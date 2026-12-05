@@ -479,7 +479,7 @@
     "change-columns": "列を選ぶ",
     "share-with-author": "確認結果を作成者と共有",
     "review-sent": "確認済みの{count}フィールドを作成者に送りました",
-    "position": "{total}枚中{current}枚目",
+    "position": "{total}件中{current}件目",
     "verified": "確認済みにする",
     "prev": "前へ",
     "skip": "スキップ",

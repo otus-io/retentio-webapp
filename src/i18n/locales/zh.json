@@ -485,7 +485,7 @@
     "change-columns": "选择列",
     "share-with-author": "与作者分享核验结果",
     "review-sent": "已向作者发送 {count} 个已校验字段",
-    "position": "第 {current} / {total} 张",
+    "position": "第 {current} / {total} 条",
     "verified": "已核验",
     "prev": "上一条",
     "skip": "跳过",
