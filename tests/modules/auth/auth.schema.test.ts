@@ -5,8 +5,6 @@ import {
   PASSWORD_TOO_MANY_BYTES,
   PASSWORD_TOO_SHORT,
   PASSWORDS_MISMATCH,
-  USERNAME_INVALID,
-  USERNAME_LENGTH,
   USERNAME_SPACES,
   forgotPasswordSchema,
   loginSchema,
@@ -29,105 +27,52 @@ describe('forgotPasswordSchema', () => {
 
 describe('registerSchema', () => {
   const valid = {
-    username: 'alice',
     email: 'a@b.com',
     password: 'password1',
-    confirmPassword: 'password1',
   }
 
-  it('accepts a valid registration payload', () => {
-    expect(registerSchema.safeParse(valid).success).toBe(true)
-  })
-
-  it('rejects invalid usernames with the locale-neutral sentinel', () => {
-    const result = registerSchema.safeParse({ ...valid, username: 'Alice' })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.flatten().fieldErrors.username).toContain(USERNAME_INVALID)
-    }
-  })
-
-  it('rejects a username or password with whitespace inside', () => {
-    const username = registerSchema.safeParse({ ...valid, username: 'a b' })
-    const password = registerSchema.safeParse({
-      ...valid,
-      password: 'pass word1',
-      confirmPassword: 'pass word1',
-    })
-    expect(username.success).toBe(false)
-    expect(password.success).toBe(false)
-    if (!username.success) {
-      expect(username.error.flatten().fieldErrors.username).toEqual([USERNAME_SPACES])
-    }
-    if (!password.success) {
-      const errors = password.error.flatten().fieldErrors
-      expect(errors.password).toEqual([PASSWORD_SPACES])
-      expect(errors.confirmPassword).toBeUndefined()
-    }
-  })
-
-  it('trims the username and keeps it', () => {
-    const result = registerSchema.safeParse({ ...valid, username: '  ab  ' })
+  it('accepts an email and password and asks for no username', () => {
+    const result = registerSchema.safeParse(valid)
     expect(result.success).toBe(true)
     if (result.success) {
-      expect(result.data.username).toBe('ab')
+      expect(result.data).toEqual(valid)
     }
   })
 
-  it('rejects usernames outside 2 to 32 characters', () => {
-    const short = registerSchema.safeParse({ ...valid, username: 'a' })
-    const long = registerSchema.safeParse({ ...valid, username: 'a'.repeat(33) })
-    expect(short.success).toBe(false)
-    expect(long.success).toBe(false)
-    if (!short.success) {
-      expect(short.error.flatten().fieldErrors.username).toEqual([USERNAME_LENGTH])
-    }
-    if (!long.success) {
-      expect(long.error.flatten().fieldErrors.username).toEqual([USERNAME_LENGTH])
-    }
-  })
-
-  it('accepts a 2-character and a 32-character username', () => {
-    expect(registerSchema.safeParse({ ...valid, username: 'ab' }).success).toBe(true)
-    expect(registerSchema.safeParse({ ...valid, username: `a${'b'.repeat(31)}` }).success).toBe(true)
-  })
-
-  it('reports a too-short password only once, and only on the password field', () => {
-    const result = registerSchema.safeParse({
-      ...valid,
-      password: 'a',
-      confirmPassword: 'a',
-    })
+  it('rejects an invalid email', () => {
+    const result = registerSchema.safeParse({ ...valid, email: 'not-an-email' })
     expect(result.success).toBe(false)
     if (!result.success) {
-      const errors = result.error.flatten().fieldErrors
-      expect(errors.password).toEqual([PASSWORD_TOO_SHORT])
-      expect(errors.confirmPassword).toBeUndefined()
+      expect(result.error.flatten().fieldErrors.email).toBeDefined()
     }
   })
 
-  it('reports a too-long password only on the password field', () => {
-    const password = 'a'.repeat(65)
-    const result = registerSchema.safeParse({
-      ...valid,
-      password,
-      confirmPassword: password,
-    })
+  it('rejects a password with whitespace inside', () => {
+    const result = registerSchema.safeParse({ ...valid, password: 'pass word1' })
     expect(result.success).toBe(false)
     if (!result.success) {
-      const errors = result.error.flatten().fieldErrors
-      expect(errors.password).toEqual([PASSWORD_TOO_LONG])
-      expect(errors.confirmPassword).toBeUndefined()
+      expect(result.error.flatten().fieldErrors.password).toEqual([PASSWORD_SPACES])
+    }
+  })
+
+  it('reports a too-short password only once', () => {
+    const result = registerSchema.safeParse({ ...valid, password: 'a' })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.password).toEqual([PASSWORD_TOO_SHORT])
+    }
+  })
+
+  it('reports a too-long password', () => {
+    const result = registerSchema.safeParse({ ...valid, password: 'a'.repeat(65) })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.password).toEqual([PASSWORD_TOO_LONG])
     }
   })
 
   it('stops after the character limit when a password is also over 72 bytes', () => {
-    const password = '😀'.repeat(65)
-    const result = registerSchema.safeParse({
-      ...valid,
-      password,
-      confirmPassword: password,
-    })
+    const result = registerSchema.safeParse({ ...valid, password: '😀'.repeat(65) })
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.error.flatten().fieldErrors.password).toEqual([PASSWORD_TOO_LONG])
@@ -135,27 +80,15 @@ describe('registerSchema', () => {
   })
 
   it('rejects a password that exceeds 72 bytes', () => {
-    const password = '😀'.repeat(19)
-    const result = registerSchema.safeParse({
-      ...valid,
-      password,
-      confirmPassword: password,
-    })
+    const result = registerSchema.safeParse({ ...valid, password: '😀'.repeat(19) })
     expect(result.success).toBe(false)
     if (!result.success) {
-      const errors = result.error.flatten().fieldErrors
-      expect(errors.password).toEqual([PASSWORD_TOO_MANY_BYTES])
-      expect(errors.confirmPassword).toBeUndefined()
+      expect(result.error.flatten().fieldErrors.password).toEqual([PASSWORD_TOO_MANY_BYTES])
     }
   })
 
   it('accepts 18 emoji because they are 72 bytes', () => {
-    const password = '😀'.repeat(18)
-    expect(registerSchema.safeParse({
-      ...valid,
-      password,
-      confirmPassword: password,
-    }).success).toBe(true)
+    expect(registerSchema.safeParse({ ...valid, password: '😀'.repeat(18) }).success).toBe(true)
   })
 })
 

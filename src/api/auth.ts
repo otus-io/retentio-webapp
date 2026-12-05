@@ -26,7 +26,7 @@ export function login(params: Pick<LoginDTO, 'username' | 'password'>) {
 /**
  * 用户注册
  */
-export function register(params: Pick<RegisterDTO, 'username' | 'password' | 'email'>) {
+export function register(params: Pick<RegisterDTO, 'password' | 'email'> & { username: string }) {
   return request<RegisterResponseDTO>('/auth/register', {
     method: 'POST',
     body: JSON.stringify(params),
