@@ -102,9 +102,9 @@ export async function gotoFirstDeckFacts(page: Page) {
   await expect(page.locator('.jss_worksheet')).toBeVisible()
 }
 
-/** facts 页标题里的词条总数（“All Facts(n)”）；表格末尾总有一个空行，不能用行数判断 */
+/** facts 页标题里的词条总数（“All Entries(n)”）；表格末尾总有一个空行，不能用行数判断 */
 async function factsTotal(page: Page) {
-  const text = await page.getByText(/All Facts\(\d+\)/).textContent()
+  const text = await page.getByText(/All Entries\(\d+\)/).textContent()
   return Number(text?.match(/\((\d+)\)/)?.[1] ?? 0)
 }
 
@@ -518,7 +518,7 @@ export async function gotoSeededDeckFacts(page: Page, prefix: string, count: num
   })
   expect(res.ok).toBe(true)
   await page.reload()
-  await expect(page.getByText(`All Facts(${count})`)).toBeVisible()
+  await expect(page.getByText(`All Entries(${count})`)).toBeVisible()
   return deckId
 }
 
