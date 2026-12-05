@@ -366,6 +366,20 @@ describe('StudySession', () => {
     expect(screen.queryByTestId('edit-fact-modal')).toBeNull()
   })
 
+  it('checks for changes to publish after a fact is saved', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    getDeckSharingStatusAction
+      .mockResolvedValueOnce({ flash: false, openContributions: false })
+      .mockResolvedValueOnce({ flash: true, openContributions: false })
+    render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull()
+    fireEvent.click(screen.getByText('edit-fact'))
+    fireEvent.click(screen.getByText('save-fact'))
+    expect(await screen.findByLabelText('deck-menu.publish-update')).toBeTruthy()
+    expect(getDeckSharingStatusAction).toHaveBeenCalledTimes(2)
+  })
+
   it('deletes a card after confirmation', async () => {
     actions.getNextCardAction.mockResolvedValueOnce(withCard()).mockResolvedValue(withCard(null))
     actions.deleteCardAction.mockResolvedValue({ success: true })

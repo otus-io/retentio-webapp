@@ -70,6 +70,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [sheet, setSheet] = useState<DeckSheetKind | null>(null)
   const [sharing, setSharing] = useState<DeckSharingStatus | null>(null)
+  // Bumped after a fact edit, which can leave the deck with changes to publish.
+  const [sharingStale, setSharingStale] = useState(0)
 
   const [range, setRange] = useState<IntervalRange | null>(null)
   const card = result?.card?.card ?? null
@@ -109,13 +111,13 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     load(tagId)
   }, [load, tagId])
 
-  // What is new on this deck, as on the mobile deck screen; refreshed whenever a sheet closes.
+  // What is new on this deck, as on the mobile deck screen; refreshed whenever a sheet closes or a fact is saved.
   useEffect(() => {
     if (sheet) return
     let live = true
     getDeckSharingStatusAction(deck.id).then((status) => { if (live) setSharing(status) })
     return () => { live = false }
-  }, [deck.id, sheet])
+  }, [deck.id, sheet, sharingStale])
 
   const submit = useCallback((mutate: () => Promise<ActionState>, countAsStudied: boolean) => {
     startTransition(async () => {
@@ -314,7 +316,10 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           factId={card.fact_id}
           isOpen={isEditOpen}
           setIsOpen={setIsEditOpen}
-          onSaved={() => load(tagId)}
+          onSaved={() => {
+            load(tagId)
+            setSharingStale((n) => n + 1)
+          }}
           imported={imported}
         />
       )}
