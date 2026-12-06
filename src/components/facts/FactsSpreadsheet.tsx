@@ -35,6 +35,8 @@ export interface FactsSheetApi {
   selectedRows: () => number[]
   /** Highlights these rows (none: no highlight). */
   markRows: (ys: number[]) => void
+  /** Highlights the first-column cells of these rows as duplicate headwords (none: no highlight). */
+  markDuplicates: (ys: number[]) => void
   /** Copies the selection to the clipboard, as Ctrl+C does. */
   copySelection: () => void
   /** Pastes text with its top-left at this cell, as Ctrl+V does (and reported as the user's edit). */
@@ -304,6 +306,10 @@ function sheetApi(lib: Library, worksheet: Worksheet, host: HTMLElement, propsRe
     markRows: (ys) => {
       host.querySelectorAll('.facts-sheet-marked').forEach((row) => row.classList.remove('facts-sheet-marked'))
       ys.forEach((y) => worksheet.rows[y]?.element.classList.add('facts-sheet-marked'))
+    },
+    markDuplicates: (ys) => {
+      host.querySelectorAll('.facts-sheet-duplicate').forEach((cell) => cell.classList.remove('facts-sheet-duplicate'))
+      ys.forEach((y) => worksheet.records[y]?.[0]?.element.classList.add('facts-sheet-duplicate'))
     },
     firstVisibleRow: () => Math.floor(content.scrollTop / (worksheet.rows[0]?.element.offsetHeight || 1)),
   }

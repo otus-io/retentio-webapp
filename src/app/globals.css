@@ -141,6 +141,11 @@ body {
   background-color: color-mix(in oklab, var(--accent) 15%, var(--background));
 }
 
+/* A headword that appears more than once in the first column. */
+.facts-sheet .jss_worksheet > tbody > tr > td.facts-sheet-duplicate {
+  background-color: color-mix(in oklab, var(--warning) 25%, var(--background));
+}
+
 /* Facts sheet: renaming a field fills the whole header cell with one box, like editing a fact cell. */
 .facts-grid-header-input {
   padding: 0 7px;

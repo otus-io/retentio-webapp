@@ -275,6 +275,17 @@ describe('FactsSpreadsheet', () => {
       expect(host.querySelectorAll('.facts-sheet-marked')).toHaveLength(0)
     })
 
+    it('highlights the first-column cells of the given rows, replacing the ones before', async () => {
+      const { api, host, td } = await ready()
+      act(() => api.markDuplicates([0, 2, 99]))
+      expect(td(0, 0).classList.contains('facts-sheet-duplicate')).toBe(true)
+      expect(td(1, 0).classList.contains('facts-sheet-duplicate')).toBe(false)
+      act(() => api.markDuplicates([2]))
+      expect(host.querySelectorAll('.facts-sheet-duplicate')).toHaveLength(1)
+      act(() => api.markDuplicates([]))
+      expect(host.querySelectorAll('.facts-sheet-duplicate')).toHaveLength(0)
+    })
+
     it('adds empty rows at the end and reports them', async () => {
       const { api, props, worksheet } = await ready()
       act(() => api.appendRows(3))

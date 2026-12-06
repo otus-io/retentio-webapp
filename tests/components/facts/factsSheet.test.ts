@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { FACTS_PAGE_SIZE, nextPageStart, sheetRowCount } from '@/components/facts/factsSheet'
+import { FACTS_PAGE_SIZE, findDuplicateHeadwords, nextPageStart, sheetRowCount } from '@/components/facts/factsSheet'
 
 describe('factsSheet', () => {
+  describe('findDuplicateHeadwords', () => {
+    it('lists every row of a repeated headword, ignoring case, width and spaces', () => {
+      expect(findDuplicateHeadwords(['Apple', 'pear', ' apple', 'ＡＰＰＬＥ', 'pear', 'kiwi']))
+        .toEqual({ rows: [0, 1, 2, 3, 4], groups: 2, extras: [2, 3, 4] })
+    })
+
+    it('never counts blank or missing headwords', () => {
+      expect(findDuplicateHeadwords(['', '  ', undefined, undefined, 'a'])).toEqual({ rows: [], groups: 0, extras: [] })
+    })
+  })
+
   it('ends the grid with the last three facts at the top, then empty rows filling the screen', () => {
     expect([0, 2, 3, 250].map((total) => sheetRowCount(total, 30))).toEqual([30, 30, 30, 277])
     // Always at least one empty row, even on a screen too short to fit four rows.

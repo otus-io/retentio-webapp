@@ -29,3 +29,29 @@ export function nextPageStart(isUnloaded: (index: number) => boolean, rowCount: 
   }
   return null
 }
+
+/** Headwords compare ignoring case, width and surrounding spaces. */
+const headwordKey = (text: string) => text.trim().normalize('NFKC').toLowerCase()
+
+/**
+ * Rows whose headword (first column) appears more than once, in sheet order, how many headwords repeat, and the
+ * `extras`: every such row but the first of each headword (what removing duplicates would delete).
+ * Blank headwords never count.
+ */
+export function findDuplicateHeadwords(headwords: (string | undefined)[]) {
+  const seen = new Map<string, number[]>()
+  headwords.forEach((text, y) => {
+    const key = headwordKey(text ?? '')
+    if (!key) return
+    const rows = seen.get(key)
+    if (rows) rows.push(y)
+    else seen.set(key, [y])
+  })
+  const groups = [...seen.values()].filter((rows) => rows.length > 1)
+  const byRow = (a: number, b: number) => a - b
+  return {
+    rows: groups.flat().sort(byRow),
+    groups: groups.length,
+    extras: groups.flatMap((rows) => rows.slice(1)).sort(byRow),
+  }
+}

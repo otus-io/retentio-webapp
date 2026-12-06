@@ -593,6 +593,9 @@
     "fact-added-unsent": "Card added. Couldn't send it to the author yet; retry from Contributions."
   },
   "facts-grid": {
+    "duplicates": "{count, plural, one {# duplicate headword} other {# duplicate headwords}} in the first column",
+    "duplicates-remove": "Remove duplicates (keep one)",
+    "duplicates-next": "Show next",
     "save-failed": "Couldn't save your changes",
     "load-failed": "Couldn't load all cards. Reload the page to try again.",
     "delete-failed": "Couldn't delete this card",

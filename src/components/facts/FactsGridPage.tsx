@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Deck } from '@/modules/decks/decks.schema'
 import { useDebouncedCallback } from 'use-debounce'
 import { updateDeck } from '@/api/decks'
-import { CircleQuestionMark } from 'lucide-react'
+import { CircleQuestionMark, TriangleAlert } from 'lucide-react'
 import { getFactsPage, updateFact } from '@/api/facts'
 import FactsMediaModal from '@/components/facts/FactsMediaModal'
 import type { MediaType } from '@/hooks/useFactsCellAttachments'
@@ -18,13 +18,16 @@ import LayoutPage from '@/components/layout/LayoutPage'
 import { addFactsAction, deleteFactAction } from '@/modules/facts/facts.action'
 import AppTooltip from '@/components/app/AppTooltip'
 import AppLink from '@/components/app/AppLink'
+import AppButton from '@/components/app/AppButton'
 import DeleteModal from '@/components/common/DeleteModal'
 import FactsTagsModal from '@/components/facts/FactsTagsModal'
 import type { FactsCellMenuAction } from '@/components/facts/FactsCellContextMenu'
 import FactsCellContextMenu from '@/components/facts/FactsCellContextMenu'
 import type { FactsSheetApi, FactsSheetCellChange, FactsSheetMenuRequest } from '@/components/facts/FactsSpreadsheet'
 import FactsSpreadsheet from '@/components/facts/FactsSpreadsheet'
-import { FACTS_PAGE_SIZE, FACTS_SORT, nextPageStart, sheetRowCount } from '@/components/facts/factsSheet'
+import {
+  FACTS_PAGE_SIZE, FACTS_SORT, findDuplicateHeadwords, nextPageStart, sheetRowCount,
+} from '@/components/facts/factsSheet'
 
 // A failing background request is retried this often before the loader gives up.
 const MAX_LOAD_FAILURES = 5
@@ -107,6 +110,28 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
   // Whole rows that fit on screen; sets how many empty rows follow the last fact.
   const visibleRowsRef = useRef(0)
 
+  // Rows sharing a headword (first column) with another row. Recomputed in one pass over the rows, debounced so a
+  // big paste or a page download costs one pass, not one per change.
+  const [duplicateGroups, setDuplicateGroups] = useState(0)
+  const duplicateRowsRef = useRef<number[]>([])
+  const duplicateExtrasRef = useRef<number[]>([])
+  const duplicateCursorRef = useRef(-1)
+  const refreshDuplicates = useDebouncedCallback(() => {
+    const { rows, groups, extras } = findDuplicateHeadwords(rowsRef.current.map((row) => row[fieldKeyAt(0)]?.text))
+    duplicateRowsRef.current = rows
+    duplicateExtrasRef.current = extras
+    duplicateCursorRef.current = -1
+    sheetRef.current?.markDuplicates(rows)
+    setDuplicateGroups(groups)
+  }, 150)
+  const showNextDuplicate = useCallback(() => {
+    const rows = duplicateRowsRef.current
+    duplicateCursorRef.current = (duplicateCursorRef.current + 1) % rows.length
+    const y = rows[duplicateCursorRef.current]
+    sheetRef.current?.scrollToRow(y)
+    sheetRef.current?.focusCell(0, y)
+  }, [])
+
   // Add or drop empty rows at the end, so scrolled to the end the last facts sit at the top above a screenful of
   // empty rows. Only empty rows are dropped, and one always follows the last row with anything in it.
   const syncTrailingRows = useCallback(() => {
@@ -181,10 +206,11 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
       writeRow(row)
       filled += 1
     })
+    if (filled) refreshDuplicates()
     if (foreign) showFailToast(tRef.current('facts-grid.load-failed'))
     if (lostEdits) showFailToast(tRef.current('facts-grid.save-failed'))
     return filled
-  }, [createRowData, writeRow])
+  }, [createRowData, writeRow, refreshDuplicates])
 
   // The server listed nothing at `start`: the rows from there on will never be found. Show them as blank, read-only
   // rows; new facts among them can no longer be identified, so stop holding their edits and say so.
@@ -254,7 +280,8 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     sheetRef.current = api
     syncTrailingRows()
     runLoader()
-  }, [runLoader, syncTrailingRows])
+    refreshDuplicates()
+  }, [runLoader, syncTrailingRows, refreshDuplicates])
 
   const handleVisibleRowsChange = useCallback((rows: number) => {
     visibleRowsRef.current = rows
@@ -279,7 +306,8 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     setTotal(totalRef.current)
     sheetRef.current?.deleteRow(index)
     syncTrailingRows()
-  }, [syncTrailingRows])
+    refreshDuplicates()
+  }, [syncTrailingRows, refreshDuplicates])
 
   const saveFields = useCallback(async () => {
     const fields = headersRef.current.slice()
@@ -522,12 +550,13 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
       if (!row || x >= headersRef.current.length) return
       const key = fieldKeyAt(x)
       row[key] = { ...row[key], text: value }
+      if (x === 0) refreshDuplicates()
       // Editing a row whose create failed tries it again, with the rest that failed alongside it.
       if (row.addFailed) rowsRef.current.forEach((r) => delete r.addFailed)
       dirtyRowsRef.current.add(row)
     })
     handleDebouncedCellChange()
-  }, [handleDebouncedCellChange])
+  }, [handleDebouncedCellChange, refreshDuplicates])
 
   // What waited for the editor to close: trimming empty rows, and new facts below a gap.
   const handleEditEnd = useCallback(() => {
@@ -574,6 +603,9 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     setDeleteFacts(facts)
     setIsDeleteOpen(true)
   }, [factsIn])
+
+  // Delete every repeat of a headword but its first row, after asking.
+  const handleRemoveDuplicates = useCallback(() => handleRowsDelete(duplicateExtrasRef.current), [handleRowsDelete])
 
   const handleCellContextMenu = useCallback((request: FactsSheetMenuRequest) => {
     const row = rowsRef.current[request.y]
@@ -753,6 +785,18 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
             </AppLink>
           </AppTooltip>
         </div>
+        {duplicateGroups > 0 && (
+          <div role="status" className="flex items-center gap-2 text-sm text-warning">
+            <TriangleAlert className="size-4" />
+            <span>{t('facts-grid.duplicates', { count: duplicateGroups })}</span>
+            <AppButton size="sm" variant="secondary" onPress={showNextDuplicate}>
+              {t('facts-grid.duplicates-next')}
+            </AppButton>
+            <AppButton size="sm" variant="danger-soft" onPress={handleRemoveDuplicates}>
+              {t('facts-grid.duplicates-remove')}
+            </AppButton>
+          </div>
+        )}
       </div>
       {/* Take the rest of the window below the breadcrumbs and toolbar; only the sheet scrolls. */}
       <div className="facts-grid flex-1 min-h-0">
