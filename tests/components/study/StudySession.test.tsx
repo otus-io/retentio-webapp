@@ -493,6 +493,30 @@ describe('StudySession', () => {
     expect(cardWrapper().className).not.toContain('card-enter')
   })
 
+  it('keeps the card stage and answer area through a slow reload with no card underneath', async () => {
+    const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
+    const review = deferred<unknown>()
+    const reload = deferred<unknown>()
+    actions.getNextCardAction.mockResolvedValueOnce(withCard()).mockReturnValueOnce(reload.promise)
+    actions.reviewCardAction.mockReturnValue(review.promise)
+    const { container } = render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    await clickWhenEnabled('show-answer')
+    await tapScale()
+    await waitFor(() => expect(screen.getByTestId('leaving-card')).toBeTruthy())
+    await act(async () => review.resolve({ success: true }))
+    endAnimation(screen.getByTestId('leaving-card'))
+
+    // The reload is still on its way and nothing is underneath: the stage stays, with the spinner inside it.
+    expect(screen.queryByTestId('leaving-card')).toBeNull()
+    expect(container.querySelector('.h-28')).toBeTruthy()
+    expect(screen.getByRole('status').parentElement!.className).toContain('absolute')
+
+    await act(async () => reload.resolve(withCard(second)))
+    expect(await screen.findByText('adiós')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('flies an easy pick off to the right and restores the card when the review fails', async () => {
     const review = deferred<unknown>()
     actions.getNextCardAction.mockResolvedValue(withCard())
