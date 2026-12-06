@@ -13,6 +13,7 @@ import { verifyEmailAction } from '@/modules/auth/auth.action'
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppLink from '@/components/app/AppLink'
+import OpenInAppButton from '@/components/app/OpenInAppButton'
 
 type Status = 'pending' | 'success' | 'error'
 
@@ -88,28 +89,7 @@ export default function VerifyEmailPanel({
                 <p className="text-sm text-default-500">{t('verifyEmailPending')}</p>
               )}
               {status === 'success' && (
-                <>
-                  <p className="text-sm text-default-500">{t('verifyEmailSuccess')}</p>
-                  <p className="text-sm text-default-500">{t('verifyEmailOpenAppHint')}</p>
-                  <div className="flex flex-col gap-2">
-                    <a
-                      href={TESTFLIGHT_JOIN_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ size: 'lg', fullWidth: true })}
-                    >
-                      {t('verifyEmailGetIos')}
-                    </a>
-                    <a
-                      href={ANDROID_INSTALL_PATH}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonVariants({ size: 'lg', fullWidth: true, variant: 'outline' })}
-                    >
-                      {t('verifyEmailGetAndroid')}
-                    </a>
-                  </div>
-                </>
+                <p className="text-sm text-default-500">{t('verifyEmailSuccess')}</p>
               )}
               {status === 'error' && error && <AppError error={error} />}
               {status === 'error' && hasToken && !linkUsed && (
@@ -128,6 +108,32 @@ export default function VerifyEmailPanel({
                   {t('goLogin')}
                 </AppLink>
               </p>
+              {status === 'success' && (
+                <div className="space-y-2 border-t border-border/60 pt-4" data-testid="verify-email-app-options">
+                  <p className="text-sm text-default-500">{t('verifyEmailOpenAppHint')}</p>
+                  <OpenInAppButton path={LOGIN_PATH} size="sm" variant="outline" fullWidth>
+                    {t('verifyEmailOpenAppLogin')}
+                  </OpenInAppButton>
+                  <div className="flex gap-2">
+                    <a
+                      href={TESTFLIGHT_JOIN_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({ size: 'sm', fullWidth: true, variant: 'ghost' })}
+                    >
+                      {t('verifyEmailGetIos')}
+                    </a>
+                    <a
+                      href={ANDROID_INSTALL_PATH}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({ size: 'sm', fullWidth: true, variant: 'ghost' })}
+                    >
+                      {t('verifyEmailGetAndroid')}
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
           </Card.Content>
         </Card>

@@ -101,6 +101,22 @@ describe('VerifyEmailPanel', () => {
     expect(screen.getByRole('link', { name: 'verifyEmailGetAndroid' }).getAttribute('target')).toBe('_blank')
   })
 
+  it('offers the app login on Android after verification succeeds', async () => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)')
+    verifyEmailActionMock.mockResolvedValue({ success: true })
+    render(<VerifyEmailPanel token="tok-1" initialStatus="pending" initialError={null} />)
+
+    const link = await screen.findByRole('link', { name: 'verifyEmailOpenAppLogin' })
+    expect(link.getAttribute('href')).toBe(
+      'intent://open/login#Intent;scheme=retentio;package=srs.app.retentio;end',
+    )
+    // The app option sits at the bottom, below the web login link.
+    const webLogin = screen.getByRole('link', { name: 'goLogin' })
+    expect(webLogin.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('verify-email-app-options').contains(link)).toBe(true)
+    userAgent.mockRestore()
+  })
+
   it('does not show store links before verification succeeds', () => {
     render(
       <VerifyEmailPanel

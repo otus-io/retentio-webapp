@@ -31,6 +31,19 @@ const deck: DeckCatalogItem = {
 }
 
 describe('SharedDecksDetail', () => {
+  it('offers Open in app at the bottom, below the import action, on mobile', () => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)')
+    render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
+
+    const openInApp = screen.getByRole('link', { name: 'deck-sharing.open-in-app' })
+    expect(openInApp.getAttribute('href')).toBe(
+      'intent://open/decks/shared/src-1#Intent;scheme=retentio;package=srs.app.retentio;end',
+    )
+    const importButton = screen.getByRole('button', { name: 'deck-sharing.import' })
+    expect(importButton.compareDocumentPosition(openInApp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    userAgent.mockRestore()
+  })
+
   it('shows the total import count, defaulting to zero', () => {
     const { unmount } = render(
       <SharedDecksDetail deck={{ ...deck, import_count: 42 }} importedDeckId={null} ownedDeckId={null} />,

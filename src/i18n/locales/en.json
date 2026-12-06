@@ -189,6 +189,7 @@
     "verifyEmailPending": "Verifying your email…",
     "verifyEmailSuccess": "Email verified successfully.",
     "verifyEmailOpenAppHint": "Continue in the app on your phone.",
+    "verifyEmailOpenAppLogin": "Log in with the app",
     "verifyEmailGetIos": "Get iOS app (TestFlight)",
     "verifyEmailGetAndroid": "Get Android app",
     "verifyEmailMissingToken": "Verification link is missing or invalid.",
@@ -376,6 +377,7 @@
     }
   },
   "deck-sharing": {
+    "open-in-app": "Open in app",
     "preview-no-changes": "No unpublished changes since the last version.",
     "preview-has-changes": "Unpublished changes",
     "preview-facts": "Entries: {added} added, {edited} edited, {removed} removed",

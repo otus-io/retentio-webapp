@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import z from 'zod'
-import { LOGIN_PATH } from '@/config'
+import { DECKS_PATH, LOGIN_PATH } from '@/config'
 import { formDataToObject } from '@/utils/format'
 import {
   EMAIL_INVALID,
@@ -87,7 +87,8 @@ export const loginAction: ActionFunction = async (_, formData) => {
     }
   }
   revalidatePath('/')
-  redirect(result.data.redirect || '/')
+  const target = result.data.redirect
+  redirect(target && target !== '/' ? target : DECKS_PATH)
 }
 
 export const registerAction: ActionFunction = async (_, formData) => {

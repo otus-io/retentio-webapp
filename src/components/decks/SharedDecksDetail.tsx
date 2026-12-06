@@ -16,6 +16,7 @@ import { importDeckAction } from '@/modules/deck-sharing/deck-sharing.action'
 import { userLabel } from '@/utils/string'
 import QaVerifiedBadge from '@/components/decks/QaVerifiedBadge'
 import CatalogContributors from '@/components/decks/CatalogContributors'
+import OpenInAppButton from '@/components/app/OpenInAppButton'
 
 interface SharedDecksDetailProps {
   deck: DeckCatalogItem
@@ -125,7 +126,7 @@ export default function SharedDecksDetail({
             </Section>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
             {ownedDeckId
               ? (
                 <AppButtonLink href={`/decks/${ownedDeckId}`}>
@@ -146,6 +147,14 @@ export default function SharedDecksDetail({
                   </form>
                 ))}
           </div>
+          <OpenInAppButton
+            path={`/decks/shared/${encodeURIComponent(deck.id)}`}
+            variant="ghost"
+            size="sm"
+            fullWidth
+          >
+            {t('deck-sharing.open-in-app')}
+          </OpenInAppButton>
         </Card.Content>
       </Card>
     </LayoutPage>

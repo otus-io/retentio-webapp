@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/components/app/AppAvatar', () => ({
   default: ({ children }: { children: ReactNode }) => <i data-testid="avatar">{children}</i>,
 }))
@@ -23,5 +24,11 @@ describe('UserButton', () => {
 
     render(<UserButton user={user()} />)
     expect(screen.getByTestId('avatar').textContent).toBe('U')
+  })
+
+  it('opens statistics from the profile menu', () => {
+    render(<UserButton user={user()} />)
+    fireEvent.click(screen.getByText('statistics.title'))
+    expect(push).toHaveBeenCalledWith('/statistics')
   })
 })

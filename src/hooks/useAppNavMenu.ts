@@ -13,14 +13,7 @@ export default function useAppNavMenu({ isLoggedIn = false }: { isLoggedIn?: boo
   const pathname = usePathname()
 
   const navMenu = useMemo(() => {
-    const items: IAppNavMenu[] = [
-      {
-        title: t('nav.guide'),
-        href: '/guide',
-        isActive: pathname.startsWith('/guide'),
-      },
-    ]
-
+    const items: IAppNavMenu[] = []
     const onSharedDecks = pathname.startsWith('/decks/shared')
 
     if (isLoggedIn) {
@@ -32,19 +25,18 @@ export default function useAppNavMenu({ isLoggedIn = false }: { isLoggedIn?: boo
     }
 
     // The public catalog is open to everyone, signed in or not.
-    items.push({
-      title: t('term.deck-sharing'),
-      href: '/decks/shared',
-      isActive: onSharedDecks,
-    })
-
-    if (isLoggedIn) {
-      items.push({
-        title: t('statistics.title'),
-        href: '/statistics',
-        isActive: pathname.startsWith('/statistics'),
-      })
-    }
+    items.push(
+      {
+        title: t('term.deck-sharing'),
+        href: '/decks/shared',
+        isActive: onSharedDecks,
+      },
+      {
+        title: t('nav.guide'),
+        href: '/guide',
+        isActive: pathname.startsWith('/guide'),
+      },
+    )
 
     return items
   }, [t, pathname, isLoggedIn])

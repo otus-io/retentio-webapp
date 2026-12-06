@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "srs.app.retentio",
+      "sha256_cert_fingerprints": [
+        "36:18:3B:B6:7D:BD:E8:24:3A:FE:AB:DF:64:09:E5:71:AF:C2:32:57:CD:28:90:6F:45:9A:B5:D1:DE:AC:B5:87"
+      ]
+    }
+  }
+]
