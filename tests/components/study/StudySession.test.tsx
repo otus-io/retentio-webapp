@@ -428,6 +428,16 @@ describe('StudySession', () => {
     expect(toast).toHaveBeenCalledWith('report-sent')
   })
 
+  it('opens the fact editor when an importer chooses to fix it themselves', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    render(<StudySession deck={{ ...deck, source_deck_id: 'src' } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    fireEvent.click(screen.getByText('report-issue'))
+    fireEvent.click(screen.getByText('report-fix-yourself'))
+    expect(screen.getByTestId('edit-fact-modal').textContent).toContain('f1')
+    expect(submitReport).not.toHaveBeenCalled()
+  })
+
   it('resets card media state when the next card loads', async () => {
     const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
     actions.getNextCardAction.mockResolvedValueOnce(withCard()).mockResolvedValue(withCard(second))

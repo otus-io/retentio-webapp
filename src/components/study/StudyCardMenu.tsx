@@ -1,7 +1,7 @@
 'use client'
 
 import { Dropdown, Label } from '@heroui/react'
-import { EllipsisVertical, EyeOff, Flag, Pencil, Trash2 } from 'lucide-react'
+import { EllipsisVertical, EyeOff, MessageSquareWarning, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Key } from 'react'
 
@@ -32,7 +32,7 @@ export default function StudyCardMenu({ isDisabled, imported, onAction }: StudyC
           {imported
             ? (
               <Dropdown.Item id="report" textValue={t('report-issue')}>
-                <Flag className="size-3.5 text-muted-foreground" />
+                <MessageSquareWarning className="size-3.5 text-muted-foreground" />
                 <Label>{t('report-issue')}</Label>
               </Dropdown.Item>
             )

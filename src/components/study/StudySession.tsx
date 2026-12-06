@@ -333,6 +333,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           isOpen={isReportOpen}
           setIsOpen={setIsReportOpen}
           onSuccess={() => showSuccessToast(t('report-sent'))}
+          onFixYourself={() => setIsEditOpen(true)}
         />
       )}
     </LayoutPage>
