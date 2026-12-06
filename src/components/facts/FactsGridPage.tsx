@@ -450,19 +450,23 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     // The selection stays on the same row as rows above it go.
     const selectedY = sheetRef.current?.selectedRange()?.y1 ?? -1
     let removedAbove = 0
+    let removed = false
     for (let i = last - 1; i >= 0; i--) {
       if (!hasText(below[i], columns)) {
         const index = totalRef.current + i
         rowsRef.current.splice(index, 1)
         sheetRef.current?.deleteRow(index)
+        removed = true
         if (index < selectedY) removedAbove += 1
       }
     }
     if (removedAbove) sheetRef.current?.shiftSelection(-removedAbove)
+    // Rows below the gaps moved up: the duplicate rows counted before are no longer where they were.
+    if (removed) refreshDuplicates()
     // Refill the empty rows at the end, whether or not the facts are then created.
     syncTrailingRows()
     return rowsRef.current.slice(totalRef.current).filter((row) => hasText(row, columns))
-  }, [syncTrailingRows])
+  }, [syncTrailingRows, refreshDuplicates])
 
   const saveDirtyRows = useCallback(async () => {
     const changedRows: { row: SheetRow; entries: Entry[] }[] = []

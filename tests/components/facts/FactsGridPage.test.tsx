@@ -386,6 +386,22 @@ describe('FactsGridPage', () => {
       expect(h.api.markDuplicates).not.toHaveBeenCalled()
     })
 
+    it('counts again where the rows are once gaps above new facts close', async () => {
+      serverTotal = 1
+      vi.mocked(addFactsAction).mockResolvedValue({ success: true, data: { newFactIds: ['n1'] } })
+      renderGrid(1)
+      await ready()
+      act(() => h.props.onVisibleRowsChange(10))
+      // Typed three rows down, after two empty rows, with the editor open (the gaps stay): the duplicate of the fact
+      // in row 0 is first counted there.
+      h.api.isEditing.mockReturnValue(true)
+      edit(3, 0, 'f0')
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 3]))
+      h.api.isEditing.mockReturnValue(false)
+      act(() => h.props.onEditEnd())
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 1]))
+    })
+
     it('steps through the duplicate rows, wrapping around', async () => {
       await renderDuplicates()
       const next = await screen.findByText('facts-grid.duplicates-next')
