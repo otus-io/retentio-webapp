@@ -105,7 +105,7 @@ test.describe('Shared deck import', () => {
     // The deck screen shows the update as a badge, like the mobile app.
     await page.reload()
     await page.getByRole('button', { name: t('deck-menu.check-updates') }).click()
-    const updatesDialog = page.getByRole('dialog')
+    const updatesDialog = page.locator('[data-slot="modal-dialog"]')
     await updatesDialog.getByRole('button', { name: t('updates.review-changes') }).click()
     await expect(updatesDialog.getByText(t('updates.added-section', { entries: 1, cards: 1 }))).toBeVisible()
     await updatesDialog.getByRole('button', { name: t('updates.sync-now') }).click()
@@ -193,7 +193,7 @@ test.describe('Shared deck import', () => {
     // The author sees an inbox badge on the deck screen and handles each contribution in the sheet.
     await authorPage.goto(authorDeckPath)
     await authorPage.getByRole('button', { name: t('deck-menu.contributions-inbox') }).click()
-    const inbox = authorPage.getByRole('dialog')
+    const inbox = authorPage.locator('[data-slot="modal-dialog"]')
     const item = (type: string) => inbox.locator('.rounded-xl').filter({
       hasText: t(`author-contributions.types.${type}`),
     })

@@ -373,7 +373,8 @@ export async function openDeckFromList(page: Page, deckName: string) {
 export async function openDeckSheet(page: Page, key: string) {
   await page.getByRole('button', { name: t('common.deck-options') }).click()
   await page.locator(`[data-slot="dropdown-popover"] [data-slot="menu-item"][data-key="${key}"]`).click()
-  const dialog = page.getByRole('dialog')
+  // The menu's popover is a dialog too while it closes, so pick the sheet; a form opened from it stacks after it.
+  const dialog = page.locator('[data-slot="modal-dialog"]').first()
   await expect(dialog).toBeVisible()
   return dialog
 }
