@@ -21,6 +21,11 @@ interface StudyFlipCardProps {
 const isInteractive = (e: MouseEvent) =>
   !e.currentTarget.contains(e.target as Node) || !!(e.target as HTMLElement).closest('button, a, input, audio, video')
 
+// Each face sits on its own compositor layer and scrolls in an inner box, so the rotating element itself never
+// scrolls or repaints its scrollbar mid-flip.
+const FACE = 'absolute inset-0 py-0 backface-hidden will-change-transform'
+const FACE_SCROLL = 'flex min-h-0 flex-1 flex-col justify-center overflow-y-auto py-6'
+
 /**
  * Study card that flips around the Y axis, like the mobile app. A click anywhere on it flips it; keyboard users
  * get a flip button that only shows while it has focus, so they can turn back to the question too.
@@ -35,13 +40,17 @@ export default function StudyFlipCard({ revealed, onFlip, label, menu, front, ba
     >
       <div
         className={clsx(
-          'relative size-full transition-transform duration-240 transform-3d',
+          'relative size-full transition-transform duration-300 ease-in-out transform-3d',
           revealed && 'rotate-y-180',
         )}
       >
-        <Card className="absolute inset-0 justify-center overflow-y-auto py-6 backface-hidden">{front}</Card>
-        <Card className="absolute inset-0 justify-center overflow-y-auto py-6 backface-hidden rotate-y-180">
-          {revealed && back}
+        <Card className={FACE}>
+          <div className={FACE_SCROLL}>{front}</div>
+        </Card>
+        {/* Always mounted, so its media is loaded before the flip and nothing pops in or goes blank mid-turn;
+            inert and aria-hidden keep the answer out of reach until revealed. */}
+        <Card className={clsx(FACE, 'rotate-y-180')}>
+          <div className={FACE_SCROLL} inert={!revealed} aria-hidden={!revealed}>{back}</div>
         </Card>
       </div>
       <button
