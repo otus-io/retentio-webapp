@@ -116,13 +116,13 @@ function endAnimation(el: Element) {
   fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }))
 }
 
-/** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
 // The back stays mounted (so its media is ready before the flip) but is inert and hidden from assistive tech.
 const expectBackHidden = () => {
   const face = screen.getByText('hello').closest('[aria-hidden]')!
   expect(face.getAttribute('aria-hidden')).toBe('true')
   expect(face.hasAttribute('inert')).toBe(true)
 }
+/** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
 const cardWrapper = () => screen.getByText('hide-card').closest('.absolute.inset-0')!
 
 async function clickWhenEnabled(text: string) {
