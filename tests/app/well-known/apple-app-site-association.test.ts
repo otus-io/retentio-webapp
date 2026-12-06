@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GET, dynamic } from '@/app/.well-known/apple-app-site-association/route'
 
 describe('apple-app-site-association', () => {
-  it('lets the iOS app open shared deck and verify-email pages, statically', async () => {
+  it('lets the iOS app open shared deck and app verify-email pages, statically', async () => {
     expect(dynamic).toBe('force-static')
     const res = GET()
     expect(res.headers.get('content-type')).toContain('application/json')
@@ -11,7 +11,7 @@ describe('apple-app-site-association', () => {
         details: [
           {
             appIDs: ['JZ9VLSV94T.com.example.retentio'],
-            components: [{ '/': '/decks/shared/?*' }, { '/': '/verify-email' }],
+            components: [{ '/': '/decks/shared/?*' }, { '/': '/app/verify-email' }],
           },
         ],
       },

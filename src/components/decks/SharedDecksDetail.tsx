@@ -127,9 +127,6 @@ export default function SharedDecksDetail({
           )}
 
           <div className="flex flex-wrap justify-end gap-2">
-            <OpenInAppButton path={`/decks/shared/${encodeURIComponent(deck.id)}`} variant="outline">
-              {t('deck-sharing.open-in-app')}
-            </OpenInAppButton>
             {ownedDeckId
               ? (
                 <AppButtonLink href={`/decks/${ownedDeckId}`}>
@@ -150,6 +147,14 @@ export default function SharedDecksDetail({
                   </form>
                 ))}
           </div>
+          <OpenInAppButton
+            path={`/decks/shared/${encodeURIComponent(deck.id)}`}
+            variant="ghost"
+            size="sm"
+            fullWidth
+          >
+            {t('deck-sharing.open-in-app')}
+          </OpenInAppButton>
         </Card.Content>
       </Card>
     </LayoutPage>

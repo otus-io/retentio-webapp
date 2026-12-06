@@ -110,6 +110,10 @@ describe('VerifyEmailPanel', () => {
     expect(link.getAttribute('href')).toBe(
       'intent://open/login#Intent;scheme=retentio;package=srs.app.retentio;end',
     )
+    // The app option sits at the bottom, below the web login link.
+    const webLogin = screen.getByRole('link', { name: 'goLogin' })
+    expect(webLogin.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByTestId('verify-email-app-options').contains(link)).toBe(true)
     userAgent.mockRestore()
   })
 
