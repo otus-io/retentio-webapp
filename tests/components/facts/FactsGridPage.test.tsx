@@ -402,6 +402,17 @@ describe('FactsGridPage', () => {
       await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 1]))
     })
 
+    it('removes by where the rows are now, even when they moved with no recount pending', async () => {
+      await renderDuplicates()
+      await screen.findByText('facts-grid.duplicates-remove')
+      await settle()
+      // A row slips in above the repeat (as when gaps close or rows are inserted): its index is no longer 1.
+      act(() => h.props.onRowsInsert(1, 1))
+      fireEvent.click(screen.getByText('facts-grid.duplicates-remove'))
+      expect(h.api.markRows).toHaveBeenLastCalledWith([2])
+      expect(h.modals.delete.deleteCount).toBe(1)
+    })
+
     it('steps through the duplicate rows, wrapping around', async () => {
       await renderDuplicates()
       const next = await screen.findByText('facts-grid.duplicates-next')

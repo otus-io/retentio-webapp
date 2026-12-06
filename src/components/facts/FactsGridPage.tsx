@@ -117,25 +117,29 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
   const duplicateRowsRef = useRef<number[]>([])
   const duplicateExtrasRef = useRef<number[]>([])
   const duplicateCursorRef = useRef(-1)
-  const refreshDuplicates = useDebouncedCallback(() => {
+  const countDuplicates = useCallback(() => {
     const { rows, groups, extras } = findDuplicateHeadwords(rowsRef.current.map((row) => row[fieldKeyAt(0)]?.text))
     duplicateRowsRef.current = rows
     duplicateExtrasRef.current = extras
-    duplicateCursorRef.current = -1
     sheetRef.current?.markDuplicates(rows)
     setDuplicateGroups(groups)
-  }, 150)
+  }, [])
+  const refreshDuplicates = useDebouncedCallback(countDuplicates, 150)
   useEffect(() => refreshDuplicates.cancel, [refreshDuplicates])
+  // Acting on the rows counts them afresh: rows can move (gaps closing, rows inserted) without a recount pending.
+  const countDuplicatesNow = useCallback(() => {
+    refreshDuplicates.cancel()
+    countDuplicates()
+  }, [refreshDuplicates, countDuplicates])
   const showNextDuplicate = useCallback(() => {
-    // An edit just before the click may not be counted yet.
-    refreshDuplicates.flush()
+    countDuplicatesNow()
     const rows = duplicateRowsRef.current
     if (!rows.length) return
     duplicateCursorRef.current = (duplicateCursorRef.current + 1) % rows.length
     const y = rows[duplicateCursorRef.current]
     sheetRef.current?.scrollToRow(y)
     sheetRef.current?.focusCell(0, y)
-  }, [refreshDuplicates])
+  }, [countDuplicatesNow])
 
   // Add or drop empty rows at the end, so scrolled to the end the last facts sit at the top above a screenful of
   // empty rows. Only empty rows are dropped, and one always follows the last row with anything in it.
@@ -621,10 +625,10 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
 
   // Delete every repeat of a headword but its first row, after asking.
   const handleRemoveDuplicates = useCallback(() => {
-    // An edit just before the click may not be counted yet: never delete from a stale list.
-    refreshDuplicates.flush()
+    // Never delete from a stale list.
+    countDuplicatesNow()
     handleRowsDelete(duplicateExtrasRef.current)
-  }, [handleRowsDelete, refreshDuplicates])
+  }, [handleRowsDelete, countDuplicatesNow])
 
   const handleCellContextMenu = useCallback((request: FactsSheetMenuRequest) => {
     const row = rowsRef.current[request.y]
