@@ -268,4 +268,130 @@ describe('QaSession', () => {
     expect(toast).not.toHaveBeenCalled()
     expect(screen.queryByTestId('error')).toBeNull()
   })
+
+  describe('pre-checked sign-offs', () => {
+    const human = { score: 10, model: 'human' }
+    const owned = { ...deck, owner: 'me' } as unknown as Deck
+    const withQuality = (id: string, entries: unknown[], quality: Record<string, unknown>) => ({
+      success: true,
+      data: { fact: { id, entries }, quality: { fact_id: id, updated_at: '', entries: quality } },
+    })
+    const verifiedBoxes = () => screen.getAllByText('verified')
+      .map((el) => el.closest('label')!.querySelector('input')!)
+    const button = (text: string) => screen.getByText(text) as HTMLButtonElement
+
+    async function startWalk(factIds: string[]) {
+      localStorage.setItem('qa_columns_d1', JSON.stringify([0, 1]))
+      actions.startQaWalkAction.mockResolvedValue({ success: true, data: { factIds, stats } })
+      actions.putFactQualityAction.mockResolvedValue({ success: true })
+      render(<QaSession deck={owned} />)
+      await clickWhenEnabled('start')
+    }
+
+    it('starts signed-off columns checked and skips the PUT when revisiting an unchanged fact', async () => {
+      const f1 = [{ text: 'hola' }, { text: 'hello' }]
+      actions.getQaFactAction
+        .mockResolvedValueOnce(withQuality('f1', f1, { 0: { text: { ...human, by: 'author' } } }))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+        .mockResolvedValueOnce(withQuality('f1', f1, { 0: { text: human }, 1: { text: human } }))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+      await startWalk(['f1', 'f2'])
+      await screen.findByText('hola')
+      expect(verifiedBoxes().map((b) => b.checked)).toEqual([true, false])
+      expect(button('verify-next').disabled).toBe(true)
+      fireEvent.click(verifiedBoxes()[1])
+      expect(button('prev').disabled).toBe(true)
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      expect(actions.putFactQualityAction).toHaveBeenCalledWith('d1', 'f1', {
+        0: { text: human },
+        1: { text: human },
+      })
+
+      await clickWhenEnabled('prev')
+      await screen.findByText('hola')
+      await waitFor(() => expect(verifiedBoxes().map((b) => b.checked)).toEqual([true, true]))
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      expect(actions.putFactQualityAction).toHaveBeenCalledTimes(1)
+    })
+
+    it('signs off again a fact edited elsewhere since it was signed off', async () => {
+      const f1 = [{ text: 'hola' }, { text: 'hello' }]
+      actions.getQaFactAction
+        .mockResolvedValueOnce(fact('f1', f1))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+        .mockResolvedValueOnce(withQuality('f1', f1, { 0: { text: human } }))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+      await startWalk(['f1', 'f2'])
+      await screen.findByText('hola')
+      verifiedBoxes().forEach((b) => fireEvent.click(b))
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      await clickWhenEnabled('prev')
+      await screen.findByText('hola')
+      await waitFor(() => expect(verifiedBoxes().map((b) => b.checked)).toEqual([true, false]))
+      fireEvent.click(verifiedBoxes()[1])
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      expect(actions.putFactQualityAction).toHaveBeenCalledTimes(2)
+    })
+
+    it("withdraws the signer's own sign-off when unchecked, then signs it off afresh", async () => {
+      const f1 = [{ text: 'hola' }, { text: 'hello' }]
+      const signed = { 0: { text: { ...human, by: 'me' } }, 1: { text: human } }
+      actions.getQaFactAction
+        .mockResolvedValueOnce(withQuality('f1', f1, signed))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+        .mockResolvedValueOnce(withQuality('f1', f1, { 1: { text: { ...human, by: 'author' } } }))
+        .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
+      await startWalk(['f1', 'f2'])
+      await screen.findByText('hola')
+      expect(button('verify-next').disabled).toBe(false)
+      // Unchecking both would empty the record, which the server rejects.
+      fireEvent.click(verifiedBoxes()[0])
+      fireEvent.click(verifiedBoxes()[1])
+      expect(button('verify-next').disabled).toBe(true)
+      fireEvent.click(verifiedBoxes()[1])
+      expect(button('verify-next').disabled).toBe(false)
+      expect(button('prev').disabled).toBe(true)
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      expect(actions.putFactQualityAction).toHaveBeenLastCalledWith('d1', 'f1', { 1: { text: human } })
+
+      await clickWhenEnabled('prev')
+      await screen.findByText('hola')
+      await waitFor(() => expect(verifiedBoxes().map((b) => b.checked)).toEqual([false, true]))
+      fireEvent.click(verifiedBoxes()[0])
+      await clickWhenEnabled('verify-next')
+      await screen.findByText('adiós')
+      expect(actions.putFactQualityAction).toHaveBeenCalledTimes(2)
+    })
+
+    it("does not withdraw when someone else's sign-off is unchecked", async () => {
+      const f1 = [{ text: 'hola' }, { text: 'hello' }]
+      const quality = { 0: { text: { ...human, by: 'me' } }, 1: { text: { ...human, by: 'author' } } }
+      actions.getQaFactAction.mockResolvedValueOnce(withQuality('f1', f1, quality))
+      await startWalk(['f1'])
+      await screen.findByText('hola')
+      await waitFor(() => expect(verifiedBoxes().map((b) => b.checked)).toEqual([true, true]))
+      fireEvent.click(verifiedBoxes()[0])
+      fireEvent.click(verifiedBoxes()[1])
+      expect(button('verify-finish').disabled).toBe(true)
+    })
+
+    it("does not withdraw a column that also holds someone else's sign-off", async () => {
+      const f1 = [{ text: 'hola', audio: 'a1' }, { text: 'hello' }]
+      const quality = {
+        0: { text: { ...human, by: 'me' }, audio: { ...human, by: 'author' } },
+        1: { text: { score: 3, model: 'claude' } },
+      }
+      actions.getQaFactAction.mockResolvedValueOnce(withQuality('f1', f1, quality))
+      await startWalk(['f1'])
+      await screen.findByText('hola')
+      await waitFor(() => expect(verifiedBoxes()[0].checked).toBe(true))
+      fireEvent.click(verifiedBoxes()[0])
+      expect(button('verify-finish').disabled).toBe(true)
+    })
+  })
 })

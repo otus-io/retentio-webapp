@@ -3,6 +3,7 @@
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppSelect from '@/components/app/AppSelect'
+import DeckBadges from '@/components/decks/DeckBadges'
 import DecksAction from '@/components/decks/DecksAction'
 import { deckMenuActions } from '@/components/decks/deckMenuActions'
 import DeckSharingSheet, { type DeckSheetKind } from '@/components/decks/DeckSharingSheet'
@@ -23,6 +24,8 @@ import {
   type NextCardResult,
   reviewCardAction,
 } from '@/modules/cards/cards.action'
+import { getDeckSharingStatusAction } from '@/modules/deck-sharing/deck-sharing.action'
+import type { DeckSharingStatus } from '@/modules/deck-sharing/deck-sharing.schema'
 import { computeIntervalRange, type IntervalRange, type StudyCard } from '@/modules/cards/cards.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
 import type { Tag } from '@/modules/tags/tags.schema'
@@ -66,6 +69,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [sheet, setSheet] = useState<DeckSheetKind | null>(null)
+  const [sharing, setSharing] = useState<DeckSharingStatus | null>(null)
+  // Bumped after a fact edit, which can leave the deck with changes to publish.
+  const [sharingStale, setSharingStale] = useState(0)
 
   const [range, setRange] = useState<IntervalRange | null>(null)
   const card = result?.card?.card ?? null
@@ -104,6 +110,14 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   useEffect(() => {
     load(tagId)
   }, [load, tagId])
+
+  // What is new on this deck, as on the mobile deck screen; refreshed whenever a sheet closes or a fact is saved.
+  useEffect(() => {
+    if (sheet) return
+    let live = true
+    getDeckSharingStatusAction(deck.id).then((status) => { if (live) setSharing(status) })
+    return () => { live = false }
+  }, [deck.id, sheet, sharingStale])
 
   const submit = useCallback((mutate: () => Promise<ActionState>, countAsStudied: boolean) => {
     startTransition(async () => {
@@ -154,12 +168,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
   return (
     <LayoutPage
-      // The deck menu sits in the header like the mobile study screen's app bar.
-      actions={<DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />}
       breadcrumbs={[
         { href: '/decks', title: tRoot('term.decks') },
         { href: `/decks/${deck.id}`, title: deck.name },
-        { href: `/decks/${deck.id}/study`, title: t('title') },
       ]}
     >
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -179,9 +190,11 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               }}
             />
           )}
-          {card && (
-            <StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />
-          )}
+          {/* Badges and the deck menu, lined up above the card menu in the card's top-right corner. */}
+          <span className="ml-auto flex items-center pr-3">
+            <DeckBadges deck={deck} sharing={sharing ?? undefined} onOpenSheet={setSheet} />
+            <DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />
+          </span>
         </div>
 
         {dueTarget !== null && <StudyDueProgress cleared={cleared} target={target} />}
@@ -234,6 +247,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                   revealed={revealed}
                   onFlip={() => setRevealed((r) => !r)}
                   label={t('flip-card')}
+                  menu={<StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />}
                   front={(
                     <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />
                   )}
@@ -303,7 +317,10 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           factId={card.fact_id}
           isOpen={isEditOpen}
           setIsOpen={setIsEditOpen}
-          onSaved={() => load(tagId)}
+          onSaved={() => {
+            load(tagId)
+            setSharingStale((n) => n + 1)
+          }}
           imported={imported}
         />
       )}
@@ -316,6 +333,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           isOpen={isReportOpen}
           setIsOpen={setIsReportOpen}
           onSuccess={() => showSuccessToast(t('report-sent'))}
+          onFixYourself={() => setIsEditOpen(true)}
         />
       )}
     </LayoutPage>

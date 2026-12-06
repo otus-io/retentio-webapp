@@ -13,8 +13,6 @@ import {
   PASSWORD_TOO_MANY_BYTES,
   PASSWORD_TOO_SHORT,
   PASSWORDS_MISMATCH,
-  USERNAME_INVALID,
-  USERNAME_LENGTH,
   USERNAME_SPACES,
   changeEmailSchema,
   deleteAccountSchema,
@@ -45,8 +43,6 @@ async function localizeAuthFieldErrors(
     if (!messages) continue
     out[key] = messages.map((msg) => {
       if (msg === PASSWORDS_MISMATCH) return t('passwordsMismatch')
-      if (msg === USERNAME_INVALID) return t('usernameInvalid')
-      if (msg === USERNAME_LENGTH) return t('usernameLength')
       if (msg === USERNAME_SPACES) return t('usernameSpaces')
       if (msg === PASSWORD_SPACES) return t('passwordSpaces')
       if (msg === PASSWORD_TOO_SHORT) return t('passwordTooShort')

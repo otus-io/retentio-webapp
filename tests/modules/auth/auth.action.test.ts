@@ -229,145 +229,53 @@ describe('registerAction', () => {
     registerServiceMock.mockReset()
   })
 
-  it('does not echo passwords on validation failure', async () => {
+  it('does not echo the password on validation failure', async () => {
     const state = await registerAction(null, formData({
-      username: 'alice',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'different1',
-    }))
-    expect(state?.data).toEqual({
-      username: 'alice',
-      email: 'a@b.com',
-    })
-    expect(state?.data).not.toHaveProperty('password')
-    expect(state?.data).not.toHaveProperty('confirmPassword')
-    expect(state?.validationErrors?.confirmPassword).toBeDefined()
-  })
-
-  it('trims the username before register', async () => {
-    registerServiceMock.mockResolvedValue({
-      success: false,
-      message: 'Username taken',
-      data: null,
-      meta: { msg: 'register failed' },
-    })
-    const state = await registerAction(null, formData({
-      username: '  ab  ',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'secret123',
-    }))
-    expect(registerServiceMock).toHaveBeenCalledWith(expect.objectContaining({
-      username: 'ab',
-    }))
-    expect(state?.data?.username).toBe('ab')
-    expect(state?.data).not.toHaveProperty('password')
-  })
-
-  it('localizes an invalid username and leaves other messages unchanged', async () => {
-    const username = await registerAction(null, formData({
-      username: 'Alice',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'secret123',
-    }))
-    const email = await registerAction(null, formData({
-      username: 'alice',
       email: 'not-an-email',
       password: 'secret123',
-      confirmPassword: 'secret123',
     }))
-    expect(username?.validationErrors?.username).toEqual(['usernameInvalid'])
-    const emailErrors = email?.validationErrors?.email
-    expect(emailErrors?.[0]).toBeTruthy()
-    expect(emailErrors).not.toContain('usernameInvalid')
-  })
-
-  it('does not echo passwords on service failure', async () => {
-    registerServiceMock.mockResolvedValue({
-      success: false,
-      message: 'Username taken',
-      data: null,
-      meta: { msg: 'register failed' },
-    })
-    const state = await registerAction(null, formData({
-      username: 'alice',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'secret123',
-      redirect: '/',
-    }))
-    expect(state?.success).toBe(false)
-    expect(state?.data).toEqual({
-      username: 'alice',
-      email: 'a@b.com',
-      redirect: '/',
-    })
-    expect(state?.data).not.toHaveProperty('password')
-    expect(state?.data).not.toHaveProperty('confirmPassword')
-  })
-
-  it('localizes a username that is too short', async () => {
-    const state = await registerAction(null, formData({
-      username: 'a',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'secret123',
-    }))
-    expect(state?.validationErrors?.username).toEqual(['usernameLength'])
-    expect(state?.data).toEqual({
-      username: 'a',
-      email: 'a@b.com',
-    })
-    expect(state?.data).not.toHaveProperty('password')
-    expect(state?.data).not.toHaveProperty('confirmPassword')
+    expect(state?.data).toEqual({ email: 'not-an-email' })
+    expect(state?.validationErrors?.email?.[0]).toBeTruthy()
     expect(registerServiceMock).not.toHaveBeenCalled()
   })
 
-  it('localizes a password that contains whitespace', async () => {
+  it('does not echo the password on service failure', async () => {
+    registerServiceMock.mockResolvedValue({
+      success: false,
+      message: 'Email already exists',
+      data: null,
+      meta: { msg: 'register failed' },
+    })
     const state = await registerAction(null, formData({
-      username: 'ab',
       email: 'a@b.com',
-      password: 'secret 123',
-      confirmPassword: 'secret 123',
+      password: 'secret123',
+      redirect: '/',
     }))
+    expect(state).toMatchObject({ success: false, error: 'Email already exists' })
+    expect(state?.data).toEqual({ email: 'a@b.com', redirect: '/' })
+  })
+
+  it('localizes a password that contains whitespace', async () => {
+    const state = await registerAction(null, formData({ email: 'a@b.com', password: 'secret 123' }))
     expect(state?.validationErrors?.password).toEqual(['passwordSpaces'])
     expect(state?.data).not.toHaveProperty('password')
     expect(registerServiceMock).not.toHaveBeenCalled()
   })
 
   it('localizes a password that is too short', async () => {
-    const state = await registerAction(null, formData({
-      username: 'ab',
-      email: 'a@b.com',
-      password: 'short',
-      confirmPassword: 'short',
-    }))
+    const state = await registerAction(null, formData({ email: 'a@b.com', password: 'short' }))
     expect(state?.validationErrors?.password).toEqual(['passwordTooShort'])
     expect(registerServiceMock).not.toHaveBeenCalled()
   })
 
   it('localizes a password that is too long', async () => {
-    const password = 'a'.repeat(65)
-    const state = await registerAction(null, formData({
-      username: 'ab',
-      email: 'a@b.com',
-      password,
-      confirmPassword: password,
-    }))
+    const state = await registerAction(null, formData({ email: 'a@b.com', password: 'a'.repeat(65) }))
     expect(state?.validationErrors?.password).toEqual(['passwordTooLong'])
     expect(registerServiceMock).not.toHaveBeenCalled()
   })
 
   it('localizes a password that exceeds the byte limit', async () => {
-    const password = '😀'.repeat(19)
-    const state = await registerAction(null, formData({
-      username: 'ab',
-      email: 'a@b.com',
-      password,
-      confirmPassword: password,
-    }))
+    const state = await registerAction(null, formData({ email: 'a@b.com', password: '😀'.repeat(19) }))
     expect(state?.validationErrors?.password).toEqual(['passwordTooManyBytes'])
     expect(registerServiceMock).not.toHaveBeenCalled()
   })
@@ -378,39 +286,23 @@ describe('registerAction', () => {
     registerServiceMock.mockResolvedValue({
       success: true,
       message: null,
-      data: { email: 'a@b.com', username: 'alice' },
+      data: { email: 'a@b.com', username: 'userabc' },
       meta: { created_at: '2099-01-01', msg: 'register ok' },
     })
     const state = await registerAction(null, formData({
-      username: 'alice',
       email: 'a@b.com',
       password: 'secret123',
-      confirmPassword: 'secret123',
       redirect: '/welcome',
     }))
     expect(registerServiceMock).toHaveBeenCalledWith({
-      username: 'alice',
       email: 'a@b.com',
       password: 'secret123',
-      confirmPassword: 'secret123',
       redirect: '/welcome',
     })
-    expect(state).toMatchObject({ success: true, data: { username: 'alice', email: 'a@b.com' } })
+    expect(state).toMatchObject({ success: true, data: { email: 'a@b.com', redirect: '/welcome' } })
     expect(state?.data).not.toHaveProperty('password')
-    expect(state?.data).not.toHaveProperty('confirmPassword')
     expect(redirect).not.toHaveBeenCalled()
     expect(revalidatePath).not.toHaveBeenCalled()
-  })
-
-  it('keeps the backend message for other conflicts', async () => {
-    registerServiceMock.mockResolvedValue({ success: false, message: 'Username already exists', status: 409 })
-    const state = await registerAction(null, formData({
-      username: 'alice',
-      email: 'a@b.com',
-      password: 'secret123',
-      confirmPassword: 'secret123',
-    }))
-    expect(state).toMatchObject({ error: 'Username already exists' })
   })
 })
 

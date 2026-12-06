@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { startTransition, useActionState, useCallback, useMemo, useState } from 'react'
 import { FORGOT_PASSWORD_PATH, LOGIN_PATH, REGISTER_PATH } from '@/config'
 import { loginAction, registerAction } from '@/modules/auth/auth.action'
-import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from '@/modules/auth/auth.schema'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/modules/auth/auth.schema'
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppInput from '@/components/app/AppInput'
@@ -86,29 +86,29 @@ export default function AuthForm({ type }: { type: 'login' | 'register' }) {
               >
                 <Card.Content>
                   <div className="w-full justify-center items-center space-y-4">
-                    <AppInput
-                      label={isLogin ? t('usernameOrEmailLabel') : t('usernameLabel')}
-                      name="username"
-                      isRequired
-                      placeholder={isLogin ? t('usernameOrEmailPlaceholder') : t('usernamePlaceholder')}
-                      variant="secondary"
-                      minLength={isLogin ? undefined : USERNAME_MIN}
-                      maxLength={isLogin ? undefined : USERNAME_MAX}
-                      defaultValue={state?.data?.username}
-                    />
-
                     {
-                      !isLogin && (
-                        <AppInput
-                          label={t('emailLabel')}
-                          name="email"
-                          type="email"
-                          isRequired
-                          placeholder={t('emailPlaceholder')}
-                          variant="secondary"
-                          defaultValue={state?.data?.email}
-                        />
-                      )
+                      isLogin
+                        ? (
+                          <AppInput
+                            label={t('usernameOrEmailLabel')}
+                            name="username"
+                            isRequired
+                            placeholder={t('usernameOrEmailPlaceholder')}
+                            variant="secondary"
+                            defaultValue={state?.data?.username}
+                          />
+                        )
+                        : (
+                          <AppInput
+                            label={t('emailLabel')}
+                            name="email"
+                            type="email"
+                            isRequired
+                            placeholder={t('emailPlaceholder')}
+                            variant="secondary"
+                            defaultValue={state?.data?.email}
+                          />
+                        )
                     }
                     <AppPasswordInput
                       isRequired
@@ -130,17 +130,6 @@ export default function AuthForm({ type }: { type: 'login' | 'register' }) {
                       )
                     }
 
-                    {
-                      !isLogin && (
-                        <AppPasswordInput
-                          isRequired
-                          label={t('confirmPasswordLabel')}
-                          name="confirmPassword"
-                          variant="secondary"
-                          placeholder={t('confirmPasswordPlaceholder')}
-                        />
-                      )
-                    }
                     <input
                       name="redirect"
                       type="hidden"

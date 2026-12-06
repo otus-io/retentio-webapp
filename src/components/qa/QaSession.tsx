@@ -17,6 +17,7 @@ import {
 } from '@/modules/quality/quality.action'
 import {
   type FactQuality,
+  humanVerifiedIndexes,
   mergeQualityEntries,
   type QualityStats,
   scoreableAspects,
@@ -28,6 +29,8 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 
 const prefsKey = (deckId: string) => `qa_columns_${deckId}`
+// The theme gives fields no border, so an unchecked box would vanish on the card.
+const CHECKBOX_CONTROL = 'border-2 border-muted in-data-[selected=true]:border-transparent'
 
 function loadColumns(deckId: string, count: number): Set<number> {
   const all = new Set(Array.from({ length: Math.max(count, 1) }, (_, i) => i))
@@ -58,6 +61,8 @@ export default function QaSession({ deck }: QaSessionProps) {
   const tRoot = useTranslations()
   const router = useRouter()
   const imported = !!deck.source_deck_id
+  // Who signs off; unchecking withdraws only their own sign-offs.
+  const signer = deck.owner
   const [picking, setPicking] = useState(true)
   const [columns, setColumns] = useState<Set<number>>(() => loadColumns(deck.id, deck.fields.length))
   const [factIds, setFactIds] = useState<string[]>([])
@@ -65,6 +70,8 @@ export default function QaSession({ deck }: QaSessionProps) {
   const [fact, setFact] = useState<Fact | null>(null)
   const [quality, setQuality] = useState<FactQuality | null>(null)
   const [checked, setChecked] = useState<Set<number>>(new Set())
+  const [withdrawalAllowed, setWithdrawalAllowed] = useState(false)
+  const [signedOffIds, setSignedOffIds] = useState<Set<string>>(new Set())
   const [stats, setStats] = useState<QualityStats | null>(null)
   const [complete, setComplete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,6 +87,7 @@ export default function QaSession({ deck }: QaSessionProps) {
     setFact(null)
     setQuality(null)
     setChecked(new Set())
+    setWithdrawalAllowed(false)
     setIndex(i)
     const res = await getQaFactAction(deck.id, ids[i])
     if (!res.success || !res.data) {
@@ -89,7 +97,9 @@ export default function QaSession({ deck }: QaSessionProps) {
     setError(null)
     setFact(res.data.fact)
     setQuality(res.data.quality)
-  }, [deck.id])
+    // Columns someone already signed off start checked; unchecking one withdraws the signer's own on Next.
+    setChecked(humanVerifiedIndexes(res.data.quality, res.data.fact.entries, columns))
+  }, [deck.id, columns])
 
   const loadFact = (ids: string[], i: number) => startTransition(() => fetchFact(ids, i))
 
@@ -118,8 +128,25 @@ export default function QaSession({ deck }: QaSessionProps) {
     return out
   }, [fact, columns])
 
+  const preChecked = useMemo(
+    () => (fact ? humanVerifiedIndexes(quality, fact.entries, columns) : new Set<number>()),
+    [fact, quality, columns],
+  )
+
+  // Pre-checked columns whose every sign-off is the signer's own or unsigned; unchecking one withdraws it.
+  const withdrawable = useMemo(() => new Set([...preChecked].filter((i) => (
+    scoreableAspects(fact?.entries[i]).every((aspect) => {
+      const by = quality?.entries[String(i)]?.[aspect]?.by
+      return !by || by === signer
+    })
+  ))), [preChecked, fact, quality, signer])
+
   const allChecked = [...scoreable].every((i) => checked.has(i))
-  const canAdvance = !!fact && !isPending && allChecked
+  const withdrawing = withdrawalAllowed && [...withdrawable].some((i) => !checked.has(i))
+  const checksNewColumn = [...checked].some((i) => !preChecked.has(i))
+  const checksChanged = checksNewColumn || [...preChecked].some((i) => !checked.has(i))
+  const canVerify = !!fact && !isPending && scoreable.size > 0 && allChecked
+  const canAdvance = !!fact && !isPending && (allChecked || withdrawing)
   const hasNext = index + 1 < factIds.length
 
   const advance = async () => {
@@ -128,29 +155,41 @@ export default function QaSession({ deck }: QaSessionProps) {
   }
 
   const handleNext = (current: Fact) => {
-    if (!scoreable.size) {
+    // A revisit of a fact signed off earlier in this walk needs no second PUT unless a column was newly checked;
+    // editing it elsewhere since clears a sign-off, so it is no longer done.
+    const done = signedOffIds.has(current.id) && [...scoreable].every((i) => preChecked.has(i))
+    const signs = canVerify && (!done || checksNewColumn)
+    if (!signs && !withdrawing) {
       startTransition(advance)
       return
     }
-    const entries = mergeQualityEntries(quality, current.entries, checked, columns)
+    const entries = mergeQualityEntries(quality, current.entries, checked, columns, signer)
     startTransition(async () => {
       const res = await putFactQualityAction(deck.id, current.id, entries)
       if (!res.success) {
         setError(String(res.error ?? ''))
         return
       }
+      setSignedOffIds((prev) => {
+        const next = new Set(prev)
+        if (signs) next.add(current.id)
+        else next.delete(current.id)
+        return next
+      })
       const statsRes = await getQualityStatsAction(deck.id)
       if (statsRes.success && statsRes.data) setStats(statsRes.data)
       await advance()
     })
   }
 
-  const toggle = (i: number) => {
-    setChecked((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(i)) next.add(i)
-      return next
-    })
+  const toggle = (current: Fact, i: number) => {
+    const next = new Set(checked)
+    if (!next.delete(i)) next.add(i)
+    // Withdraw only when no one else's sign-off is unchecked and the PUT keeps a record (an empty one is a 400).
+    const othersUnchecked = [...preChecked].some((c) => !next.has(c) && !withdrawable.has(c))
+    const keepsRecord = Object.keys(mergeQualityEntries(quality, current.entries, next, columns, signer)).length > 0
+    setChecked(next)
+    setWithdrawalAllowed(!othersUnchecked && keepsRecord)
   }
 
   const shareWithAuthor = () => {
@@ -199,7 +238,7 @@ export default function QaSession({ deck }: QaSessionProps) {
                     return next
                   })}
                 >
-                  <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                  <Checkbox.Control className={CHECKBOX_CONTROL}><Checkbox.Indicator /></Checkbox.Control>
                   <Checkbox.Content><Label>{field}</Label></Checkbox.Content>
                 </Checkbox>
               ))}
@@ -258,8 +297,8 @@ export default function QaSession({ deck }: QaSessionProps) {
                     </div>
                   </div>
                   {scoreable.has(i) && (
-                    <Checkbox isSelected={checked.has(i)} onChange={() => toggle(i)} isDisabled={isPending}>
-                      <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>
+                    <Checkbox isSelected={checked.has(i)} onChange={() => toggle(fact, i)} isDisabled={isPending}>
+                      <Checkbox.Control className={CHECKBOX_CONTROL}><Checkbox.Indicator /></Checkbox.Control>
                       <Checkbox.Content><Label>{t('verified')}</Label></Checkbox.Content>
                     </Checkbox>
                   )}
@@ -270,7 +309,8 @@ export default function QaSession({ deck }: QaSessionProps) {
               <div className="flex gap-2">
                 <AppButton
                   variant="tertiary"
-                  isDisabled={index === 0 || isPending}
+                  // Disabled when Next would sign off or withdraw changed checks.
+                  isDisabled={index === 0 || isPending || (canAdvance && checksChanged)}
                   onPress={() => loadFact(factIds, index - 1)}
                 >
                   {t('prev')}

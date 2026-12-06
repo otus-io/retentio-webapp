@@ -234,9 +234,21 @@ export default function DeckImportUpdatesSheet({ importId }: { importId: string 
       )}
       {reviewOpen && (
         <div className="flex max-h-90 flex-col gap-3 overflow-y-auto">
-          {section(t('edited-section', { count: edited.length }), edited, 'text-foreground')}
-          {section(t('removed-section', { count: removed.length }), removed, 'text-danger')}
-          {section(t('added-section', { count: added.length }), added, 'text-accent')}
+          {section(
+            t('edited-section', { entries: edited.length, cards: summary.edited_card_count ?? edited.length }),
+            edited,
+            'text-foreground',
+          )}
+          {section(
+            t('removed-section', { entries: removed.length, cards: summary.removed_card_count ?? removed.length }),
+            removed,
+            'text-danger',
+          )}
+          {section(
+            t('added-section', { entries: added.length, cards: summary.added_card_count ?? added.length }),
+            added,
+            'text-accent',
+          )}
           {!!summary.media_change_count && (
             <p className="text-sm font-medium">{t('media-section', { count: summary.media_change_count })}</p>
           )}

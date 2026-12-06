@@ -77,7 +77,7 @@ test.describe('Facts sheet', () => {
       data.setData('text/plain', 'one\tuno\textra\ntwo\tdos\nthree\ttres\n')
       document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
     })
-    await expect(page.getByText('All Facts(4)')).toBeVisible()
+    await expect(page.getByText('All Entries(4)')).toBeVisible()
     // No column for the extra cell.
     await expect(page.locator('.jss_worksheet thead td[data-x]')).toHaveCount(2)
     expect((await savedRow).ok()).toBe(true)
@@ -112,7 +112,7 @@ test.describe('Facts sheet', () => {
     expect(lastRowShown).toBe(true)
 
     await typeIntoSelectedCell(page, 'added')
-    await expect(page.getByText('All Facts(61)')).toBeVisible()
+    await expect(page.getByText('All Entries(61)')).toBeVisible()
     // No jump: the view stays where it was.
     await expect.poll(() => factsTopRow(page)).toBe(57)
     // Scrolling as far as it goes now shows the new last three facts at the top.
@@ -180,7 +180,7 @@ test.describe('Facts sheet', () => {
     await expect(row).toHaveClass(marked)
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(row).not.toHaveClass(marked)
-    await expect(page.getByText('All Facts(5)')).toBeVisible()
+    await expect(page.getByText('All Entries(5)')).toBeVisible()
   })
 
   test('deleting from the row id menu removes the row in place', async ({ page }) => {
@@ -188,7 +188,7 @@ test.describe('Facts sheet', () => {
     await rightClickCell(page, factIdCell(page, 2))
     await factCellMenu(page).locator('[data-key="delete"]').click()
     await page.getByRole('button', { name: 'Confirm' }).click()
-    await expect(page.getByText('All Facts(4)')).toBeVisible()
+    await expect(page.getByText('All Entries(4)')).toBeVisible()
     // The next fact moved up into the deleted row, and the row numbers stay in order.
     await expect(factCell(page, 2, 0)).toHaveText('f3')
     await expect(factCell(page, 3, 0)).toHaveText('f4')
@@ -203,7 +203,7 @@ test.describe('Facts sheet', () => {
     await page.keyboard.press('Delete')
     await expect(page.getByRole('alertdialog')).toContainText('delete 3 items')
     await page.getByRole('button', { name: 'Confirm' }).click()
-    await expect(page.getByText('All Facts(3)')).toBeVisible()
+    await expect(page.getByText('All Entries(3)')).toBeVisible()
     await expect(factCell(page, 1, 0)).toHaveText('f4')
     await page.reload()
     await expect(factCell(page, 1, 0)).toHaveText('f4')
@@ -215,10 +215,10 @@ test.describe('Facts sheet', () => {
     await factCell(page, 0, 0).click()
     await factCell(page, 0, 1).click({ modifiers: ['Shift'] })
     await page.keyboard.press('Delete')
-    await expect(page.getByText("A fact can't be empty")).toBeVisible()
+    await expect(page.getByText("A card can't be empty")).toBeVisible()
     await expect(factCell(page, 0, 0)).toHaveText('f0')
     await expect(factCell(page, 0, 1)).toHaveText('b0')
-    await expect(page.getByText('All Facts(2)')).toBeVisible()
+    await expect(page.getByText('All Entries(2)')).toBeVisible()
   })
 
   test('copy and paste from the right-click menu', async ({ page, context, browserName }) => {
@@ -234,7 +234,7 @@ test.describe('Facts sheet', () => {
     await factCell(page, 2, 0).click()
     await rightClickCell(page, factCell(page, 2, 0))
     await factCellMenu(page).locator('[data-key="paste"]').click()
-    await expect(page.getByText('All Facts(3)')).toBeVisible()
+    await expect(page.getByText('All Entries(3)')).toBeVisible()
     await expect(factCell(page, 2, 1)).toHaveText('b1')
   })
 
@@ -246,7 +246,7 @@ test.describe('Facts sheet', () => {
       await rightClickCell(page, factIdCell(page, 1))
       await factCellMenu(page).locator('[data-key="delete"]').click()
       await page.getByRole('button', { name: 'Confirm' }).click()
-      await expect(page.getByText(`All Facts(${remaining})`)).toBeVisible()
+      await expect(page.getByText(`All Entries(${remaining})`)).toBeVisible()
       await expect(page.getByRole('button', { name: 'Confirm' })).toHaveCount(0)
     }
     await expect(factCell(page, 1, 0)).toHaveText('f3')
@@ -257,7 +257,7 @@ test.describe('Facts sheet', () => {
     await renameColumn(page, 0, uniqueName('Word'))
     await selectFirstEmptyRow(page)
     await typeIntoSelectedCell(page, 'added')
-    await expect(page.getByText('All Facts(4)')).toBeVisible()
+    await expect(page.getByText('All Entries(4)')).toBeVisible()
     await expect(factCell(page, 0, 0)).toHaveText('f0')
 
     const saved = page.waitForResponse((r) => r.request().method() === 'PATCH'
@@ -279,7 +279,7 @@ test.describe('Facts sheet', () => {
     await page.keyboard.press('Tab')
     await expect(factCell(page, 3, 1)).toHaveClass(/highlight-selected/)
     await typeIntoSelectedCell(page, 'ringo')
-    await expect(page.getByText('All Facts(4)')).toBeVisible()
+    await expect(page.getByText('All Entries(4)')).toBeVisible()
     await savedRingo
     await page.reload()
     await expect(factCell(page, 3, 0)).toHaveText('apple')

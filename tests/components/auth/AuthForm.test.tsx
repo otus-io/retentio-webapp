@@ -2,7 +2,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { loginAction, registerAction } from '@/modules/auth/auth.action'
-import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from '@/modules/auth/auth.schema'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/modules/auth/auth.schema'
 import { showWarningToast } from '@/lib/ui'
 
 const nav = vi.hoisted(() => ({
@@ -128,12 +128,11 @@ describe('AuthForm', () => {
     expect(limits('passwordLabel')).toEqual({ min: null, max: null })
   })
 
-  it('caps username and password length on registration', () => {
+  it('asks only for email and password on registration and caps the password length', () => {
     render(<AuthForm type="register" />)
-    expect(limits('usernameLabel')).toEqual({
-      min: String(USERNAME_MIN),
-      max: String(USERNAME_MAX),
-    })
+    expect(screen.queryByRole('textbox', { name: 'usernameOrEmailLabel' })).toBeNull()
+    expect(screen.queryByLabelText('confirmPasswordLabel')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'emailLabel' })).toBeTruthy()
     expect(limits('passwordLabel')).toEqual({
       min: String(PASSWORD_MIN),
       max: String(PASSWORD_MAX),
@@ -187,9 +186,6 @@ describe('AuthForm', () => {
   it('registers when terms are accepted', () => {
     terms.include = true
     render(<AuthForm type="register" />)
-    fireEvent.change(screen.getByRole('textbox', { name: 'usernameLabel' }), {
-      target: { value: 'ada' },
-    })
     fireEvent.change(screen.getByRole('textbox', { name: 'emailLabel' }), {
       target: { value: 'ada@example.com' },
     })
@@ -199,7 +195,7 @@ describe('AuthForm', () => {
     expect(registerAction).toHaveBeenCalledTimes(1)
     const formData = vi.mocked(registerAction).mock.calls[0][1] as FormData
     expect(formData.get('terms')).toBe('true')
-    expect(formData.get('username')).toBe('ada')
+    expect(formData.get('username')).toBeNull()
     expect(formData.get('email')).toBe('ada@example.com')
     expect(loginAction).not.toHaveBeenCalled()
   })

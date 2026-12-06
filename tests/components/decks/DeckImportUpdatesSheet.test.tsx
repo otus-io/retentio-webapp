@@ -61,13 +61,27 @@ describe('DeckImportUpdatesSheet', () => {
     expect(screen.getByText('sync-now')).toBeTruthy()
 
     fireEvent.click(screen.getByText('review-changes'))
-    expect(screen.getByText('edited-section:{"count":1}')).toBeTruthy()
-    expect(screen.getByText('removed-section:{"count":1}')).toBeTruthy()
-    expect(screen.getByText('added-section:{"count":1}')).toBeTruthy()
+    // Older servers send no card counts, so each entry counts as one card.
+    expect(screen.getByText('edited-section:{"entries":1,"cards":1}')).toBeTruthy()
+    expect(screen.getByText('removed-section:{"entries":1,"cards":1}')).toBeTruthy()
+    expect(screen.getByText('added-section:{"entries":1,"cards":1}')).toBeTruthy()
     expect(screen.getByText('media-section:{"count":2}')).toBeTruthy()
     expect(screen.getByText('templates-section:{"count":1}')).toBeTruthy()
     fireEvent.click(screen.getByText('hide-review'))
-    expect(screen.queryByText('edited-section:{"count":1}')).toBeNull()
+    expect(screen.queryByText('edited-section:{"entries":1,"cards":1}')).toBeNull()
+  })
+
+  it('shows the cards behind each entry section', async () => {
+    actions.getDeckUpdatesSummaryAction.mockResolvedValue(ok({
+      ...summary,
+      added_card_count: 2,
+      removed_card_count: 3,
+      edited_card_count: 4,
+    }))
+    await openReview()
+    expect(screen.getByText('edited-section:{"entries":1,"cards":4}')).toBeTruthy()
+    expect(screen.getByText('removed-section:{"entries":1,"cards":3}')).toBeTruthy()
+    expect(screen.getByText('added-section:{"entries":1,"cards":2}')).toBeTruthy()
   })
 
   it('shows an up-to-date deck without review or sync', async () => {

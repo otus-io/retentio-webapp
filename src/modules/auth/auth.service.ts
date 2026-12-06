@@ -33,14 +33,33 @@ export async function loginService(params: LoginDTO) {
   }
 }
 
-/** Starts a sign-up. The account exists only after the emailed link is opened, so there is no login here. */
+const USERNAME_TAKEN = 'Username already exists'
+const MAX_USERNAME_ATTEMPTS = 3
+const RANDOM_USERNAME_LENGTH = 10
+const USERNAME_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+
+/** `user` plus 10 random lowercase letters or digits (36^10 combinations). */
+function randomUsername() {
+  const bytes = crypto.getRandomValues(new Uint32Array(RANDOM_USERNAME_LENGTH))
+  return `user${Array.from(bytes, (b) => USERNAME_CHARS[b % USERNAME_CHARS.length]).join('')}`
+}
+
+/**
+ * Starts a sign-up. The account exists only after the emailed link is opened, so there is no login here.
+ * The username is random so it never reveals the email; a taken one is retried with a new one.
+ */
 export async function registerService(params: RegisterDTO) {
-  const { username, password, email } = params
-  try {
-    return ServiceResponse.success(await authApi.register({ username, password, email }))
-  } catch (e) {
-    return ServiceResponse.error('registerFailed failed', e)
+  const { password, email } = params
+  let error: unknown
+  for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt++) {
+    try {
+      return ServiceResponse.success(await authApi.register({ username: randomUsername(), password, email }))
+    } catch (e) {
+      error = e
+      if (!(e instanceof RequestError) || e.message !== USERNAME_TAKEN) break
+    }
   }
+  return ServiceResponse.error('registerFailed failed', error)
 }
 
 export async function forgotPasswordService(params: ForgotPasswordDTO) {

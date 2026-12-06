@@ -362,6 +362,10 @@ export type DeckUpdatesSummaryResponseDTO = BaseApiResult<{
   added_fact_ids?: string[]
   removed_fact_ids?: string[]
   edited_fact_ids?: string[]
+  /** 上述词条对应的卡片数；旧服务器不返回时每个词条按一张卡片计 */
+  added_card_count?: number
+  removed_card_count?: number
+  edited_card_count?: number
   media_change_count?: number
   card_template_change_count?: number
   description_changed?: boolean

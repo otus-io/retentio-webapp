@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   deleteCardAction: vi.fn(),
 }))
 const push = vi.fn()
+const getDeckSharingStatusAction = vi.hoisted(() => vi.fn(async () => null as unknown))
 const submitReport = vi.fn()
 const toast = vi.fn()
 
@@ -19,6 +20,7 @@ vi.mock('next-intl', () => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/modules/cards/cards.action', () => actions)
+vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction }))
 vi.mock('@/modules/contributions/contributions.action', () => ({
   submitReportContributionAction: (...a: unknown[]) => submitReport(...a),
 }))
@@ -115,7 +117,7 @@ function endAnimation(el: Element) {
 }
 
 /** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
-const cardWrapper = () => screen.getByRole('button', { name: 'flip-card' }).parentElement!.parentElement!
+const cardWrapper = () => screen.getByText('hide-card').closest('.absolute.inset-0')!
 
 async function clickWhenEnabled(text: string) {
   const el = await screen.findByText(text)
@@ -243,24 +245,29 @@ describe('StudySession', () => {
     expect(actions.reviewCardAction).toHaveBeenCalledTimes(1)
   })
 
-  it('flips the card by click or its flip button, but not from controls inside it', async () => {
+  it('flips the card by click or the keyboard flip button, but not from controls inside it', async () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
     const flipButton = screen.getByRole('button', { name: 'flip-card' })
+    expect(flipButton.className).toContain('sr-only')
 
     fireEvent.click(screen.getByTestId('audio'))
     expect(screen.queryByText('hello')).toBeNull()
     fireEvent.click(screen.getByText('hola'))
     expect(screen.getByText('hello')).toBeTruthy()
-    expect(flipButton.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('hard')).toBeTruthy()
     expect(screen.queryByText('show-answer')).toBeNull()
 
+    expect(flipButton.getAttribute('aria-pressed')).toBe('true')
+
     fireEvent.click(flipButton)
     expect(screen.queryByText('hello')).toBeNull()
-    expect(screen.getByText('show-answer')).toBeTruthy()
     expect(flipButton.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByText('hola'))
+    fireEvent.click(screen.getByText('hello'))
+    expect(screen.queryByText('hello')).toBeNull()
+    expect(screen.getByText('show-answer')).toBeTruthy()
   })
 
   it('starts a new progress target when the tag filter changes', async () => {
@@ -293,11 +300,38 @@ describe('StudySession', () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
-    const menu = screen.getByText('deck-menu:details,facts,edit,publish,qa,delete')
+    const menu = screen.getByText('deck-menu:facts,edit,publish,qa,delete')
     fireEvent.click(menu)
     expect(screen.getByTestId('deck-sheet').textContent).toBe('publish')
     fireEvent.click(screen.getByTestId('deck-sheet'))
     expect(screen.queryByTestId('deck-sheet')).toBeNull()
+  })
+
+  it('shows what is new on the deck, like the mobile deck screen, and refreshes it after a sheet', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    getDeckSharingStatusAction
+      .mockResolvedValueOnce({ flash: true, openContributions: true })
+      .mockResolvedValueOnce({ flash: false, openContributions: false })
+    render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    expect(getDeckSharingStatusAction).toHaveBeenCalledWith('d1')
+    fireEvent.click(await screen.findByLabelText('deck-menu.publish-update'))
+    expect(screen.getByTestId('deck-sheet').textContent).toBe('publish')
+    expect(screen.getByLabelText('deck-menu.contributions-inbox')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('deck-sheet'))
+    await waitFor(() => expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull())
+    expect(screen.queryByLabelText('deck-menu.contributions-inbox')).toBeNull()
+    expect(getDeckSharingStatusAction).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a deck status that arrives after leaving the screen', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    let resolve: (v: unknown) => void = () => {}
+    getDeckSharingStatusAction.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    const { unmount } = render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    unmount()
+    await act(async () => resolve({ flash: true, openContributions: false }))
+    expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull()
   })
 
   it('measures progress against the due count at session start', async () => {
@@ -339,6 +373,20 @@ describe('StudySession', () => {
     expect(screen.queryByTestId('edit-fact-modal')).toBeNull()
   })
 
+  it('checks for changes to publish after a fact is saved', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    getDeckSharingStatusAction
+      .mockResolvedValueOnce({ flash: false, openContributions: false })
+      .mockResolvedValueOnce({ flash: true, openContributions: false })
+    render(<StudySession deck={{ ...deck, published_version: 2 } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    expect(screen.queryByLabelText('deck-menu.publish-update')).toBeNull()
+    fireEvent.click(screen.getByText('edit-fact'))
+    fireEvent.click(screen.getByText('save-fact'))
+    expect(await screen.findByLabelText('deck-menu.publish-update')).toBeTruthy()
+    expect(getDeckSharingStatusAction).toHaveBeenCalledTimes(2)
+  })
+
   it('deletes a card after confirmation', async () => {
     actions.getNextCardAction.mockResolvedValueOnce(withCard()).mockResolvedValue(withCard(null))
     actions.deleteCardAction.mockResolvedValue({ success: true })
@@ -378,6 +426,16 @@ describe('StudySession', () => {
       expect.any(FormData),
     )
     expect(toast).toHaveBeenCalledWith('report-sent')
+  })
+
+  it('opens the fact editor when an importer chooses to fix it themselves', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    render(<StudySession deck={{ ...deck, source_deck_id: 'src' } as Deck} tags={tags} />)
+    await screen.findByText('hola')
+    fireEvent.click(screen.getByText('report-issue'))
+    fireEvent.click(screen.getByText('report-fix-yourself'))
+    expect(screen.getByTestId('edit-fact-modal').textContent).toContain('f1')
+    expect(submitReport).not.toHaveBeenCalled()
   })
 
   it('resets card media state when the next card loads', async () => {

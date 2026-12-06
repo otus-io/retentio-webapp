@@ -49,16 +49,37 @@ export function scoreableAspects(entry: Entry | undefined): QualityAspectName[] 
   return aspects
 }
 
+/** 计入确认的人工评分（human / 10） */
+export function countsAsSignOff(score: QualityAspect | undefined): boolean {
+  return score?.model === HUMAN_MODEL && score.score === HUMAN_SCORE
+}
+
+/** 活动列中每个可评分方面都已有人工确认的列 */
+export function humanVerifiedIndexes(
+  quality: FactQuality | null,
+  entries: Entry[],
+  active: Set<number>,
+): Set<number> {
+  const out = new Set<number>()
+  entries.forEach((entry, i) => {
+    const aspects = scoreableAspects(entry)
+    const stored = quality?.entries[String(i)] ?? {}
+    if (active.has(i) && aspects.length && aspects.every((a) => countsAsSignOff(stored[a]))) out.add(i)
+  })
+  return out
+}
+
 /**
- * PUT 用的 entries（整体替换）：勾选列的可评分方面写入 human/10，
- * 已有的 human 确认原样回传（保留 `by`，不改签名人）；
- * 未勾选的活动列撤回 human 确认但保留其它评分；非活动列原样保留。
+ * PUT 用的 entries（整体替换）：勾选列的可评分方面写入新的 human/10（不带 `by`，
+ * 服务器写入调用者并保留他人仍有效的确认）；其它已有评分保留，
+ * 但未勾选的活动列撤回 signer 自己（或无签名）的确认，他人的保留；非活动列原样保留。
  */
 export function mergeQualityEntries(
   quality: FactQuality | null,
   entries: Entry[],
   checked: Set<number>,
   active: Set<number>,
+  signer?: string,
 ): QualityEntries {
   const merged: QualityEntries = {}
   entries.forEach((entry, i) => {
@@ -70,12 +91,12 @@ export function mergeQualityEntries(
     const aspects: Partial<Record<QualityAspectName, QualityAspect>> = {}
     if (checked.has(i)) {
       for (const aspect of scoreableAspects(entry)) {
-        const stored = prior[aspect]
-        aspects[aspect] = stored?.model === HUMAN_MODEL ? stored : { score: HUMAN_SCORE, model: HUMAN_MODEL }
+        aspects[aspect] = { score: HUMAN_SCORE, model: HUMAN_MODEL }
       }
     }
     for (const [aspect, score] of Object.entries(prior) as [QualityAspectName, QualityAspect][]) {
-      if (aspects[aspect] || score.model === HUMAN_MODEL) continue
+      if (aspects[aspect]) continue
+      if (countsAsSignOff(score) && (!score.by || score.by === signer)) continue
       aspects[aspect] = score
     }
     if (Object.keys(aspects).length) merged[String(i)] = aspects

@@ -2,10 +2,6 @@ import z from 'zod'
 
 /** Sentinel for refine() messages; mapped to i18n in auth actions. */
 export const PASSWORDS_MISMATCH = 'passwords_mismatch'
-/** Sentinel for username regex; mapped to i18n in auth actions. */
-export const USERNAME_INVALID = 'username_invalid'
-/** Sentinel for username length; mapped to i18n in auth actions. */
-export const USERNAME_LENGTH = 'username_length'
 /** Sentinel for whitespace inside a username; mapped to i18n in auth actions. */
 export const USERNAME_SPACES = 'username_spaces'
 /** Sentinel for whitespace inside a password; mapped to i18n in auth actions. */
@@ -24,8 +20,6 @@ export const PASSWORD_REQUIRED = 'password_required'
 /** Backend `code` on 403 when publish/contribute needs a verified email. */
 export const EMAIL_NOT_VERIFIED_CODE = 'email_not_verified'
 
-export const USERNAME_MIN = 2
-export const USERNAME_MAX = 32
 export const PASSWORD_MIN = 8
 export const PASSWORD_MAX = 64
 /** bcrypt rejects passwords longer than 72 bytes. */
@@ -49,24 +43,6 @@ function loginUsernameField() {
   return z.string().trim().min(1).superRefine((value, ctx) => {
     if (hasWhitespace(value)) {
       ctx.addIssue(USERNAME_SPACES)
-      return z.NEVER
-    }
-  })
-}
-
-function registerUsernameField() {
-  return z.string().trim().superRefine((value, ctx) => {
-    if (hasWhitespace(value)) {
-      ctx.addIssue(USERNAME_SPACES)
-      return z.NEVER
-    }
-    if (!/^[a-z][a-z0-9_-]*$/.test(value)) {
-      ctx.addIssue(USERNAME_INVALID)
-      return z.NEVER
-    }
-    const n = charLength(value)
-    if (n < USERNAME_MIN || n > USERNAME_MAX) {
-      ctx.addIssue(USERNAME_LENGTH)
       return z.NEVER
     }
   })
@@ -103,16 +79,11 @@ export const loginSchema = z.object({
 
 export type LoginDTO = z.infer<typeof loginSchema>
 
-// 注册
+// 注册：只填邮箱和密码，用户名由服务端调用时随机生成
 export const registerSchema = z.object({
-  username: registerUsernameField(),
   email: z.email(),
   password: passwordField(),
-  confirmPassword: z.string(),
   redirect: z.string().optional(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: PASSWORDS_MISMATCH,
-  path: ['confirmPassword'],
 })
 
 export type RegisterDTO = z.infer<typeof registerSchema>

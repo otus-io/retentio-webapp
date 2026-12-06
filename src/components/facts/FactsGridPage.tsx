@@ -745,9 +745,9 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
       <div className="flex items-center gap-2 my-2">
         <div className="flex items-center gap-1">
           <span className="text-foreground text-base font-semibold">
-            {t('common.all', { name: t('term.facts'), count: total })}
+            {t('common.all', { name: t('term.entries'), count: total })}
           </span>
-          <AppTooltip content={ <p>{t('common.what-is', { name: t('term.facts') })}</p>}>
+          <AppTooltip content={ <p>{t('common.what-is', { name: t('term.entries') })}</p>}>
             <AppLink className="hover:text-accent" href="/guide/key-concepts/facts">
               <CircleQuestionMark className="size-4" />
             </AppLink>

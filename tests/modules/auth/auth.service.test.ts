@@ -88,20 +88,50 @@ describe('registerService', () => {
     vi.clearAllMocks()
   })
 
-  const params = { username: 'alice', email: 'a@b.com', password: 'secret123', confirmPassword: 'secret123' }
+  const params = { email: 'a@b.com', password: 'secret123' }
+  const sentUsernames = () => vi.mocked(authApi.register).mock.calls.map(([body]) => body.username)
 
-  it('starts the sign-up without logging in', async () => {
-    const data = { username: 'alice', email: 'a@b.com', email_verified: false }
+  it('starts the sign-up with a random username and without logging in', async () => {
+    const data = { username: 'userabc', email: 'a@b.com', email_verified: false }
     vi.mocked(authApi.register).mockResolvedValue({ data, meta: { msg: 'ok' } })
     const res = await registerService(params)
-    expect(authApi.register).toHaveBeenCalledWith({ username: 'alice', email: 'a@b.com', password: 'secret123' })
+    expect(authApi.register).toHaveBeenCalledWith({
+      username: expect.stringMatching(/^user[a-z0-9]{10}$/),
+      email: 'a@b.com',
+      password: 'secret123',
+    })
     expect(authApi.login).not.toHaveBeenCalled()
     expect(res).toMatchObject({ success: true, data })
   })
 
-  it('returns status and message on failure', async () => {
+  it('retries with a new username when the random one is taken', async () => {
+    const data = { username: 'userabc', email: 'a@b.com', email_verified: false }
+    vi.mocked(authApi.register)
+      .mockRejectedValueOnce(new RequestError('Username already exists', 409))
+      .mockResolvedValueOnce({ data, meta: { msg: 'ok' } })
+    expect(await registerService(params)).toMatchObject({ success: true, data })
+    const [first, second] = sentUsernames()
+    expect(sentUsernames()).toHaveLength(2)
+    expect(first).not.toBe(second)
+  })
+
+  it('gives up after three taken usernames', async () => {
     vi.mocked(authApi.register).mockRejectedValue(new RequestError('Username already exists', 409))
     expect(await registerService(params))
       .toMatchObject({ success: false, status: 409, message: 'Username already exists' })
+    expect(authApi.register).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not retry other failures', async () => {
+    vi.mocked(authApi.register).mockRejectedValue(new RequestError('Email already exists', 409))
+    expect(await registerService(params))
+      .toMatchObject({ success: false, status: 409, message: 'Email already exists' })
+    expect(authApi.register).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry a non-request error', async () => {
+    vi.mocked(authApi.register).mockRejectedValue(new Error('Username already exists'))
+    expect(await registerService(params)).toMatchObject({ success: false, status: null })
+    expect(authApi.register).toHaveBeenCalledTimes(1)
   })
 })
