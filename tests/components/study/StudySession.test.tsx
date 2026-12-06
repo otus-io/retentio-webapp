@@ -245,11 +245,12 @@ describe('StudySession', () => {
     expect(actions.reviewCardAction).toHaveBeenCalledTimes(1)
   })
 
-  it('flips the card by click, but not from controls inside it', async () => {
+  it('flips the card by click or the keyboard flip button, but not from controls inside it', async () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
-    expect(screen.queryByRole('button', { name: 'flip-card' })).toBeNull()
+    const flipButton = screen.getByRole('button', { name: 'flip-card' })
+    expect(flipButton.className).toContain('sr-only')
 
     fireEvent.click(screen.getByTestId('audio'))
     expect(screen.queryByText('hello')).toBeNull()
@@ -258,6 +259,12 @@ describe('StudySession', () => {
     expect(screen.getByText('hard')).toBeTruthy()
     expect(screen.queryByText('show-answer')).toBeNull()
 
+    expect(flipButton.getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.click(flipButton)
+    expect(screen.queryByText('hello')).toBeNull()
+    expect(flipButton.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByText('hola'))
     fireEvent.click(screen.getByText('hello'))
     expect(screen.queryByText('hello')).toBeNull()
     expect(screen.getByText('show-answer')).toBeTruthy()

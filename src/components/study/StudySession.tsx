@@ -246,6 +246,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                 <StudyFlipCard
                   revealed={revealed}
                   onFlip={() => setRevealed((r) => !r)}
+                  label={t('flip-card')}
                   menu={<StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />}
                   front={(
                     <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />

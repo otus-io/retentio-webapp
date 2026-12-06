@@ -7,6 +7,7 @@ import type { MouseEvent, ReactNode } from 'react'
 interface StudyFlipCardProps {
   revealed: boolean
   onFlip: () => void
+  label: string
   /** Shown in the top-right corner on both sides; the card does not flip with it. */
   menu?: ReactNode
   front: ReactNode
@@ -22,9 +23,9 @@ const isInteractive = (e: MouseEvent) =>
 
 /**
  * Study card that flips around the Y axis, like the mobile app. A click anywhere on it flips it; keyboard users
- * reveal the answer with the Show answer button below it.
+ * get a flip button that only shows while it has focus, so they can turn back to the question too.
  */
-export default function StudyFlipCard({ revealed, onFlip, menu, front, back }: StudyFlipCardProps) {
+export default function StudyFlipCard({ revealed, onFlip, label, menu, front, back }: StudyFlipCardProps) {
   return (
     <div
       className="relative h-[min(60vh,28rem)] cursor-pointer perspective-[2000px]"
@@ -43,6 +44,18 @@ export default function StudyFlipCard({ revealed, onFlip, menu, front, back }: S
           {revealed && back}
         </Card>
       </div>
+      <button
+        type="button"
+        aria-pressed={revealed}
+        className={clsx(
+          'sr-only z-10 rounded-full bg-default px-3 py-1 text-sm',
+          'focus-visible:not-sr-only focus-visible:absolute focus-visible:left-3 focus-visible:top-3',
+          'outline-none focus-visible:ring-2 focus-visible:ring-focus',
+        )}
+        onClick={onFlip}
+      >
+        {label}
+      </button>
       {menu && <div className="absolute right-3 top-3 z-10">{menu}</div>}
     </div>
   )
