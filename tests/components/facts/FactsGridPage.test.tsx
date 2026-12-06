@@ -363,6 +363,29 @@ describe('FactsGridPage', () => {
       expect(h.modals.delete.deleteCount).toBe(2)
     })
 
+    it('recounts before removing or stepping, so an edit just made is never acted on stale', async () => {
+      await renderDuplicates()
+      const remove = await screen.findByText('facts-grid.duplicates-remove')
+      const next = screen.getByText('facts-grid.duplicates-next')
+      edit(1, 0, 'kiwi')
+      fireEvent.click(remove)
+      fireEvent.click(next)
+      expect(h.modals.delete.isOpen).toBeFalsy()
+      expect(h.api.focusCell).not.toHaveBeenCalled()
+    })
+
+    it('does not recount after the page is gone', async () => {
+      const view = renderGrid(3, deck, [fact('Apple'), fact('apple '), fact('pear')])
+      serverTotal = 3
+      await ready()
+      await screen.findByText('facts-grid.duplicates')
+      h.api.markDuplicates.mockClear()
+      edit(1, 0, 'kiwi')
+      view.unmount()
+      await settle()
+      expect(h.api.markDuplicates).not.toHaveBeenCalled()
+    })
+
     it('steps through the duplicate rows, wrapping around', async () => {
       await renderDuplicates()
       const next = await screen.findByText('facts-grid.duplicates-next')

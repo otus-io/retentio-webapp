@@ -124,13 +124,17 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     sheetRef.current?.markDuplicates(rows)
     setDuplicateGroups(groups)
   }, 150)
+  useEffect(() => refreshDuplicates.cancel, [refreshDuplicates])
   const showNextDuplicate = useCallback(() => {
+    // An edit just before the click may not be counted yet.
+    refreshDuplicates.flush()
     const rows = duplicateRowsRef.current
+    if (!rows.length) return
     duplicateCursorRef.current = (duplicateCursorRef.current + 1) % rows.length
     const y = rows[duplicateCursorRef.current]
     sheetRef.current?.scrollToRow(y)
     sheetRef.current?.focusCell(0, y)
-  }, [])
+  }, [refreshDuplicates])
 
   // Add or drop empty rows at the end, so scrolled to the end the last facts sit at the top above a screenful of
   // empty rows. Only empty rows are dropped, and one always follows the last row with anything in it.
@@ -605,7 +609,11 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
   }, [factsIn])
 
   // Delete every repeat of a headword but its first row, after asking.
-  const handleRemoveDuplicates = useCallback(() => handleRowsDelete(duplicateExtrasRef.current), [handleRowsDelete])
+  const handleRemoveDuplicates = useCallback(() => {
+    // An edit just before the click may not be counted yet: never delete from a stale list.
+    refreshDuplicates.flush()
+    handleRowsDelete(duplicateExtrasRef.current)
+  }, [handleRowsDelete, refreshDuplicates])
 
   const handleCellContextMenu = useCallback((request: FactsSheetMenuRequest) => {
     const row = rowsRef.current[request.y]
