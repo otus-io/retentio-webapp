@@ -108,7 +108,7 @@ describe('VerifyEmailPanel', () => {
 
     const link = await screen.findByRole('link', { name: 'verifyEmailOpenAppLogin' })
     expect(link.getAttribute('href')).toBe(
-      'intent://www.retentio.app/login#Intent;scheme=https;package=srs.app.retentio;end',
+      'intent://open/login#Intent;scheme=retentio;package=srs.app.retentio;end',
     )
     userAgent.mockRestore()
   })
