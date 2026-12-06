@@ -102,7 +102,7 @@ export default function StudyIntervalSlider({
           {/* HeroUI 轨道两端有 12px 透明边框供滑块停靠，且起点边框会被涂成主题蓝；改为两端色并把渐变限制在边框内，
               使颜色与钉子位置对齐 */}
           <Slider.Track
-            className="h-2.5 cursor-pointer bg-clip-padding transition-[height] group-hover/scale:h-3.5"
+            className="h-2.5 cursor-pointer bg-clip-padding"
             style={{
               backgroundImage: intervalScaleGradient(range),
               borderInlineStartColor: intervalScaleColor(range.min, range),

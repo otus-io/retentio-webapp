@@ -285,16 +285,21 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           </div>
         )}
 
-        {card && range && (
-          <StudyAnswerControls
-            revealed={revealed}
-            range={range}
-            interval={interval}
-            onIntervalChange={setIntervalSec}
-            isPending={isPending}
-            onShowAnswer={() => setRevealed(true)}
-            onNext={(seconds) => handleNext(card, range, seconds)}
-          />
+        {(card || leaving || showPreview) && (
+          // Fixed height so flipping, hover and card changes never move the page below the card.
+          <div className="flex h-28 flex-col justify-center">
+            {card && range && (
+              <StudyAnswerControls
+                revealed={revealed}
+                range={range}
+                interval={interval}
+                onIntervalChange={setIntervalSec}
+                isPending={isPending}
+                onShowAnswer={() => setRevealed(true)}
+                onNext={(seconds) => handleNext(card, range, seconds)}
+              />
+            )}
+          </div>
         )}
       </div>
 
