@@ -18,4 +18,9 @@ export const TESTFLIGHT_JOIN_URL = 'https://testflight.apple.com/join/46KgYyth'
 export const ANDROID_INSTALL_PATH = '/guide/get-started/install-android'
 /** Android application id; must match public/.well-known/assetlinks.json. */
 export const ANDROID_PACKAGE = 'srs.app.retentio'
+/**
+ * iOS `<Team ID>.<bundle id>`, served in /.well-known/apple-app-site-association. `com.example.retentio` is the
+ * real shipped bundle id (retentio-frontend ios/Runner.xcodeproj, GoogleService-Info.plist), not a placeholder.
+ */
+export const IOS_APP_ID = 'JZ9VLSV94T.com.example.retentio'
 

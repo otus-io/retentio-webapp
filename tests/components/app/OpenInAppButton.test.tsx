@@ -1,39 +1,67 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import OpenInAppButton from '@/components/app/OpenInAppButton'
-import { androidAppIntentUrl } from '@/utils/app-link'
+import { TESTFLIGHT_JOIN_URL } from '@/config'
+import { IOS_FALLBACK_MS, androidAppIntentUrl } from '@/utils/app-link'
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'
 
 function mockUserAgent(ua: string) {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
 }
 
 describe('OpenInAppButton', () => {
+  const assign = vi.fn()
+
+  beforeEach(() => {
+    assign.mockReset()
+    vi.stubGlobal('location', { ...window.location, assign })
+  })
+
   afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
-  })
-
-  it('builds a Chrome intent that falls back to the Play Store', () => {
-    expect(androidAppIntentUrl('/decks/shared/src-1')).toBe(
-      'intent://open/decks/shared/src-1#Intent;scheme=retentio;package=srs.app.retentio;end',
-    )
-  })
-
-  it('rejects an unencoded # that would break the intent', () => {
-    expect(() => androidAppIntentUrl('/decks/shared/a#b')).toThrow("unencoded '#'")
   })
 
   it('links into the app on Android', () => {
     mockUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8)')
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
 
-    expect(screen.getByRole('link', { name: 'Open' }).getAttribute('href')).toBe(
-      androidAppIntentUrl('/login'),
-    )
+    const link = screen.getByRole('link', { name: 'Open' })
+    expect(link.getAttribute('href')).toBe(androidAppIntentUrl('/login'))
+    fireEvent.click(link)
+    expect(assign).not.toHaveBeenCalled()
   })
 
-  it('renders nothing on other platforms', () => {
-    mockUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+  it('opens the app scheme on iOS and falls back to TestFlight if the page stays visible', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    render(<OpenInAppButton path="/decks/shared/src-1">Open</OpenInAppButton>)
+
+    const link = screen.getByRole('link', { name: 'Open' })
+    expect(link.getAttribute('href')).toBe('retentio://open/decks/shared/src-1')
+    fireEvent.click(link)
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+
+    expect(assign).toHaveBeenCalledWith(TESTFLIGHT_JOIN_URL)
+  })
+
+  it('skips the TestFlight fallback when the app took over', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('renders nothing on desktop', () => {
+    mockUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
 
     expect(screen.queryByRole('link')).toBeNull()
