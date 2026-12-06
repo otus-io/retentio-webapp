@@ -205,7 +205,7 @@ describe('loginAction', () => {
     expect(redirect).toHaveBeenCalledWith('/home')
   })
 
-  it('redirects to the home page when login has no redirect', async () => {
+  it('redirects to My Decks when login has no redirect', async () => {
     vi.mocked(revalidatePath).mockClear()
     vi.mocked(redirect).mockClear()
     loginServiceMock.mockResolvedValue({
@@ -219,8 +219,24 @@ describe('loginAction', () => {
       password: 'secret123',
     }))
     expect(state).toBeUndefined()
-    expect(redirect).toHaveBeenCalledWith('/')
+    expect(redirect).toHaveBeenCalledWith('/decks')
     expect(revalidatePath).toHaveBeenCalledWith('/')
+  })
+
+  it('treats the form default redirect of / as no redirect', async () => {
+    vi.mocked(redirect).mockClear()
+    loginServiceMock.mockResolvedValue({
+      success: true,
+      message: null,
+      data: { token: 'token' },
+      meta: { expires: '2099-01-01', msg: 'login ok' },
+    })
+    await loginAction(null, formData({
+      username: 'alice',
+      password: 'secret123',
+      redirect: '/',
+    }))
+    expect(redirect).toHaveBeenCalledWith('/decks')
   })
 })
 

@@ -132,6 +132,36 @@ describe('TopNav', () => {
     expect(screen.queryByTestId('mobile-nav-menu')).toBeNull()
   })
 
+  it('不再给指南加图标，并把我的卡组放在用户按钮前', () => {
+    render(<TopNav />)
+    const guideLink = screen.getByTestId('nav-link-/guide')
+    expect(guideLink.querySelector('svg')).toBeNull()
+    const decksLink = screen.getByTestId('nav-link-/decks')
+    const userButton = screen.getByTestId('user-button')
+    expect(decksLink.nextElementSibling).toBe(userButton)
+    expect(guideLink.closest('ul')).not.toBeNull()
+    expect(decksLink.closest('ul')).toBeNull()
+  })
+
+  it('把搜索放在主导航（指南）后面', () => {
+    render(<TopNav />)
+    const nav = screen.getByTestId('nav-link-/guide').closest('ul')!
+    expect(nav.nextElementSibling).toBe(screen.getByTestId('guide-search-button'))
+  })
+
+  it('把语言和主题按钮放在左侧搜索后面', () => {
+    render(<TopNav />)
+    const search = screen.getByTestId('guide-search-button')
+    expect(search.nextElementSibling).toBe(screen.getByTestId('locale-switcher'))
+    expect(screen.getByTestId('locale-switcher').nextElementSibling).toBe(screen.getByTestId('theme-button'))
+  })
+
+  it('未登录时不渲染我的卡组', () => {
+    navState.menu = [{ title: '指南', href: '/guide', isActive: false }]
+    render(<TopNav />)
+    expect(screen.queryByTestId('nav-link-/decks')).toBeNull()
+  })
+
   it('按激活状态切换主导航和指南的按钮样式', () => {
     navState.menu = [
       { title: '指南', href: '/guide', isActive: false },

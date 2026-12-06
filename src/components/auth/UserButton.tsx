@@ -46,6 +46,9 @@ function UserAvatar({ user }: { user: ProfileResponseDTO }) {
       case 'profile':
         router.push('/profile')
         break
+      case 'statistics':
+        router.push('/statistics')
+        break
       case 'logout':
         state.setOpen(true)
         break
@@ -67,6 +70,9 @@ function UserAvatar({ user }: { user: ProfileResponseDTO }) {
           <Dropdown.Menu onAction={handleAction}>
             <Dropdown.Item id="profile">
               <Label>{t('profile.title')}</Label>
+            </Dropdown.Item>
+            <Dropdown.Item id="statistics">
+              <Label>{t('statistics.title')}</Label>
             </Dropdown.Item>
             <Dropdown.Item id="logout"variant="danger">
               <Label>{t('common.logout')}</Label>

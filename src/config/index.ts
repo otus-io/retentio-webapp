@@ -4,6 +4,8 @@ export const APP_DESC = 'Spaced Repetition System Powered by AI, Remember More, 
 export const SITE_URL = 'https://www.retentio.app'
 export const API_BASE_URL = 'https://api.retentio.app:8443'
 export const LOGIN_PATH = '/login'
+/** Where login lands when no `redirect` is given. */
+export const DECKS_PATH = '/decks'
 export const REGISTER_PATH = '/register'
 export const FORGOT_PASSWORD_PATH = '/forgot-password'
 export const RESET_PASSWORD_PATH = '/reset-password'
