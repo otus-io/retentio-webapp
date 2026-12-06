@@ -593,6 +593,7 @@
     "fact-added-unsent": "Card added. Couldn't send it to the author yet; retry from Contributions."
   },
   "facts-grid": {
+    "field-duplicate": "A field named \"{name}\" already exists",
     "duplicates": "{count, plural, one {# duplicate headword} other {# duplicate headwords}} in the first column",
     "duplicates-remove": "Remove duplicates (keep one)",
     "duplicates-next": "Show next",

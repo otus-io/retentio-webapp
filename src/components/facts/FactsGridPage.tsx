@@ -12,6 +12,7 @@ import type { MediaType } from '@/hooks/useFactsCellAttachments'
 import { rawSymbol } from '@/components/facts/token'
 import { useTranslations } from 'next-intl'
 import { showFailToast } from '@/lib/ui'
+import { textKey } from '@/utils/string'
 import { factContribution, sendFactEdits, sendToAuthor } from '@/modules/contributions/auto-send'
 import { previewFromEntries } from '@/modules/contributions/pending-contributions'
 import LayoutPage from '@/components/layout/LayoutPage'
@@ -332,11 +333,17 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
   // Renames not saved yet: the deck the server re-sends meanwhile still has the old names.
   const pendingRenamesRef = useRef(0)
   const handleHeaderRename = useCallback((x: number, title: string) => {
+    // Field names are unique, so a card's entries can always be told apart.
+    if (headersRef.current.some((name, i) => i !== x && textKey(name) === textKey(title))) {
+      showFailToast(tRef.current('facts-grid.field-duplicate', { name: title }))
+      return false
+    }
     headersRef.current = headersRef.current.map((name, i) => (i === x ? title : name))
     pendingRenamesRef.current += 1
     fieldsSaveQueueRef.current = fieldsSaveQueueRef.current.then(saveFields).finally(() => {
       pendingRenamesRef.current -= 1
     })
+    return true
   }, [saveFields])
 
   // Field names changed elsewhere (a column added or removed remounts the page instead).

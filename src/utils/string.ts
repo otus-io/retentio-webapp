@@ -19,3 +19,8 @@ export function initialOf(name: string) {
 export function userLabel(username: string, displayName?: string) {
   return displayName || `@${username}`
 }
+
+/** A name to compare by: ignoring case, width and surrounding spaces. */
+export function textKey(text: string) {
+  return text.trim().normalize('NFKC').toLowerCase()
+}

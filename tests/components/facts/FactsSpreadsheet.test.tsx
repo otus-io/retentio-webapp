@@ -495,6 +495,17 @@ describe('FactsSpreadsheet', () => {
       expect(screen.queryByRole('textbox')).toBeNull()
     })
 
+    it('keeps the old header when the page refuses the new name', async () => {
+      const { props, header } = await ready()
+      props.onHeaderRename.mockReturnValueOnce(false)
+      fireEvent.doubleClick(header(1))
+      fireEvent.change(box(), { target: { value: 'Front' } })
+      fireEvent.keyDown(box(), { key: 'Enter' })
+      expect(props.onHeaderRename).toHaveBeenCalledWith(1, 'Front')
+      expect(header(1).textContent).toBe('Back')
+      expect(screen.queryByRole('textbox')).toBeNull()
+    })
+
     it('gives the keyboard back to the sheet once the box closes', async () => {
       const { props, header, worksheet, td } = await ready()
       act(() => worksheet.updateSelectionFromCoords(0, 0, 0, 0))

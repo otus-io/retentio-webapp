@@ -68,7 +68,8 @@ interface FactsSheetProps {
   onCellsChange: (changes: FactsSheetCellChange[]) => void
   /** Rows the sheet added at `y`: the spare row below the last, or rows a paste ran into. */
   onRowsInsert: (y: number, count: number) => void
-  onHeaderRename: (x: number, title: string) => void
+  /** A new name for a field column; return false to refuse it (the header then keeps its name). */
+  onHeaderRename: (x: number, title: string) => boolean | void
   /** How many whole rows fit on screen, when that changes. */
   onVisibleRowsChange: (rows: number) => void
   onCellContextMenu: (request: FactsSheetMenuRequest) => void
@@ -398,8 +399,7 @@ export default function FactsSpreadsheet(props: FactsSheetProps) {
     const title = typed.trim()
     const worksheet = worksheetRef.current
     if (save && title && worksheet && title !== worksheet.getHeader(x)) {
-      worksheet.setHeader(x, title)
-      propsRef.current.onHeaderRename(x, title)
+      if (propsRef.current.onHeaderRename(x, title) !== false) worksheet.setHeader(x, title)
     }
     setRenaming(null)
     // The box took the keyboard from the sheet: give it back.

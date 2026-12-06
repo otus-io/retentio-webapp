@@ -1,5 +1,6 @@
 import type { Tag } from '@/modules/tags/tags.schema'
 import z from 'zod'
+import { textKey } from '@/utils/string'
 
 /**
  * 卡组
@@ -131,7 +132,8 @@ interface Meta {
  */
 export const crateOrUpdateDeckSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
-  fields: z.array(z.string().min(1, 'Field cannot be empty')).min(2, 'At least 2 fields are required'),
+  fields: z.array(z.string().min(1, 'Field cannot be empty')).min(2, 'At least 2 fields are required')
+    .refine((fields) => new Set(fields.map(textKey)).size === fields.length, 'Field names must be unique'),
   rate: z.coerce.number().min(1, 'Rate must be at least 1').max(1000, 'Rate must be at most 1000'),
   tag_ids: z.union([
     z.string().transform((v) => [v]),

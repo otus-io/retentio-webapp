@@ -587,6 +587,7 @@
     "fact-added-unsent": "カードを追加しましたが、作成者に送れませんでした。「貢献」から再送できます。"
   },
   "facts-grid": {
+    "field-duplicate": "「{name}」という名前のフィールドは既にあります",
     "duplicates": "先頭列に重複した見出し語が {count} 件あります",
     "duplicates-remove": "重複を削除（1件ずつ残す）",
     "duplicates-next": "次を表示",

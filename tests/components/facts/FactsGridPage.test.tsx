@@ -764,6 +764,19 @@ describe('FactsGridPage', () => {
       expect(updateDeck).toHaveBeenCalledTimes(1)
     })
 
+    it('refuses a name another field already has, ignoring case and spaces, and says why', async () => {
+      renderGrid()
+      let accepted: unknown
+      act(() => { accepted = h.props.onHeaderRename(0, ' back ') })
+      expect(accepted).toBe(false)
+      expect(showFailToast).toHaveBeenCalledWith('facts-grid.field-duplicate')
+      await settle()
+      expect(updateDeck).not.toHaveBeenCalled()
+      // Its own name, differently cased, is still fine.
+      act(() => { accepted = h.props.onHeaderRename(1, 'BACK') })
+      expect(accepted).toBe(true)
+    })
+
     it('reports a failed rename and retries it with the next rename', async () => {
       vi.mocked(updateDeck).mockRejectedValueOnce(new Error('offline'))
       renderGrid()
