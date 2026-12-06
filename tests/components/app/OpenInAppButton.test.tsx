@@ -60,6 +60,18 @@ describe('OpenInAppButton', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it('cancels the TestFlight fallback when the button unmounts', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    const { unmount } = render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    unmount()
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it('renders nothing on desktop', () => {
     mockUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
