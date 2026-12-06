@@ -15,7 +15,7 @@ describe('OpenInAppButton', () => {
 
   it('builds a Chrome intent that falls back to the Play Store', () => {
     expect(androidAppIntentUrl('/decks/shared/src-1')).toBe(
-      'intent://web.retentio.app/decks/shared/src-1#Intent;scheme=https;package=srs.app.retentio;end',
+      'intent://www.retentio.app/decks/shared/src-1#Intent;scheme=https;package=srs.app.retentio;end',
     )
   })
 
