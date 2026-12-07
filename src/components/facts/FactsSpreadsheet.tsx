@@ -35,6 +35,8 @@ export interface FactsSheetApi {
   selectedRows: () => number[]
   /** Highlights these rows (none: no highlight). */
   markRows: (ys: number[]) => void
+  /** Highlights the first-column cells of these rows as duplicate headwords (none: no highlight). */
+  markDuplicates: (ys: number[]) => void
   /** Copies the selection to the clipboard, as Ctrl+C does. */
   copySelection: () => void
   /** Pastes text with its top-left at this cell, as Ctrl+V does (and reported as the user's edit). */
@@ -66,7 +68,8 @@ interface FactsSheetProps {
   onCellsChange: (changes: FactsSheetCellChange[]) => void
   /** Rows the sheet added at `y`: the spare row below the last, or rows a paste ran into. */
   onRowsInsert: (y: number, count: number) => void
-  onHeaderRename: (x: number, title: string) => void
+  /** A new name for a field column; return false to refuse it (the header then keeps its name). */
+  onHeaderRename: (x: number, title: string) => boolean | void
   /** How many whole rows fit on screen, when that changes. */
   onVisibleRowsChange: (rows: number) => void
   onCellContextMenu: (request: FactsSheetMenuRequest) => void
@@ -305,6 +308,10 @@ function sheetApi(lib: Library, worksheet: Worksheet, host: HTMLElement, propsRe
       host.querySelectorAll('.facts-sheet-marked').forEach((row) => row.classList.remove('facts-sheet-marked'))
       ys.forEach((y) => worksheet.rows[y]?.element.classList.add('facts-sheet-marked'))
     },
+    markDuplicates: (ys) => {
+      host.querySelectorAll('.facts-sheet-duplicate').forEach((cell) => cell.classList.remove('facts-sheet-duplicate'))
+      ys.forEach((y) => worksheet.records[y]?.[0]?.element.classList.add('facts-sheet-duplicate'))
+    },
     firstVisibleRow: () => Math.floor(content.scrollTop / (worksheet.rows[0]?.element.offsetHeight || 1)),
   }
   propsRef.current.readOnlyRows.forEach((y) => setReadOnly(y, true))
@@ -392,8 +399,7 @@ export default function FactsSpreadsheet(props: FactsSheetProps) {
     const title = typed.trim()
     const worksheet = worksheetRef.current
     if (save && title && worksheet && title !== worksheet.getHeader(x)) {
-      worksheet.setHeader(x, title)
-      propsRef.current.onHeaderRename(x, title)
+      if (propsRef.current.onHeaderRename(x, title) !== false) worksheet.setHeader(x, title)
     }
     setRenaming(null)
     // The box took the keyboard from the sheet: give it back.

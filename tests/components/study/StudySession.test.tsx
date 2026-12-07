@@ -116,6 +116,12 @@ function endAnimation(el: Element) {
   fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }))
 }
 
+// The back stays mounted (so its media is ready before the flip) but is inert and hidden from assistive tech.
+const expectBackHidden = () => {
+  const face = screen.getByText('hello').closest('[aria-hidden]')!
+  expect(face.getAttribute('aria-hidden')).toBe('true')
+  expect(face.hasAttribute('inert')).toBe(true)
+}
 /** The flip card's wrapper, which carries the enter animation and the hidden-while-leaving state. */
 const cardWrapper = () => screen.getByText('hide-card').closest('.absolute.inset-0')!
 
@@ -139,7 +145,7 @@ describe('StudySession', () => {
 
     expect(await screen.findByText('hola')).toBeTruthy()
     expect(screen.getByTestId('audio').textContent).toBe('a1')
-    expect(screen.queryByText('hello')).toBeNull()
+    expectBackHidden()
     expect(screen.getByText('due-progress:{"cleared":0,"target":5,"percent":"0%"}')).toBeTruthy()
 
     await clickWhenEnabled('show-answer')
@@ -253,7 +259,7 @@ describe('StudySession', () => {
     expect(flipButton.className).toContain('sr-only')
 
     fireEvent.click(screen.getByTestId('audio'))
-    expect(screen.queryByText('hello')).toBeNull()
+    expectBackHidden()
     fireEvent.click(screen.getByText('hola'))
     expect(screen.getByText('hello')).toBeTruthy()
     expect(screen.getByText('hard')).toBeTruthy()
@@ -262,11 +268,11 @@ describe('StudySession', () => {
     expect(flipButton.getAttribute('aria-pressed')).toBe('true')
 
     fireEvent.click(flipButton)
-    expect(screen.queryByText('hello')).toBeNull()
+    expectBackHidden()
     expect(flipButton.getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(screen.getByText('hola'))
     fireEvent.click(screen.getByText('hello'))
-    expect(screen.queryByText('hello')).toBeNull()
+    expectBackHidden()
     expect(screen.getByText('show-answer')).toBeTruthy()
   })
 
@@ -485,6 +491,30 @@ describe('StudySession', () => {
     await act(async () => reload.resolve(withCard(second)))
     expect(screen.getAllByText('adiós')).toHaveLength(1)
     expect(cardWrapper().className).not.toContain('card-enter')
+  })
+
+  it('keeps the card stage and answer area through a slow reload with no card underneath', async () => {
+    const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
+    const review = deferred<unknown>()
+    const reload = deferred<unknown>()
+    actions.getNextCardAction.mockResolvedValueOnce(withCard()).mockReturnValueOnce(reload.promise)
+    actions.reviewCardAction.mockReturnValue(review.promise)
+    const { container } = render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    await clickWhenEnabled('show-answer')
+    await tapScale()
+    await waitFor(() => expect(screen.getByTestId('leaving-card')).toBeTruthy())
+    await act(async () => review.resolve({ success: true }))
+    endAnimation(screen.getByTestId('leaving-card'))
+
+    // The reload is still on its way and nothing is underneath: the stage stays, with the spinner inside it.
+    expect(screen.queryByTestId('leaving-card')).toBeNull()
+    expect(container.querySelector('.h-28')).toBeTruthy()
+    expect(screen.getByRole('status').parentElement!.className).toContain('absolute')
+
+    await act(async () => reload.resolve(withCard(second)))
+    expect(await screen.findByText('adiós')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('flies an easy pick off to the right and restores the card when the review fails', async () => {

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getFactsPage, updateFact } from '@/api/facts'
@@ -36,6 +36,7 @@ const h = vi.hoisted(() => ({
     shiftSelection: vi.fn(),
     selectedRows: vi.fn((): number[] => []),
     markRows: vi.fn(),
+    markDuplicates: vi.fn(),
     copySelection: vi.fn(),
     pasteAt: vi.fn(),
     firstVisibleRow: vi.fn(() => 0),
@@ -78,6 +79,11 @@ vi.mock('@/modules/contributions/auto-send', () => ({
 vi.mock('@/lib/ui', () => ({ showFailToast: vi.fn(), showSuccessToast: vi.fn() }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/components/app/AppTooltip', () => ({ default: ({ children }: { children: ReactNode }) => children }))
+vi.mock('@/components/app/AppButton', () => ({
+  default: ({ children, onPress }: { children: ReactNode, onPress: () => void }) => (
+    <button type="button" onClick={onPress}>{children}</button>
+  ),
+}))
 vi.mock('@/components/app/AppLink', () => ({ default: ({ children }: { children: ReactNode }) => children }))
 function modalMock(name: string) {
   return {
@@ -322,6 +328,101 @@ describe('FactsGridPage', () => {
       expect(h.sheet[1]).toEqual(['typed', ''])
       fit(1)
       expect(h.sheet).toEqual([['f0', 'b'], ['typed', ''], ['', '']])
+    })
+  })
+
+  describe('duplicate headwords', () => {
+    const renderDuplicates = async () => {
+      serverTotal = 3
+      renderGrid(3, deck, [fact('Apple'), fact('apple '), fact('pear')])
+      await ready()
+    }
+
+    it('highlights repeated first-column texts and says how many repeat', async () => {
+      await renderDuplicates()
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 1]))
+      expect(await screen.findByText('facts-grid.duplicates')).toBeTruthy()
+    })
+
+    it('clears them once an edit makes the headwords differ, and ignores other columns', async () => {
+      await renderDuplicates()
+      await screen.findByText('facts-grid.duplicates')
+      edit(0, 1, 'other back')
+      edit(1, 0, 'kiwi')
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([]))
+      expect(screen.queryByText('facts-grid.duplicates')).toBeNull()
+    })
+
+    it('asks before deleting every repeat but the first row of each headword', async () => {
+      serverTotal = 4
+      renderGrid(4, deck, [fact('Apple'), fact('apple '), fact('pear'), fact('APPLE')])
+      await ready()
+      fireEvent.click(await screen.findByText('facts-grid.duplicates-remove'))
+      expect(h.api.markRows).toHaveBeenLastCalledWith([1, 3])
+      expect(h.modals.delete.isOpen).toBe(true)
+      expect(h.modals.delete.deleteCount).toBe(2)
+    })
+
+    it('recounts before removing or stepping, so an edit just made is never acted on stale', async () => {
+      await renderDuplicates()
+      const remove = await screen.findByText('facts-grid.duplicates-remove')
+      const next = screen.getByText('facts-grid.duplicates-next')
+      edit(1, 0, 'kiwi')
+      fireEvent.click(remove)
+      fireEvent.click(next)
+      expect(h.modals.delete.isOpen).toBeFalsy()
+      expect(h.api.focusCell).not.toHaveBeenCalled()
+    })
+
+    it('does not recount after the page is gone', async () => {
+      const view = renderGrid(3, deck, [fact('Apple'), fact('apple '), fact('pear')])
+      serverTotal = 3
+      await ready()
+      await screen.findByText('facts-grid.duplicates')
+      h.api.markDuplicates.mockClear()
+      edit(1, 0, 'kiwi')
+      view.unmount()
+      await settle()
+      expect(h.api.markDuplicates).not.toHaveBeenCalled()
+    })
+
+    it('counts again where the rows are once gaps above new facts close', async () => {
+      serverTotal = 1
+      vi.mocked(addFactsAction).mockResolvedValue({ success: true, data: { newFactIds: ['n1'] } })
+      renderGrid(1)
+      await ready()
+      act(() => h.props.onVisibleRowsChange(10))
+      // Typed three rows down, after two empty rows, with the editor open (the gaps stay): the duplicate of the fact
+      // in row 0 is first counted there.
+      h.api.isEditing.mockReturnValue(true)
+      edit(3, 0, 'f0')
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 3]))
+      h.api.isEditing.mockReturnValue(false)
+      act(() => h.props.onEditEnd())
+      await waitFor(() => expect(h.api.markDuplicates).toHaveBeenLastCalledWith([0, 1]))
+    })
+
+    it('removes by where the rows are now, even when they moved with no recount pending', async () => {
+      await renderDuplicates()
+      await screen.findByText('facts-grid.duplicates-remove')
+      await settle()
+      // A row slips in above the repeat (as when gaps close or rows are inserted): its index is no longer 1.
+      act(() => h.props.onRowsInsert(1, 1))
+      fireEvent.click(screen.getByText('facts-grid.duplicates-remove'))
+      expect(h.api.markRows).toHaveBeenLastCalledWith([2])
+      expect(h.modals.delete.deleteCount).toBe(1)
+    })
+
+    it('steps through the duplicate rows, wrapping around', async () => {
+      await renderDuplicates()
+      const next = await screen.findByText('facts-grid.duplicates-next')
+      fireEvent.click(next)
+      expect(h.api.scrollToRow).toHaveBeenLastCalledWith(0)
+      expect(h.api.focusCell).toHaveBeenLastCalledWith(0, 0)
+      fireEvent.click(next)
+      expect(h.api.focusCell).toHaveBeenLastCalledWith(0, 1)
+      fireEvent.click(next)
+      expect(h.api.focusCell).toHaveBeenLastCalledWith(0, 0)
     })
   })
 
@@ -688,6 +789,19 @@ describe('FactsGridPage', () => {
       act(() => h.props.onHeaderRename(0, 'Word'))
       await settle()
       expect(updateDeck).toHaveBeenCalledTimes(1)
+    })
+
+    it('refuses a name another field already has, ignoring case and spaces, and says why', async () => {
+      renderGrid()
+      let accepted: unknown
+      act(() => { accepted = h.props.onHeaderRename(0, ' back ') })
+      expect(accepted).toBe(false)
+      expect(showFailToast).toHaveBeenCalledWith('facts-grid.field-duplicate')
+      await settle()
+      expect(updateDeck).not.toHaveBeenCalled()
+      // Its own name, differently cased, is still fine.
+      act(() => { accepted = h.props.onHeaderRename(1, 'BACK') })
+      expect(accepted).toBe(true)
     })
 
     it('reports a failed rename and retries it with the next rename', async () => {

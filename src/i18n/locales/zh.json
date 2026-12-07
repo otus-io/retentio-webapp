@@ -593,6 +593,10 @@
     "fact-added-unsent": "卡片已添加，但暂未发送给作者，可在“贡献”中重试。"
   },
   "facts-grid": {
+    "field-duplicate": "已有名为“{name}”的字段",
+    "duplicates": "首列有 {count} 个重复词条",
+    "duplicates-remove": "删除重复项（各保留一个）",
+    "duplicates-next": "查看下一个",
     "save-failed": "无法保存你的修改",
     "load-failed": "无法加载全部卡片，请刷新页面重试。",
     "delete-failed": "无法删除该卡片",

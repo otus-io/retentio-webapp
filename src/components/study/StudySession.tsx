@@ -78,6 +78,11 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const upcoming = result?.card?.next_card ?? null
   // 复习请求进行中、当前卡正在飞出（或已被清空）时，露出垫底的下一张；隐藏/删除不复用上次的预览
   const showPreview = !!preview && isPending && !!reviewedId && (!card || card.id === reviewedId)
+  // Once a card has been shown, the card stage keeps its height through a slow reload, so the page does not jump.
+  const [hadCard, setHadCard] = useState(false)
+  if (card && !hadCard) setHadCard(true)
+  const reloading = hadCard && isPending && !result
+  const showStage = !!card || !!leaving || showPreview || reloading
 
   const load = useCallback((filter: string) => {
     startTransition(async () => {
@@ -201,7 +206,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
 
         <AppError error={error} />
 
-        {!result && isPending && !leaving && !showPreview && (
+        {!result && isPending && !leaving && !showPreview && !reloading && (
           <div className="flex justify-center py-16"><Spinner /></div>
         )}
 
@@ -222,7 +227,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           </Card>
         )}
 
-        {(card || leaving || showPreview) && (
+        {showStage && (
           <div className="relative h-[min(60vh,28rem)]">
             {showPreview && preview && (
               <Card
@@ -257,6 +262,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                 />
               </div>
             )}
+            {reloading && !leaving && !showPreview && (
+              <div className="absolute inset-0 flex items-center justify-center"><Spinner /></div>
+            )}
             {leaving && (
               <div
                 key={`leaving-${leaving.card.id}`}
@@ -285,16 +293,21 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           </div>
         )}
 
-        {card && range && (
-          <StudyAnswerControls
-            revealed={revealed}
-            range={range}
-            interval={interval}
-            onIntervalChange={setIntervalSec}
-            isPending={isPending}
-            onShowAnswer={() => setRevealed(true)}
-            onNext={(seconds) => handleNext(card, range, seconds)}
-          />
+        {showStage && (
+          // Fixed height so flipping, hover and card changes never move the page below the card.
+          <div className="flex h-28 flex-col justify-center">
+            {card && range && (
+              <StudyAnswerControls
+                revealed={revealed}
+                range={range}
+                interval={interval}
+                onIntervalChange={setIntervalSec}
+                isPending={isPending}
+                onShowAnswer={() => setRevealed(true)}
+                onNext={(seconds) => handleNext(card, range, seconds)}
+              />
+            )}
+          </div>
         )}
       </div>
 
