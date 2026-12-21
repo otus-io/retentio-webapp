@@ -73,7 +73,7 @@ vi.mock('lucide-react', () => ({
   RefreshCw: () => <span data-testid="icon-refresh" />,
 }))
 
-import { ANDROID_INSTALL_PATH, TESTFLIGHT_JOIN_URL } from '@/config'
+import { ANDROID_INSTALL_PATH, APP_STORE_URL } from '@/config'
 import HomePage from '@/components/home/HomePage'
 
 interface ObserverStub {
@@ -119,7 +119,6 @@ describe('HomePage', () => {
     expect(screen.getByText('home.cta.subtitle')).toBeDefined()
     expect(screen.getByText('home.cta.button')).toBeDefined()
     expect(screen.getByText('home.cta.androidButton')).toBeDefined()
-    expect(screen.getByText('home.cta.note')).toBeDefined()
   })
 
   it('渲染特性区域', () => {
@@ -158,10 +157,10 @@ describe('HomePage', () => {
     expect(screen.getByText('home.about.description')).toBeDefined()
   })
 
-  it('下载链接指向 TestFlight 与 Android 安装指南', () => {
+  it('下载链接指向 App Store 与 Android 安装指南', () => {
     render(<HomePage />)
     const iosLink = screen.getByText('home.cta.button').closest('a')
-    expect(iosLink?.getAttribute('href')).toBe(TESTFLIGHT_JOIN_URL)
+    expect(iosLink?.getAttribute('href')).toBe(APP_STORE_URL)
     expect(iosLink?.getAttribute('target')).toBe('_blank')
     const androidLink = screen.getByText('home.cta.androidButton').closest('a')
     expect(androidLink?.getAttribute('href')).toBe(ANDROID_INSTALL_PATH)

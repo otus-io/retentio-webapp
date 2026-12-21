@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import OpenInAppButton from '@/components/app/OpenInAppButton'
-import { TESTFLIGHT_JOIN_URL } from '@/config'
+import { APP_STORE_URL } from '@/config'
 import { IOS_FALLBACK_MS, androidAppIntentUrl } from '@/utils/app-link'
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'
@@ -35,7 +35,7 @@ describe('OpenInAppButton', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('opens the app scheme on iOS and falls back to TestFlight if the page stays visible', () => {
+  it('opens the app scheme on iOS and falls back to the App Store if the page stays visible', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
     render(<OpenInAppButton path="/decks/shared/src-1">Open</OpenInAppButton>)
@@ -45,10 +45,10 @@ describe('OpenInAppButton', () => {
     fireEvent.click(link)
     vi.advanceTimersByTime(IOS_FALLBACK_MS)
 
-    expect(assign).toHaveBeenCalledWith(TESTFLIGHT_JOIN_URL)
+    expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
   })
 
-  it('skips the TestFlight fallback when the app took over', () => {
+  it('skips the App Store fallback when the app took over', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
@@ -60,7 +60,7 @@ describe('OpenInAppButton', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('cancels the TestFlight fallback when the button unmounts', () => {
+  it('cancels the App Store fallback when the button unmounts', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
     const { unmount } = render(<OpenInAppButton path="/login">Open</OpenInAppButton>)

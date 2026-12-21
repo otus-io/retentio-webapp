@@ -22,7 +22,7 @@
       "title": "日积跬步，以至千里",
       "titleHighlight": "",
       "subtitle": "一款用于共同构建、持续改进卡组的学习应用——修正错别字、提交贡献，并像版本控制系统一样发布每个版本。",
-      "cta": "加入 TestFlight 测试",
+      "cta": "前往 App Store 下载",
       "learnMore": "了解更多",
       "appPreview": "应用预览"
     },
@@ -98,8 +98,7 @@
       "title": "今天就开始学习",
       "subtitle": "加入数千名正在使用 Rete 的学习者，记住更多，记得更久。",
       "button": "Apple iOS",
-      "androidButton": "Google Android",
-      "note": "iOS 应用目前仍在 TestFlight 公测中。Android 应用目前在 Google Play 测试中。"
+      "androidButton": "Google Android"
     }
   },
   "error": {
@@ -190,7 +189,7 @@
     "verifyEmailSuccess": "邮箱验证成功。",
     "verifyEmailOpenAppHint": "请在手机上打开应用继续。",
     "verifyEmailOpenAppLogin": "在应用中登录",
-    "verifyEmailGetIos": "获取 iOS 应用（TestFlight）",
+    "verifyEmailGetIos": "获取 iOS 应用（App Store）",
     "verifyEmailGetAndroid": "获取 Android 应用",
     "verifyEmailMissingToken": "验证链接缺失或无效。",
     "verifyEmailFailed": "无法验证邮箱，请重试。",
