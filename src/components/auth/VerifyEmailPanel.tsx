@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import {
   LOGIN_PATH,
   ANDROID_INSTALL_PATH,
-  TESTFLIGHT_JOIN_URL,
+  APP_STORE_URL,
   VERIFY_EMAIL_PATH,
 } from '@/config'
 import { verifyEmailAction } from '@/modules/auth/auth.action'
@@ -116,7 +116,7 @@ export default function VerifyEmailPanel({
                   </OpenInAppButton>
                   <div className="flex gap-2">
                     <a
-                      href={TESTFLIGHT_JOIN_URL}
+                      href={APP_STORE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={buttonVariants({ size: 'sm', fullWidth: true, variant: 'ghost' })}

@@ -12,8 +12,8 @@ export const RESET_PASSWORD_PATH = '/reset-password'
 export const VERIFY_EMAIL_PATH = '/verify-email'
 export const JWT_COOKIE_NAME = 'retentio_token'
 export const CONTACT_EMAIL = 'research@retentio.app'
-/** Public TestFlight invite while the iOS app is in beta. */
-export const TESTFLIGHT_JOIN_URL = 'https://testflight.apple.com/join/46KgYyth'
+/** Public App Store listing; Apple redirects each visitor to their own country's store. */
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6786440940'
 /** Guide page explaining how to join Google Play testing and install the Android app. */
 export const ANDROID_INSTALL_PATH = '/guide/get-started/install-android'
 /** Android application id; must match public/.well-known/assetlinks.json. */

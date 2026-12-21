@@ -22,7 +22,7 @@
       "title": "千里の道も一歩から",
       "titleHighlight": "",
       "subtitle": "デッキを共に作り、改善していく学習アプリ。誤字を直し、修正を貢献し、バージョン管理システムのように各バージョンを公開できます。",
-      "cta": "TestFlight に参加",
+      "cta": "App Store でダウンロード",
       "learnMore": "詳しく見る",
       "appPreview": "アプリのプレビュー"
     },
@@ -98,8 +98,7 @@
       "title": "今日から学習を始めよう",
       "subtitle": "すでに Rete を使っている何千人もの学習者に加わり、より多く、より長く覚えましょう。",
       "button": "Apple iOS",
-      "androidButton": "Google Android",
-      "note": "iOS は TestFlight ベータで利用できます。Android は Google Play のテスト版で提供しています。"
+      "androidButton": "Google Android"
     }
   },
   "error": {
@@ -190,7 +189,7 @@
     "verifyEmailSuccess": "メールアドレスの確認が完了しました。",
     "verifyEmailOpenAppHint": "スマホのアプリで続行してください。",
     "verifyEmailOpenAppLogin": "アプリでログイン",
-    "verifyEmailGetIos": "iOSアプリを入手（TestFlight）",
+    "verifyEmailGetIos": "iOSアプリを入手（App Store）",
     "verifyEmailGetAndroid": "Androidアプリを入手",
     "verifyEmailMissingToken": "確認リンクがないか、無効です。",
     "verifyEmailFailed": "メールアドレスを確認できませんでした。もう一度お試しください。",

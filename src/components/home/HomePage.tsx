@@ -10,7 +10,7 @@ import {
 import clsx from 'clsx'
 import AppLink from '@/components/app/AppLink'
 import { AppButtonLink } from '@/components/app/AppButtonLink'
-import { ANDROID_INSTALL_PATH, TESTFLIGHT_JOIN_URL } from '@/config'
+import { ANDROID_INSTALL_PATH, APP_STORE_URL } from '@/config'
 
 function AppleIcon({ className }: { className?: string }) {
   return (
@@ -145,7 +145,7 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
           </p>
           <div className="flex flex-row flex-nowrap items-center justify-center gap-3">
             <a
-              href={TESTFLIGHT_JOIN_URL}
+              href={APP_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 sm:px-8 py-3.5 rounded-xl bg-accent text-white font-medium text-base sm:text-lg hover:opacity-90 transition-opacity whitespace-nowrap"
@@ -161,9 +161,6 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
               {t('home.cta.androidButton')}
             </a>
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-3">
-            {t('home.cta.note')}
-          </p>
         </div>
       </section>
 

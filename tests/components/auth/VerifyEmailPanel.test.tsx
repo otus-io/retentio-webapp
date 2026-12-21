@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { ANDROID_INSTALL_PATH, TESTFLIGHT_JOIN_URL } from '@/config'
+import { ANDROID_INSTALL_PATH, APP_STORE_URL } from '@/config'
 
 const verifyEmailActionMock = vi.fn()
 const replaceStateMock = vi.fn()
@@ -93,7 +93,7 @@ describe('VerifyEmailPanel', () => {
     expect(replaceStateMock.mock.calls.some((call) => String(call[2]).includes('verified='))).toBe(false)
     expect(screen.getByText('verifyEmailOpenAppHint')).toBeDefined()
     expect(screen.getByRole('link', { name: 'verifyEmailGetIos' }).getAttribute('href')).toBe(
-      TESTFLIGHT_JOIN_URL,
+      APP_STORE_URL,
     )
     expect(screen.getByRole('link', { name: 'verifyEmailGetAndroid' }).getAttribute('href')).toBe(
       ANDROID_INSTALL_PATH,
