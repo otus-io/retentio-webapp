@@ -85,6 +85,7 @@ describe('DeckSharedSuggestions', () => {
     fireEvent.click(screen.getByText('accept-all:{"count":3}'))
     await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledWith('accept-refreshed:{"count":2}'))
     expect(actions.acceptSharedSuggestionsAction).toHaveBeenCalledWith('d1', { scope: 'all' })
+    toast.showSuccessToast.mockClear()
     actions.acceptSharedSuggestionsAction.mockResolvedValueOnce(result({ failed: [{}] }))
     fireEvent.click(screen.getByText('accept'))
     await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledWith('accept-failed:{"count":1}'))
