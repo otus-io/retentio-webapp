@@ -3675,6 +3675,20 @@ Success responses use `{ "data": …, "meta": … }` instead (see [Response exam
 
 > **Source of truth:** Handlers in `retentio-backend/api/` (`auth/`, `deck/`). This section reflects the current backend; regenerate or diff against `helpers.Msg("…")` and `RespondWithException` calls when the server changes.
 
+### Shared suggestions
+
+A deck that is not an import gets one grouped inbox item, `type: "shared_suggestion"` (id `shared-{deckId}`, no `reporter`), when a platform signer's verified recording or corrected sentence matches a card. All routes are owner-only, use the **source** deck id, and refuse imports. `{cid}` must be `shared-{deckId}`. The generic `POST …/{cid}/accept` and `PATCH …/{cid}` return `400` for this type.
+
+| Method        | Path                                                                         | Purpose                                                                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` / `PUT` | `/api/decks/{id}/shared-fields`                                              | Read or set `{"suggestions": bool}` (default `true`). `false` stops new entries and hides the item.                                                                                   |
+| `GET`         | `/api/decks/{id}/contributions/{cid}/shared-suggestions?cursor=&limit=`      | Page of open entries (default 20, max 50) with `summary` (`open`, `accepted`, `dismissed`, `withdrawn`) and `next_cursor`. Entries of a signer who is no longer trusted are left out. |
+| `GET`         | `…/shared-suggestions/audio?fact_id=&label=&aspect=audio&side=before\|after` | Streams the card's current recording or the source's published one.                                                                                                                   |
+| `POST`        | `…/shared-suggestions/accept`                                                | Body `{"scope":"entry\|fact\|all","fact_id","label","aspect"}`. Response lists `accepted`, `refreshed` (changed since shown, not applied), `withdrawn` and `failed` entries.          |
+| `POST`        | `…/shared-suggestions/dismiss`                                               | Same body. Returns `{"dismissed": n}`; that content is not offered again for that part.                                                                                               |
+
+Preview items: `fact_id`, `label`, `aspect` (`audio` or `text`), `kind` (`add`, `replace`, or `correct`), `signer`, `source_deck`, `before`/`after` (`audio`, `text`) and, for `correct`, `translation` (the other columns, whose sign-offs accepting removes). Accepting copies the recording into the deck as a new media item, writes the signer's sign-off with `copied_from`, and marks the deck updated (unpublished). A copied sign-off never makes the card a source.
+
 ### HTTP status codes
 
 | Code    | Meaning                                                       | Typical client action                                          |

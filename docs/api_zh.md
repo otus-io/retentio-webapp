@@ -3652,6 +3652,20 @@ QA 走查使用 `GET /api/decks/{id}/facts/ids?unverified_columns=0,2`：按升�
 > **权威来源：** `retentio-backend/api/`（`auth/`、`deck/`）中的 handler。本节反映当前后端；服务端变更时请对照 `helpers.Msg("…")` 与 `RespondWithException` 调用更新文档。
 > **`msg` 为英文：** 后端返回的 `msg` 字符串均为英文（如下表所示）。客户端可直接展示或自行映射为中文 UI 文案。
 
+### 共享建议
+
+非导入卡组在平台签核人已验证的录音或更正后的句子与某张卡片匹配时，会得到一个合并的收件箱条目 `type: "shared_suggestion"`（id 为 `shared-{deckId}`，没有 `reporter`）。所有路由仅限卡组所有者，使用**源**卡组 id，导入卡组会被拒绝。`{cid}` 必须是 `shared-{deckId}`。通用的 `POST …/{cid}/accept` 与 `PATCH …/{cid}` 对该类型返回 `400`。
+
+| 方法          | 路径                                                                         | 用途                                                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET` / `PUT` | `/api/decks/{id}/shared-fields`                                              | 读取或设置 `{"suggestions": bool}`（默认 `true`）。`false` 时不再产生新条目并隐藏该条目。                                                            |
+| `GET`         | `/api/decks/{id}/contributions/{cid}/shared-suggestions?cursor=&limit=`      | 分页返回未处理条目（默认 20，最大 50），含 `summary`（`open`、`accepted`、`dismissed`、`withdrawn`）与 `next_cursor`。签核人不再受信任的条目不显示。 |
+| `GET`         | `…/shared-suggestions/audio?fact_id=&label=&aspect=audio&side=before\|after` | 以流方式返回卡片当前录音或源卡组已发布的录音。                                                                                                       |
+| `POST`        | `…/shared-suggestions/accept`                                                | 请求体 `{"scope":"entry\|fact\|all","fact_id","label","aspect"}`。响应列出 `accepted`、`refreshed`（展示后已变化，未应用）、`withdrawn`、`failed`。  |
+| `POST`        | `…/shared-suggestions/dismiss`                                               | 请求体相同。返回 `{"dismissed": n}`；该部分不会再提供同一内容。                                                                                      |
+
+预览项：`fact_id`、`label`、`aspect`（`audio` 或 `text`）、`kind`（`add`、`replace` 或 `correct`）、`signer`、`source_deck`、`before`/`after`（`audio`、`text`），`correct` 另含 `translation`（其他列，接受后其签核会被移除）。接受时会把录音复制为本卡组的新媒体，写入带 `copied_from` 的签核人签核，并将卡组标记为已更新（未发布）。复制的签核不会使该卡片成为来源。
+
 ### HTTP 状态码
 
 | 代码    | 含义                                                | 客户端建议处理                             |
