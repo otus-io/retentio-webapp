@@ -60,6 +60,22 @@ describe('DeckContributionsInbox', () => {
     expect(actions.getOpenContributionsAction).toHaveBeenCalledWith('s1')
   })
 
+  it('leaves the shared suggestion item to its own sheet, on every page', async () => {
+    const shared = { id: 'shared-s1', type: 'shared_suggestion', source_version: 0 }
+    actions.getOpenContributionsAction
+      .mockResolvedValueOnce(page([shared, edit], true))
+      .mockResolvedValueOnce(page([shared, add], true))
+      .mockResolvedValueOnce(page([shared, meta]))
+    render(<DeckContributionsInbox sourceDeckId="s1" />)
+    await screen.findByText('ada · f1 · v2')
+    expect(screen.queryByText('types.shared_suggestion')).toBeNull()
+    act(() => { fireEvent.click(screen.getByText('load-more')) })
+    await screen.findByText('bo')
+    expect(screen.queryByText('types.shared_suggestion')).toBeNull()
+    await act(async () => fireEvent.click(screen.getByText(/^accept-all:/)))
+    expect(screen.getByText('accept-all-confirm-message:{"count":3}')).toBeTruthy()
+  })
+
   it('names the reporter by display name when they chose one', async () => {
     actions.getOpenContributionsAction.mockResolvedValue(page([{ ...edit, reporter_display_name: 'Ada L.' }]))
     render(<DeckContributionsInbox sourceDeckId="s1" />)

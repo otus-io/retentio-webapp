@@ -62,7 +62,7 @@ describe('DecksCard', () => {
 
   it('keeps menu clicks from starting a study session', () => {
     render(<DecksCard deck={makeDeck()} />)
-    fireEvent.click(screen.getByText('facts,edit,publish,qa,delete'))
+    fireEvent.click(screen.getByText('facts,edit,publish,suggestions,qa,delete'))
     fireEvent.click(screen.getByText('open-outbox'))
     expect(screen.getByTestId('sheet').textContent).toContain('outbox')
     fireEvent.click(screen.getByText('close-sheet'))
@@ -75,7 +75,7 @@ describe('DecksCard', () => {
     expect(screen.getByText('facts,edit,outbox,updates,qa,delete')).toBeTruthy()
     unmount()
     render(<DecksCard deck={makeDeck({ published_version: 2 })} />)
-    expect(screen.getByText('facts,edit,publish,inbox,qa,delete')).toBeTruthy()
+    expect(screen.getByText('facts,edit,publish,inbox,suggestions,qa,delete')).toBeTruthy()
   })
 
   it('shows sharing badges only when there is something to act on, and opens their sheets', () => {

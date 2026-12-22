@@ -16,3 +16,19 @@ describe('crateOrUpdateDeckSchema field names', () => {
     }
   })
 })
+
+describe('crateOrUpdateDeckSchema field tags', () => {
+  const withTags = (field_tags: unknown) =>
+    crateOrUpdateDeckSchema.safeParse({ name: 'Spanish', fields: ['A', 'B'], rate: 20, field_tags })
+
+  it('accepts one tag per field, or none', () => {
+    expect(withTags(['ja', '']).success).toBe(true)
+    expect(withTags(undefined).success).toBe(true)
+  })
+
+  it('refuses a tag list of a different length', () => {
+    const result = withTags(['ja'])
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].path).toEqual(['field_tags'])
+  })
+})

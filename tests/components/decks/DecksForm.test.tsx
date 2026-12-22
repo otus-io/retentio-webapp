@@ -1,0 +1,54 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('@/modules/decks/decks.action', () => ({
+  createDeckAction: vi.fn(),
+  updateDeckAction: vi.fn(),
+  updateImportedDeckAction: vi.fn(),
+}))
+vi.mock('@/components/tags/TagPicker', () => ({ default: () => null }))
+vi.mock('@/components/app/AppBreadcrumbs', () => ({ default: () => null }))
+vi.mock('@/components/app/AppButton', () => ({
+  default: ({ children, onClick }: { children?: React.ReactNode, onClick?: () => void }) => (
+    <button type="button" onClick={onClick}>{children}</button>
+  ),
+}))
+vi.mock('@/components/app/AppInput', () => ({
+  default: ({ name, defaultValue, isReadOnly }: { name?: string, defaultValue?: string, isReadOnly?: boolean }) => (
+    <input name={name} defaultValue={defaultValue} readOnly={isReadOnly} data-testid={name} />
+  ),
+}))
+
+import DecksForm from '@/components/decks/DecksForm'
+import type { Deck } from '@/modules/decks/decks.schema'
+
+const deck = (over: Record<string, unknown> = {}) =>
+  ({ id: 'd1', name: 'Spanish', fields: ['Word', 'Meaning'], rate: 20, tags: [], ...over }) as unknown as Deck
+
+const tagValues = () => screen.getAllByTestId('field_tags').map((i) => (i as HTMLInputElement).value)
+
+describe('DecksForm field tags', () => {
+  it('offers an empty tag per field on a new deck, and one for each added field', () => {
+    render(<DecksForm type="create" data={null} />)
+    expect(tagValues()).toEqual(['', ''])
+    fireEvent.click(screen.getByText('common.add'))
+    expect(tagValues()).toEqual(['', '', ''])
+  })
+
+  it('fills the tags of an existing deck by column', () => {
+    render(<DecksForm type="update" data={deck({ field_tags: ['ja'] })} />)
+    expect(tagValues()).toEqual(['ja', ''])
+  })
+
+  it('treats a deck without tags as untagged', () => {
+    render(<DecksForm type="update" data={deck()} />)
+    expect(tagValues()).toEqual(['', ''])
+  })
+
+  it('does not offer tags on an imported deck', () => {
+    render(<DecksForm type="update" data={deck({ source_deck_id: 's1' })} />)
+    expect(screen.queryAllByTestId('field_tags')).toHaveLength(0)
+  })
+})

@@ -35,6 +35,7 @@ export default function DecksForm({
       data: {
         name: data.name,
         fields: data.fields,
+        field_tags: data.field_tags ?? [],
         rate: data.rate,
         tag_ids: (data.tags ?? []).map((e) => e.id) as string[],
         submissionId: '',
@@ -44,6 +45,7 @@ export default function DecksForm({
       data: {
         name: '',
         fields: ['', ''],
+        field_tags: [] as string[],
         rate: '20',
         tag_ids: [] as string[],
         submissionId: '',
@@ -93,15 +95,16 @@ function DecksFormInner({
 
   const t = useTranslations()
 
-  const [fields, setFields] = useState<{ name: string, id: string }[]>(() => {
+  const [fields, setFields] = useState<{ name: string, tag: string, id: string }[]>(() => {
     if (state?.data?.fields && Array.isArray(state.data.fields) && state.data.fields.length >= 2) {
-      return state.data.fields.map((f: string) => ({ name: f, id: crypto.randomUUID() }))
+      const tags: string[] = Array.isArray(state.data.field_tags) ? state.data.field_tags : []
+      return state.data.fields.map((f: string, i: number) => ({ name: f, tag: tags[i] ?? '', id: crypto.randomUUID() }))
     }
-    return Array.from({ length: 2 }).map(() => ({ name: '', id: crypto.randomUUID() }))
+    return Array.from({ length: 2 }).map(() => ({ name: '', tag: '', id: crypto.randomUUID() }))
   })
 
   function addField() {
-    setFields((prev) => [...prev, { name: '', id: crypto.randomUUID() }])
+    setFields((prev) => [...prev, { name: '', tag: '', id: crypto.randomUUID() }])
   }
 
   const title = type === 'create' ? t('common.create', { name: t('term.decks') }) : t('common.update', { name: t('term.decks') })
@@ -169,6 +172,18 @@ function DecksFormInner({
                       isReadOnly={isImported}
 
                     />
+                    {!isImported && (
+                      <AppInput
+                        label={index === 0 && t('deck-form.field-tags')}
+                        name="field_tags"
+                        aria-label={t('deck-form.field-tags')}
+                        variant="secondary"
+                        className="w-32"
+                        maxLength={32}
+                        defaultValue={field.tag}
+                        placeholder="en"
+                      />
+                    )}
                     {!isImported && (
                       <div className={clsx(index === 0 && 'pt-6')}>
                         <AppButton

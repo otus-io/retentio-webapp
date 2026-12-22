@@ -78,6 +78,18 @@ const overrides: Record<string, (props: Props) => ReactNode> = {
       </div>
     )
   },
+  Switch: ({ children, isSelected, onChange, isDisabled }) => (
+    <label>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={!!isSelected}
+        disabled={!!isDisabled}
+        onChange={() => (onChange as (v: boolean) => void)?.(!isSelected)}
+      />
+      {render(children)}
+    </label>
+  ),
   Spinner: () => <div role="status" />,
   Form: ({ children, action }) => <form action={action as never}>{render(children)}</form>,
 }

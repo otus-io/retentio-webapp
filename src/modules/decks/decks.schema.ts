@@ -23,6 +23,10 @@ export interface Deck {
    */
   fields: string[];
   /**
+   * 每列的匹配标签（与 fields 等长，空字符串表示未标记）
+   */
+  field_tags?: string[];
+  /**
    * 卡组简介（导入卡组为作者的简介）
    */
   description?: string;
@@ -134,6 +138,10 @@ export const crateOrUpdateDeckSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
   fields: z.array(z.string().min(1, 'Field cannot be empty')).min(2, 'At least 2 fields are required')
     .refine((fields) => new Set(fields.map(textKey)).size === fields.length, 'Field names must be unique'),
+  field_tags: z.union([
+    z.string().transform((v) => [v]),
+    z.array(z.string()),
+  ]).optional(),
   rate: z.coerce.number().min(1, 'Rate must be at least 1').max(1000, 'Rate must be at most 1000'),
   tag_ids: z.union([
     z.string().transform((v) => [v]),
@@ -143,6 +151,9 @@ export const crateOrUpdateDeckSchema = z.object({
     z.string().transform((v) => [v]),
     z.array(z.string()),
   ]).optional(),
+}).refine((deck) => !deck.field_tags || deck.field_tags.length === deck.fields.length, {
+  path: ['field_tags'],
+  message: 'Field tags must match the fields',
 })
 
 /**

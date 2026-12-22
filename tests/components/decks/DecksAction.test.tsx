@@ -33,12 +33,13 @@ describe('DecksAction', () => {
 
   it('opens sharing sheets through the callback', () => {
     const onOpenSheet = vi.fn()
-    const actions = ['add-fact', 'publish', 'inbox', 'outbox', 'updates'] as const
+    const actions = ['add-fact', 'publish', 'inbox', 'suggestions', 'outbox', 'updates'] as const
     render(<DecksAction deck={deck} actions={[...actions]} onOpenSheet={onOpenSheet} />)
     for (const [label, kind] of [
       ['deck-menu.add-fact', 'add-fact'],
       ['deck-menu.publish-deck', 'publish'],
       ['deck-menu.contributions-inbox', 'inbox'],
+      ['deck-menu.shared-suggestions', 'suggestions'],
       ['deck-menu.pending-outbox', 'outbox'],
       ['deck-menu.check-updates', 'updates'],
     ]) {

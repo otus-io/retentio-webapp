@@ -5,5 +5,5 @@ import type { Deck } from '@/modules/decks/decks.schema'
 export function deckMenuActions(deck: Deck): DecksActionItem[] {
   if (deck.source_deck_id) return ['facts', 'edit', 'outbox', 'updates', 'qa', 'delete']
   const published = deck.published_version > 0
-  return ['facts', 'edit', 'publish', ...(published ? ['inbox' as const] : []), 'qa', 'delete']
+  return ['facts', 'edit', 'publish', ...(published ? ['inbox' as const] : []), 'suggestions', 'qa', 'delete']
 }

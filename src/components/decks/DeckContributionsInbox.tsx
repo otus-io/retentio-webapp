@@ -18,6 +18,9 @@ import { shownName } from '@/utils/string'
 
 const canAccept = (c: Contribution) => c.type !== 'report'
 
+/** The deck's shared-suggestion item has its own sheet; the generic accept and PATCH refuse it. */
+const ownedHere = (c: Contribution) => c.type !== 'shared_suggestion'
+
 /** Most pages Accept all walks through before confirming (50 contributions each) */
 const MAX_WALK_PAGES = 40
 
@@ -139,7 +142,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
       }
       setError(null)
       served.current = res.data.contributions.length
-      setItems(res.data.contributions)
+      setItems(res.data.contributions.filter(ownedHere))
       setHasMore(res.data.hasMore)
     })
     return () => {
@@ -158,7 +161,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
     served.current += res.data.contributions.length
     // The list can shift between pages, so never show a contribution twice.
     const seen = new Set(current.map((c) => c.id))
-    setItems([...current, ...res.data.contributions.filter((c) => !seen.has(c.id))])
+    setItems([...current, ...res.data.contributions.filter((c) => ownedHere(c) && !seen.has(c.id))])
     setHasMore(res.data.hasMore)
   }
 
@@ -210,7 +213,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
       }
       // The list can shift while paging (others accept or dismiss), so skip anything already loaded.
       const seen = new Set(all.map((c) => c.id))
-      const fresh = res.data.contributions.filter((c) => !seen.has(c.id))
+      const fresh = res.data.contributions.filter((c) => ownedHere(c) && !seen.has(c.id))
       all = [...all, ...fresh]
       served.current += res.data.contributions.length
       serverHasMore = res.data.hasMore

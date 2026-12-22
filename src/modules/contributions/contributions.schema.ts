@@ -10,6 +10,7 @@ export type ContributionType =
   | 'field_rename'
   | 'description_edit'
   | 'report'
+  | 'shared_suggestion'
 
 /** 贡献状态 */
 export type ContributionStatus = 'open' | 'resolved' | 'dismissed' | 'accepted'

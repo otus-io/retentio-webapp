@@ -304,7 +304,8 @@
   },
   "deck-form": {
     "imported-title": "Imported deck restrictions",
-    "imported-description": "This deck follows its source. Its name and fields cannot be changed. You can still adjust the rate and manage your own tags."
+    "imported-description": "This deck follows its source. Its name and fields cannot be changed. You can still adjust the rate and manage your own tags.",
+    "field-tags": "Field tag (optional)"
   },
   "term": {
     "decks": "Decks",
@@ -372,7 +373,8 @@
       "template_add": "Card template addition",
       "field_rename": "Field rename",
       "description_edit": "Description change",
-      "report": "Report"
+      "report": "Report",
+      "shared_suggestion": "Suggested recordings"
     }
   },
   "deck-sharing": {
@@ -509,7 +511,8 @@
     "contributions-inbox": "Contributions",
     "pending-outbox": "Contributions",
     "check-updates": "Check updates",
-    "load-failed": "Couldn't load this"
+    "load-failed": "Couldn't load this",
+    "shared-suggestions": "Suggested recordings"
   },
   "inbox": {
     "accept-all-more-open": "More contributions may still be open. Any not accepted now will show up in the inbox afterwards.",
@@ -603,5 +606,32 @@
     "copy": "Copy",
     "paste": "Paste",
     "paste-blocked": "The browser blocked pasting from the menu. Press Ctrl+V (⌘V on Mac) instead."
+  },
+  "shared-suggestions": {
+    "title": "Suggested recordings",
+    "enable": "Suggest recordings and corrections from trusted signers",
+    "summary": "{open} open · {accepted} accepted · {dismissed} dismissed · {withdrawn} withdrawn",
+    "empty": "No open suggestions",
+    "kind-add": "New recording",
+    "kind-replace": "Better recording",
+    "kind-correct": "Text correction",
+    "kind-same": "Same content",
+    "before": "Now",
+    "after": "Suggested",
+    "no-recording": "No recording",
+    "unsigns": "Accepting removes the sign-off of: {columns}",
+    "from": "Signed off by {signer} in {deck}",
+    "accept": "Accept",
+    "dismiss": "Dismiss",
+    "accept-all": "Accept all ({count})",
+    "dismiss-all": "Dismiss all",
+    "load-more": "Load more",
+    "retry": "Retry",
+    "load-failed": "Couldn't load suggestions",
+    "operation-failed": "Couldn't update the suggestion",
+    "accepted": "{count, plural, =0 {Nothing to accept} =1 {Accepted 1 suggestion} other {Accepted # suggestions}}",
+    "accept-refreshed": "{count, plural, =1 {1 suggestion changed since you saw it and was not applied} other {# suggestions changed since you saw them and were not applied}}",
+    "accept-failed": "{count, plural, =1 {1 suggestion failed} other {# suggestions failed}}",
+    "dismissed": "Suggestion dismissed"
   }
 }

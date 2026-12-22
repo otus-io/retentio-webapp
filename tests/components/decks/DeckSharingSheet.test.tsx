@@ -42,6 +42,10 @@ vi.mock('@/components/decks/DeckContributionsInbox', () => ({
   default: ({ sourceDeckId }: { sourceDeckId: string }) => <div data-testid="inbox">{sourceDeckId}</div>,
 }))
 
+vi.mock('@/components/decks/DeckSharedSuggestions', () => ({
+  default: ({ deckId }: { deckId: string }) => <div data-testid="suggestions">{deckId}</div>,
+}))
+
 import DeckSharingSheet from '@/components/decks/DeckSharingSheet'
 import type { Deck } from '@/modules/decks/decks.schema'
 
@@ -94,6 +98,12 @@ describe('DeckSharingSheet', () => {
     render(<DeckSharingSheet deck={deck()} kind="outbox" onClose={vi.fn()} />)
     expect(screen.getByTestId('outbox')).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('shows the shared suggestions for the deck', () => {
+    render(<DeckSharingSheet deck={deck()} kind="suggestions" onClose={vi.fn()} />)
+    expect(screen.getByText('shared-suggestions')).toBeTruthy()
+    expect(screen.getByTestId('suggestions').textContent).toBe('d1')
   })
 
   it('shows the inbox straight away, fresh for each deck', () => {

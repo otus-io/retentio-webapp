@@ -304,7 +304,8 @@
   },
   "deck-form": {
     "imported-title": "导入卡组限制",
-    "imported-description": "此卡组跟随源卡组，名称和字段不可修改。你仍然可以调整频率并管理自己的标签。"
+    "imported-description": "此卡组跟随源卡组，名称和字段不可修改。你仍然可以调整频率并管理自己的标签。",
+    "field-tags": "字段标签（可选）"
   },
   "term": {
     "decks": "卡组",
@@ -372,7 +373,8 @@
       "template_add": "新增卡片模板",
       "field_rename": "字段重命名",
       "description_edit": "简介修改",
-      "report": "问题报告"
+      "report": "问题报告",
+      "shared_suggestion": "推荐录音"
     }
   },
   "deck-sharing": {
@@ -509,7 +511,8 @@
     "contributions-inbox": "贡献收件箱",
     "pending-outbox": "贡献",
     "check-updates": "检查更新",
-    "load-failed": "加载失败"
+    "load-failed": "加载失败",
+    "shared-suggestions": "推荐录音"
   },
   "inbox": {
     "accept-all-more-open": "可能仍有更多待处理贡献，未被接受的会在之后显示在收件箱中。",
@@ -603,5 +606,32 @@
     "copy": "复制",
     "paste": "粘贴",
     "paste-blocked": "浏览器不允许从菜单粘贴，请按 Ctrl+V（Mac 上为 ⌘V）。"
+  },
+  "shared-suggestions": {
+    "title": "推荐录音",
+    "enable": "接收可信签署人的录音与文本更正建议",
+    "summary": "待处理 {open} · 已接受 {accepted} · 已忽略 {dismissed} · 已撤回 {withdrawn}",
+    "empty": "没有待处理的建议",
+    "kind-add": "新增录音",
+    "kind-replace": "更好的录音",
+    "kind-correct": "文本更正",
+    "kind-same": "内容相同",
+    "before": "当前",
+    "after": "建议",
+    "no-recording": "无录音",
+    "unsigns": "接受后将移除这些列的确认：{columns}",
+    "from": "由 {signer} 在 {deck} 中确认",
+    "accept": "接受",
+    "dismiss": "忽略",
+    "accept-all": "全部接受（{count}）",
+    "dismiss-all": "全部忽略",
+    "load-more": "加载更多",
+    "retry": "重试",
+    "load-failed": "无法加载建议",
+    "operation-failed": "无法更新建议",
+    "accepted": "{count, plural, =0 {没有可接受的建议} other {已接受 # 条建议}}",
+    "accept-refreshed": "{count, plural, other {有 # 条建议在你查看后已变化，未应用}}",
+    "accept-failed": "{count, plural, other {# 条建议失败}}",
+    "dismissed": "已忽略建议"
   }
 }
