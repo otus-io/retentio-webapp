@@ -347,7 +347,8 @@ describe('QaSession', () => {
         .mockResolvedValueOnce(fact('f2', [{ text: 'adiós' }, {}]))
       await startWalk(['f1', 'f2'])
       await screen.findByText('hola')
-      expect(button('verify-next').disabled).toBe(false)
+      // The pre-checked sign-offs land a render after the text, so wait for them.
+      await waitFor(() => expect(button('verify-next').disabled).toBe(false))
       // Unchecking both would empty the record, which the server rejects.
       fireEvent.click(verifiedBoxes()[0])
       fireEvent.click(verifiedBoxes()[1])
