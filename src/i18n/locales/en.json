@@ -262,9 +262,11 @@
     "menu": "Menu",
     "guide": "Guide",
     "early-access": "Early access",
+    
     "background": "Background",
     "what-is-retentio": "What is Rete",
     "read-more": "Our research",
+    
     "key-concepts": "Key Concepts",
     "overview": "Overview",
     "decks": "Decks",
@@ -273,10 +275,12 @@
     "tags": "Tags",
     "install-android": "Install on Android",
     "login-registration": "Login / Registration",
+    
     "get-started": "Get Started",
     "create-your-deck": "Create your deck",
     "start-studying": "Start studying",
     "menus-and-actions": "Menus and actions",
+    
     "adding-editing": "Adding / Editing",
     "create-decks": "Create Decks",
     "deck-name": "Deck name",
@@ -287,9 +291,11 @@
     "add-facts": "Add Facts",
     "edit-facts": "Edit Facts",
     "hide-cards-delete-cards": "Hide Cards / Delete Cards",
+    
     "importing": "Importing",
     "import-an-existing-deck": "Import an existing deck",
     "supported-format": "Supported format",
+    
     "profile": "Profile",
     "avatar-and-username": "Avatar and username",
     "change-language": "Change language",

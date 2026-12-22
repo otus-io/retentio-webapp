@@ -23,6 +23,8 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
   // A tag beyond the first few stays visible and selected.
   const extra = !q && tag && !shown.some(([code]) => code === tag) ? tag : ''
   const valid = TAG_PATTERN.test(q)
+  // A language's own name is not a tag: its listed row already covers it.
+  const isListed = FIELD_TAG_LANGUAGES.some((l) => l.some((s) => s.toLowerCase() === q))
   const extraLanguage = FIELD_TAG_LANGUAGES.find(([code]) => code === extra)
 
   const pick = (next: string) => {
@@ -47,7 +49,7 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
     <>
       <input type="hidden" name="field_tags" data-testid="field_tags" value={tag} readOnly />
       <Popover isOpen={isOpen} onOpenChange={setOpen}>
-        <Popover.Trigger aria-label={t('field-tags')} className="shrink-0 rounded-full bg-default px-3 py-1.5 text-sm">
+        <Popover.Trigger aria-label={`${t('field-tags')}: ${tag || t('tag-add')}`} className="shrink-0 rounded-full bg-default px-3 py-1.5 text-sm">
           {tag || t('tag-add')}
         </Popover.Trigger>
         <Popover.Content>
@@ -67,7 +69,7 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
               {extra && option(extra, extraLanguage ? languageLabel(extraLanguage, locale) : extra)}
               {shown.map((l) => option(l[0], languageLabel(l, locale)))}
               {/* Anything the list does not hold can still be typed. */}
-              {valid && !FIELD_TAG_LANGUAGES.some(([code]) => code === q) && option(q, t('tag-use', { tag: q }))}
+              {valid && !isListed && option(q, t('tag-use', { tag: q }))}
               {shown.length === 0 && !valid && <p className="p-2 text-xs text-muted">{t('tag-invalid')}</p>}
             </div>
           </Popover.Dialog>

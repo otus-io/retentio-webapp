@@ -44,26 +44,20 @@ describe('getDeckUpdateFactService', () => {
 
 describe('getDeckSharingStatusesService', () => {
   it.each([
-    ['only suggestions', ['shared_suggestion'], false, true, 1],
-    ['only contributions', ['edit_fact'], true, false, 1],
-    ['both', ['shared_suggestion', 'edit_fact'], true, true, 1],
-    ['suggestions behind newer contributions', ['edit_fact', 'new_fact', 'shared_suggestion'], true, true, 2],
-    ['many contributions', ['edit_fact', 'new_fact'], true, false, 2],
-  ])('badges each destination: %s', async (_name, types, inbox, suggestions, calls) => {
+    ['a shared suggestion', ['shared_suggestion'], true],
+    ['a contribution', ['edit_fact'], true],
+    ['nothing', [], false],
+  ])('badges the inbox with one check: %s', async (_name, types, open) => {
     vi.mocked(api.getPublishPreview).mockResolvedValue(ok({ has_unpublished_changes: false }))
     vi.mocked(getContributionsService).mockReset()
-    vi.mocked(getContributionsService).mockImplementation(async (_id, params) => ({
-      success: true,
-      data: {
-        contributions: types.filter((t) => !params?.type || t === params.type).slice(0, params?.limit).map((type) => ({ type })),
-      },
-    }) as never)
+    vi.mocked(getContributionsService).mockResolvedValue(
+      { success: true, data: { contributions: types.map((type) => ({ type })) } } as never,
+    )
 
     const statuses = await getDeckSharingStatusesService([{ id: 's', published_version: 1 } as unknown as Deck])
 
-    expect(statuses.s.openContributions).toBe(inbox)
-    expect(!!statuses.s.openSuggestions).toBe(suggestions)
-    expect(getContributionsService).toHaveBeenCalledTimes(calls)
+    expect(statuses.s.openContributions).toBe(open)
+    expect(getContributionsService).toHaveBeenCalledTimes(1)
   })
 
   const deck = (id: string, over: Record<string, unknown> = {}) =>
@@ -99,7 +93,7 @@ describe('getDeckSharingStatusesService', () => {
       s2: { flash: false, openContributions: true },
       draft: { flash: false, openContributions: false },
     })
-    expect(getContributionsService).toHaveBeenCalledWith('s1', { status: 'open', limit: 2 })
+    expect(getContributionsService).toHaveBeenCalledWith('s1', { status: 'open', limit: 1 })
   })
 
   it('shows no badge when a check fails', async () => {

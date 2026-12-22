@@ -13,7 +13,10 @@ import { FIELD_TAG_LANGUAGES } from '@/components/decks/fieldTagLanguages'
 import FieldTagPicker from '@/components/decks/FieldTagPicker'
 
 const posted = () => (screen.getByTestId('field_tags') as HTMLInputElement).value
-const search = (value: string) => fireEvent.change(screen.getByLabelText('tag-search', { selector: 'input' }), { target: { value } })
+const search = (value: string) => {
+  const input = screen.getByLabelText('tag-search', { selector: 'input' })
+  fireEvent.change(input, { target: { value } })
+}
 
 describe('FieldTagPicker', () => {
   it('holds the 29 listed languages, Mandarin in both scripts', () => {
@@ -51,6 +54,13 @@ describe('FieldTagPicker', () => {
     fireEvent.click(screen.getByText('tag-use:th'))
     expect(posted()).toBe('th')
     expect(screen.getByRole('button', { name: 'th', pressed: true })).toBeTruthy()
+  })
+
+  it('does not offer a language name as a tag of its own', () => {
+    render(<FieldTagPicker />)
+    search('Korean')
+    expect(screen.getByText('Korean · 한국어')).toBeTruthy()
+    expect(screen.queryByText('tag-use:korean')).toBeNull()
   })
 
   it.each([['zh', '日语 · 日本語'], ['ja', '日本語']])('names languages for the %s app', (current, label) => {

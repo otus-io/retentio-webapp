@@ -78,20 +78,6 @@ describe('DecksCard', () => {
     expect(screen.getByText('facts,edit,publish,inbox,qa,delete')).toBeTruthy()
   })
 
-  it.each([
-    [false, true],
-    [true, true],
-  ])('opens the one inbox: contributions %s, suggestions %s', (openContributions, openSuggestions) => {
-    render(
-      <DecksCard
-        deck={makeDeck({ published_version: 2 })}
-        sharing={{ flash: false, openContributions, openSuggestions }}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'deck-menu.contributions-inbox' }))
-    expect(screen.getByTestId('sheet').textContent).toContain('inbox')
-  })
-
   it('shows sharing badges only when there is something to act on, and opens their sheets', () => {
     const { unmount } = render(
       <DecksCard deck={makeDeck({ published_version: 2 })} sharing={{ flash: true, openContributions: true }} />,

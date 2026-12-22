@@ -262,9 +262,11 @@
     "menu": "菜单",
     "guide": "指南",
     "early-access": "抢先体验",
+
     "background": "背景",
     "what-is-retentio": "什么是 Rete",
     "read-more": "我们的研究",
+    
     "key-concepts": "核心概念",
     "overview": "概览",
     "decks": "卡组",
@@ -273,10 +275,12 @@
     "tags": "标签",
     "install-android": "安装 Android 版",
     "login-registration": "登录与注册",
+    
     "get-started": "快速开始",
     "create-your-deck": "创建卡组",
     "start-studying": "开始学习",
     "menus-and-actions": "菜单与操作",
+    
     "adding-editing": "添加与编辑",
     "create-decks": "创建卡组",
     "deck-name": "卡组名称",
@@ -287,9 +291,11 @@
     "add-facts": "添加词条",
     "edit-facts": "编辑词条",
     "hide-cards-delete-cards": "隐藏与删除卡片",
+    
     "importing": "导入",
     "import-an-existing-deck": "导入已有卡组",
     "supported-format": "支持的格式",
+    
     "profile": "个人资料",
     "avatar-and-username": "头像与用户名",
     "change-language": "更改语言",

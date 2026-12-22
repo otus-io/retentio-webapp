@@ -35,7 +35,7 @@ export default function DeckBadges({ deck, sharing, onOpenSheet }: DeckBadgesPro
   const publishedSource = !imported && deck.published_version > 0
   return (
     <>
-      {publishedSource && (sharing?.openContributions || sharing?.openSuggestions) && (
+      {publishedSource && sharing?.openContributions && (
         <DeckBadge label={t('deck-menu.contributions-inbox')} onPress={() => onOpenSheet('inbox')}>
           <Inbox className="size-4" />
         </DeckBadge>

@@ -156,27 +156,15 @@ export async function getDeckUpdateFactService(importId: string, factId: string)
   }
 }
 
-/**
- * 源卡组待处理项。每个卡组最多一条共享建议，取两条即可判断收件箱；
- * 只有两条都是贡献时，才按类型再查建议。
- */
-async function getOpenInbox(deckId: string): Promise<Pick<DeckSharingStatus, 'openContributions' | 'openSuggestions'>> {
-  const res = await getContributionsService(deckId, { status: 'open', limit: 2 })
-  const rows = res.success ? res.data.contributions : []
-  let suggestions = rows.some((c) => c.type === 'shared_suggestion')
-  if (!suggestions && rows.length === 2) {
-    const item = await getContributionsService(deckId, { status: 'open', type: 'shared_suggestion', limit: 1 })
-    suggestions = item.success && item.data.contributions.length > 0
-  }
-  return {
-    openContributions: rows.some((c) => c.type !== 'shared_suggestion'),
-    ...(suggestions && { openSuggestions: true }),
-  }
+/** 源卡组收件箱里有没有待处理项（贡献或共享建议，两者共用一个入口）。 */
+async function hasOpenInbox(deckId: string): Promise<boolean> {
+  const res = await getContributionsService(deckId, { status: 'open', limit: 1 })
+  return res.success && res.data.contributions.length > 0
 }
 
 /**
  * My Decks 卡片提醒，规则同移动端：导入卡组有更新、源卡组有未发布更改时闪烁；
- * 源卡组有待处理贡献时显示收件箱，有共享建议时显示建议入口。
+ * 源卡组收件箱有待处理项时显示收件箱。
  * 请求失败时不提醒。
  */
 export async function getDeckSharingStatusesService(decks: Deck[]): Promise<Record<string, DeckSharingStatus>> {
@@ -195,11 +183,11 @@ export async function getDeckSharingStatusesService(decks: Deck[]): Promise<Reco
       if (deck.published_version <= 0) return [deck.id, { flash: false, openContributions: false }]
       const [preview, inbox] = await Promise.all([
         getPublishPreviewService(deck.id),
-        getOpenInbox(deck.id),
+        hasOpenInbox(deck.id),
       ])
       return [deck.id, {
         flash: preview.success && preview.data.has_unpublished_changes,
-        ...inbox,
+        openContributions: inbox,
       }]
     }))
     return Object.fromEntries(entries)
