@@ -119,6 +119,10 @@ export interface Contribution {
   proposed_fields?: string[]
   /** 提交时的原始字段名称 */
   reported_fields?: string[]
+  /** 建议的列标签，每列一个 */
+  proposed_field_tags?: string[]
+  /** 提交时的原始列标签 */
+  reported_field_tags?: string[]
   /** 建议的卡组简介 */
   proposed_description?: string
   /** 提交时的原始卡组简介 */
@@ -197,6 +201,8 @@ export interface SubmitTemplateContributionDTO {
 export interface SubmitFieldRenameContributionDTO {
   /** 建议的字段名称 */
   proposed_fields: string[]
+  /** 建议的列标签，每列一个；不建议改标签时省略 */
+  proposed_field_tags?: string[]
   /** 留言 */
   message?: string
 }
@@ -224,6 +230,7 @@ export type PendingDeckContribution = {
   kind: 'field_rename'
   preview: string
   proposedFields: string[]
+  proposedFieldTags?: string[]
   message?: string
   savedAt: string
 } | {

@@ -7,6 +7,7 @@ import { useState } from 'react'
 import AppButton from '@/components/app/AppButton'
 import AppInput from '@/components/app/AppInput'
 import AppTextarea from '@/components/app/AppTextarea'
+import FieldTagPicker from '@/components/decks/FieldTagPicker'
 import type { PendingDeckContribution } from '@/modules/contributions/contributions.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
 
@@ -38,6 +39,10 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
   const [proposedFields, setProposedFields] = useState(
     existing?.kind === 'field_rename' ? existing.proposedFields : deck.fields,
   )
+  const currentTags = deck.fields.map((_, index) => deck.field_tags?.[index] ?? '')
+  const [proposedTags, setProposedTags] = useState(
+    (existing?.kind === 'field_rename' ? existing.proposedFieldTags : undefined) ?? currentTags,
+  )
   const [addTagsInput, setAddTagsInput] = useState(existing?.kind === 'deck_tags' ? existing.addTags.join(', ') : '')
   const [removeTagsInput, setRemoveTagsInput] = useState(existing?.kind === 'deck_tags' ? existing.removeTags.join(', ') : '')
   const currentDescription = deck.description ?? ''
@@ -46,6 +51,7 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
   )
   const [message, setMessage] = useState(existing?.kind === kind ? existing.message ?? '' : '')
   const fieldsChanged = proposedFields.some((field, index) => field.trim() !== deck.fields[index])
+  const tagsChanged = proposedTags.some((tag, index) => tag !== currentTags[index])
   const fieldsValid = proposedFields.every((field) => field.trim().length > 0)
   const hasTagChanges = parseTags(addTagsInput).length > 0 || parseTags(removeTagsInput).length > 0
   const description = proposedDescription.trim()
@@ -53,7 +59,7 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
     && new TextEncoder().encode(description).length <= MAX_DESCRIPTION_BYTES
     && description !== currentDescription.trim()
   const canSave = kind === 'field_rename'
-    ? fieldsChanged && fieldsValid
+    ? (fieldsChanged || tagsChanged) && fieldsValid
     : kind === 'description_edit' ? descriptionValid : hasTagChanges
   const note = message.trim() ? { message: message.trim() } : {}
 
@@ -63,8 +69,9 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
       onSave({
         id: 'field_rename',
         kind: 'field_rename',
-        preview: fields.join(' · '),
+        preview: fields.map((field, index) => proposedTags[index] ? `${field} (${proposedTags[index]})` : field).join(' · '),
         proposedFields: fields,
+        ...(tagsChanged ? { proposedFieldTags: proposedTags } : {}),
         ...note,
         savedAt: new Date().toISOString(),
       })
@@ -115,12 +122,20 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
                     value={field}
                     inputProps={{ variant: 'secondary' }}
                   />
-                  <AppInput
-                    label={t('contributions.suggested-field', { number: index + 1 })}
-                    value={proposedFields[index] ?? ''}
-                    onChange={(value) => setProposedFields((current) => current.map((item, itemIndex) => itemIndex === index ? value : item))}
-                    inputProps={{ variant: 'secondary' }}
-                  />
+                  <div className="flex items-end gap-2">
+                    <div className="min-w-0 flex-1">
+                      <AppInput
+                        label={t('contributions.suggested-field', { number: index + 1 })}
+                        value={proposedFields[index] ?? ''}
+                        onChange={(value) => setProposedFields((current) => current.map((item, itemIndex) => itemIndex === index ? value : item))}
+                        inputProps={{ variant: 'secondary' }}
+                      />
+                    </div>
+                    <FieldTagPicker
+                      defaultValue={proposedTags[index]}
+                      onChange={(tag) => setProposedTags((current) => current.map((item, itemIndex) => itemIndex === index ? tag : item))}
+                    />
+                  </div>
                 </div>
               ))
               : kind === 'description_edit'

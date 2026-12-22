@@ -11,7 +11,10 @@ import { useState } from 'react'
 const TAG_PATTERN = /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/
 
 /** A column's match tag, shown beside its name and picked by language. Posts as `field_tags`. */
-export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: string }) {
+export default function FieldTagPicker({ defaultValue = '', onChange }: {
+  defaultValue?: string
+  onChange?: (tag: string) => void
+}) {
   const t = useTranslations('deck-form')
   const locale = useLocale()
   const [tag, setTag] = useState(defaultValue)
@@ -31,6 +34,7 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
 
   const pick = (next: string) => {
     setTag(next)
+    onChange?.(next)
     setQuery('')
     setOpen(false)
   }

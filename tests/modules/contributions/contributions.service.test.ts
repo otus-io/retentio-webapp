@@ -44,6 +44,7 @@ describe('submitDeckContributionsBatchService', () => {
       id: 'field_rename',
       kind: 'field_rename',
       proposedFields: ['Word'],
+      proposedFieldTags: ['ja'],
     } as unknown as PendingDeckContribution
 
     const res = await submitDeckContributionsBatchService('import-1', [tags, rename], 'Thanks!')
@@ -51,11 +52,11 @@ describe('submitDeckContributionsBatchService', () => {
     expect(vi.mocked(contributionsApi.submitDeckTagContribution).mock.lastCall?.[1])
       .toEqual({ add_tags: ['a'], remove_tags: ['b'], message: 'Thanks!' })
     expect(vi.mocked(contributionsApi.submitFieldRenameContribution).mock.lastCall?.[1])
-      .toEqual({ proposed_fields: ['Word'], message: 'Thanks!' })
+      .toEqual({ proposed_fields: ['Word'], proposed_field_tags: ['ja'], message: 'Thanks!' })
 
     await submitDeckContributionsBatchService('import-1', [rename])
     expect(vi.mocked(contributionsApi.submitFieldRenameContribution).mock.lastCall?.[1])
-      .toEqual({ proposed_fields: ['Word'] })
+      .toEqual({ proposed_fields: ['Word'], proposed_field_tags: ['ja'] })
   })
 
   it('sends a description suggestion with its own note unless the batch has one', async () => {

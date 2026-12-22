@@ -44,3 +44,9 @@ export function languageLabel([, en, zh, ja, native]: typeof FIELD_TAG_LANGUAGES
   const name = locale === 'zh' ? zh : locale === 'ja' ? ja : en
   return name === native ? name : `${name} · ${native}`
 }
+
+/** The name of a tag in `locale`, or the tag itself when the list has none. */
+export function fieldTagName(tag: string, locale: string) {
+  const language = FIELD_TAG_LANGUAGES.find(([code]) => code === tag)
+  return language ? languageLabel(language, locale) : tag
+}

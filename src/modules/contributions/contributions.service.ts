@@ -108,6 +108,7 @@ export async function submitDeckContributionsBatchService(
         : contribution.kind === 'field_rename'
           ? await submitFieldRenameContributionService(importDeckId, {
             proposed_fields: contribution.proposedFields,
+            proposed_field_tags: contribution.proposedFieldTags,
             ...note,
           })
           : contribution.kind === 'description_edit'

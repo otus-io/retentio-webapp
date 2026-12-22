@@ -2,6 +2,7 @@
 
 import AppButton from '@/components/app/AppButton'
 import RubyText from '@/components/app/RubyText'
+import { fieldTagName } from '@/components/decks/fieldTagLanguages'
 import { showFailToast, showSuccessToast } from '@/lib/ui'
 import {
   acceptContributionAction,
@@ -12,7 +13,7 @@ import type { Contribution } from '@/modules/contributions/contributions.schema'
 import type { Entry } from '@/modules/facts/facts.schema'
 import { AlertDialog, Spinner } from '@heroui/react'
 import { Inbox } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { shownName } from '@/utils/string'
 
@@ -37,6 +38,17 @@ function DiffLabel({ children, accent = false }: { children: string, accent?: bo
 /** What the contribution changes: entries before/after (or proposed/reported), field names and tags. */
 function ContributionDiff({ c }: { c: Contribution }) {
   const t = useTranslations('inbox')
+  const tForm = useTranslations('deck-form')
+  const locale = useLocale()
+  const tagName = (tag: string) => tag ? fieldTagName(tag, locale) : tForm('tag-none')
+  const retagged = (c.proposed_field_tags ?? []).flatMap((tag, index) => {
+    const reported = c.reported_field_tags?.[index]
+    return reported === undefined || reported === tag
+      ? []
+      : [`${c.proposed_fields?.[index] ?? ''}: ${tagName(reported)} → ${tagName(tag)}`]
+  })
+  // A suggestion of tags alone repeats the names: show only the tags.
+  const renamed = c.proposed_fields?.join('\n') !== c.reported_fields?.join('\n')
   const before = c.reported_fact?.entries ?? []
   const after = c.proposed_entries ?? []
   const beforeAfter = c.type === 'fact_edit' || (before.length > 0 && after.length > 0)
@@ -75,7 +87,8 @@ function ContributionDiff({ c }: { c: Contribution }) {
       {fields && (
         <div>
           <DiffLabel>{t('fields')}</DiffLabel>
-          <p>{`${c.reported_fields?.join(' · ') || '—'} → ${c.proposed_fields?.join(' · ') || '—'}`}</p>
+          {renamed && <p>{`${c.reported_fields?.join(' · ') || '—'} → ${c.proposed_fields?.join(' · ') || '—'}`}</p>}
+          {retagged.map((line, index) => <p key={index}>{line}</p>)}
         </div>
       )}
       {description && (

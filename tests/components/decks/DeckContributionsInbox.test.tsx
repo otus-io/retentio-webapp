@@ -10,6 +10,7 @@ const toast = vi.hoisted(() => ({ showSuccessToast: vi.fn(), showFailToast: vi.f
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     (values ? `${key}:${JSON.stringify(values)}` : key),
 }))
@@ -92,6 +93,26 @@ describe('DeckContributionsInbox', () => {
     expect(screen.getByText('before: Old text')).toBeTruthy()
     expect(screen.getByText('after: Better text')).toBeTruthy()
     expect(screen.getAllByText('description')).toHaveLength(2)
+  })
+
+  it('names each column whose tag would change', async () => {
+    const retag = {
+      id: 'c5', type: 'field_rename', reporter: 'ed', source_version: 1,
+      reported_fields: ['Front', 'Back'], proposed_fields: ['Front', 'Back'],
+      reported_field_tags: ['', 'en'], proposed_field_tags: ['ja', ''],
+    }
+    const short = {
+      id: 'c6', type: 'field_rename', reporter: 'fi', source_version: 1,
+      proposed_field_tags: ['xx', 'ko'], reported_field_tags: [''],
+      proposed_fields: [], reported_fields: ['A'],
+    }
+    actions.getOpenContributionsAction.mockResolvedValue(page([retag, short]))
+    render(<DeckContributionsInbox sourceDeckId="s1" />)
+    expect(await screen.findByText('Front: tag-none → Japanese · 日本語')).toBeTruthy()
+    expect(screen.getByText('Back: English → tag-none')).toBeTruthy()
+    // A column without a published tag to compare is skipped; unchanged names are not repeated.
+    expect(screen.getByText(': tag-none → xx')).toBeTruthy()
+    expect(screen.queryByText('Front · Back → Front · Back')).toBeNull()
   })
 
   it('shows ruby in a proposed new fact', async () => {
