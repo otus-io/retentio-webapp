@@ -40,4 +40,24 @@ describe('updateDeckAction field tags', () => {
     ]))
     expect(service.updateDeckService.mock.calls[0][1].field_tags).toEqual(['ja', 'en'])
   })
+
+  it('hands the form its tags back when the update is refused', async () => {
+    const invalid = await updateDeckAction('d1', undefined, form([
+      ['name', 'Spanish'],
+      ['fields', 'Word'],
+      ['fields', 'word'],
+      ['rate', '20'],
+      ['field_tags', 'ja'],
+      ['field_tags', ''],
+      ['saved_field_tags', 'ja'],
+      ['saved_field_tags', ''],
+    ]))
+    expect(invalid?.data?.field_tags).toEqual(['ja', ''])
+
+    service.updateDeckService.mockResolvedValue({ success: false, message: 'boom' })
+    const failed = await updateDeckAction('d1', undefined, form([
+      ...base, ['field_tags', 'ja'], ['field_tags', ''], ['saved_field_tags', 'ja'], ['saved_field_tags', ''],
+    ]))
+    expect(failed?.data?.field_tags).toEqual(['ja', ''])
+  })
 })

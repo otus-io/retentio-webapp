@@ -41,9 +41,11 @@ export const createDeckAction: ActionFunction = async (_, formData) => {
  */
 export const updateDeckAction: ActionFunctionPayload<string> = async (deckId, _, formData) => {
   const data = formDataToObject(formData)
-  dropUnchangedFieldTags(data)
   data['submissionId'] = crypto.randomUUID()
-  const result = crateOrUpdateDeckSchema.safeParse(data)
+  // The form is shown again with `data` on failure, so only the request drops the tags.
+  const payload = { ...data }
+  dropUnchangedFieldTags(payload)
+  const result = crateOrUpdateDeckSchema.safeParse(payload)
   if (!result.success) {
     return {
       validationErrors: z.flattenError(result.error).fieldErrors,
