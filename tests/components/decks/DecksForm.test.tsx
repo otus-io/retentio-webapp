@@ -51,4 +51,18 @@ describe('DecksForm field tags', () => {
     render(<DecksForm type="update" data={deck({ source_deck_id: 's1' })} />)
     expect(screen.queryAllByTestId('field_tags')).toHaveLength(0)
   })
+
+  it('records the saved tags of an own deck so an unchanged save can leave them out', () => {
+    const { container } = render(<DecksForm type="update" data={deck({ field_tags: ['ja'] })} />)
+    const saved = [...container.querySelectorAll('input[name="saved_field_tags"]')]
+    expect(saved.map((i) => (i as HTMLInputElement).value)).toEqual(['ja', ''])
+  })
+
+  it('records nothing on a new or imported deck', () => {
+    const created = render(<DecksForm type="create" data={null} />)
+    expect(created.container.querySelectorAll('input[name="saved_field_tags"]')).toHaveLength(0)
+    created.unmount()
+    const imported = render(<DecksForm type="update" data={deck({ source_deck_id: 's1' })} />)
+    expect(imported.container.querySelectorAll('input[name="saved_field_tags"]')).toHaveLength(0)
+  })
 })

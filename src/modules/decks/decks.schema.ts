@@ -157,6 +157,20 @@ export const crateOrUpdateDeckSchema = z.object({
 })
 
 /**
+ * An update whose tags and column count match what the form was opened with
+ * leaves `field_tags` out, so a form opened earlier cannot overwrite tags saved
+ * from another session. `saved_field_tags` (one hidden input per column) is
+ * consumed here either way.
+ */
+export function dropUnchangedFieldTags(data: Record<string, unknown>) {
+  const list = (v: unknown) => (v == null ? [] : Array.isArray(v) ? v : [v]).map((t) => String(t).trim().toLowerCase())
+  const saved = list(data.saved_field_tags)
+  delete data.saved_field_tags
+  const next = list(data.field_tags)
+  if (next.length === saved.length && next.every((t, i) => t === saved[i])) delete data.field_tags
+}
+
+/**
  * 创建或更新卡组请求 DTO
  */
 export type CreateOrUpdateDeckDTO = z.infer<typeof crateOrUpdateDeckSchema>

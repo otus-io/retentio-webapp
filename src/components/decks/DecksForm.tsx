@@ -69,6 +69,9 @@ export default function DecksForm({
       isPending={isPending}
       type={type}
       isImported={isImported}
+      savedFieldTags={type === 'update' && !isImported
+        ? data.fields.map((_, i) => data.field_tags?.[i] ?? '')
+        : undefined}
     />
   )
 }
@@ -79,12 +82,15 @@ function DecksFormInner({
   action,
   isPending,
   isImported,
+  savedFieldTags,
 }: {
   state: ActionState<any> | null,
   action: (payload: FormData) => void,
   isPending: boolean,
   type: DecksCreateFormProps['type']
   isImported: boolean
+  /** The tags as saved, one per column, so an unchanged save can leave them out. */
+  savedFieldTags?: string[]
 }) {
 
   const defaultTagIds =
@@ -148,6 +154,9 @@ function DecksFormInner({
             validationErrors={state?.validationErrors}
           >
             <Card.Content>
+              {savedFieldTags?.map((tag, i) => (
+                <input key={i} type="hidden" name="saved_field_tags" value={tag} />
+              ))}
               <AppInput
                 label={t('term.name')}
                 name="name"

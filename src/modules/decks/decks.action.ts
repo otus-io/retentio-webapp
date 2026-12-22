@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import z from 'zod'
 import { formatErrorMessage, formDataToObject } from '@/utils/format'
-import { crateOrUpdateDeckSchema, updateImportedDeckSchema } from '@/modules/decks/decks.schema'
+import { crateOrUpdateDeckSchema, dropUnchangedFieldTags, updateImportedDeckSchema } from '@/modules/decks/decks.schema'
 import {
   createDeckService,
   deleteDeckService,
@@ -41,6 +41,7 @@ export const createDeckAction: ActionFunction = async (_, formData) => {
  */
 export const updateDeckAction: ActionFunctionPayload<string> = async (deckId, _, formData) => {
   const data = formDataToObject(formData)
+  dropUnchangedFieldTags(data)
   data['submissionId'] = crypto.randomUUID()
   const result = crateOrUpdateDeckSchema.safeParse(data)
   if (!result.success) {
