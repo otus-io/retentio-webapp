@@ -96,6 +96,13 @@ describe('getDeckSharingStatusesService', () => {
     expect(getContributionsService).toHaveBeenCalledWith('s1', { status: 'open', limit: 1 })
   })
 
+  it('badges a never-published deck with something open', async () => {
+    vi.mocked(getContributionsService)
+      .mockResolvedValue({ success: true, data: { contributions: [{ id: 'c1' }] } } as never)
+    expect(await getDeckSharingStatusesService([deck('draft')]))
+      .toEqual({ draft: { flash: false, openContributions: true } })
+  })
+
   it('shows no badge when a check fails', async () => {
     vi.mocked(api.getDeckUpdatesSummary).mockRejectedValueOnce(new Error('network'))
     vi.mocked(api.getPublishPreview).mockRejectedValueOnce(new Error('network'))

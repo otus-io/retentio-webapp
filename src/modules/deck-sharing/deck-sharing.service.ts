@@ -180,7 +180,10 @@ export async function getDeckSharingStatusesService(decks: Deck[]): Promise<Reco
         )
         return [deck.id, { flash, openContributions: false }]
       }
-      if (deck.published_version <= 0) return [deck.id, { flash: false, openContributions: false }]
+      // Verified matches can wait on a deck that was never published.
+      if (deck.published_version <= 0) {
+        return [deck.id, { flash: false, openContributions: await hasOpenInbox(deck.id) }]
+      }
       const [preview, inbox] = await Promise.all([
         getPublishPreviewService(deck.id),
         hasOpenInbox(deck.id),

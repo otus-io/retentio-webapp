@@ -52,6 +52,12 @@ describe('dropUnchangedFieldTags', () => {
     expect(run({ field_tags: ['ja', '', ''], saved_field_tags: ['ja', ''] }).field_tags).toEqual(['ja', '', ''])
   })
 
+  it('keeps tags that do not fit the columns, for the schema to refuse', () => {
+    const tags = ['ja', '']
+    expect(run({ fields: ['a', 'b', 'c'], field_tags: tags, saved_field_tags: tags }).field_tags).toEqual(tags)
+    expect(run({ fields: ['a', 'b'], field_tags: tags, saved_field_tags: tags }).field_tags).toBeUndefined()
+  })
+
   it('keeps tags when there is no saved copy to compare with', () => {
     expect(run({ field_tags: ['ja', ''] }).field_tags).toEqual(['ja', ''])
     expect(run({ field_tags: 'ja' }).field_tags).toBe('ja')

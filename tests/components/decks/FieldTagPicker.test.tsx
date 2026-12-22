@@ -1,9 +1,26 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 const locale = vi.hoisted(() => ({ current: 'en' }))
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
+vi.mock('@/components/app/AppButton', () => ({
+  default: ({ children, onPress, ...rest }: { children?: ReactNode, onPress?: () => void }) => (
+    <button type="button" aria-pressed={(rest as { 'aria-pressed'?: boolean })['aria-pressed']} onClick={onPress}>
+      {children}
+    </button>
+  ),
+}))
+vi.mock('@/components/app/AppInput', () => ({
+  default: ({ value, onChange, ...rest }: { value: string, onChange: (v: string) => void }) => (
+    <input
+      aria-label={(rest as { 'aria-label'?: string })['aria-label']}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  ),
+}))
 vi.mock('next-intl', () => ({
   useLocale: () => locale.current,
   useTranslations: () => (key: string, values?: { tag?: string }) => (values?.tag ? `${key}:${values.tag}` : key),

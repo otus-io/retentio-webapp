@@ -167,7 +167,9 @@ export function dropUnchangedFieldTags(data: Record<string, unknown>) {
   const saved = list(data.saved_field_tags)
   delete data.saved_field_tags
   const next = list(data.field_tags)
-  if (next.length === saved.length && next.every((t, i) => t === saved[i])) delete data.field_tags
+  // A vector that does not fit the columns is left for the schema to refuse.
+  const fits = data.fields == null || [data.fields].flat().length === next.length
+  if (fits && next.length === saved.length && next.every((t, i) => t === saved[i])) delete data.field_tags
 }
 
 /**

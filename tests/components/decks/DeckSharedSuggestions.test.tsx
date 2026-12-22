@@ -118,6 +118,24 @@ describe('DeckSharedSuggestions', () => {
     await waitFor(() => expect(toast.showSuccessToast).toHaveBeenCalledWith('accepted:{"count":0}'))
   })
 
+  it('reports every outcome of one accept', async () => {
+    actions.getSharedSuggestionsAction.mockResolvedValue(page([add]))
+    actions.acceptSharedSuggestionsAction.mockResolvedValue(
+      result({ accepted: [], failed: [{}], refreshed: [{}], withdrawn: [{}] }),
+    )
+    render(<DeckSharedSuggestions deckId="d1" />)
+    await screen.findByText('kind-add · Word')
+    fireEvent.click(screen.getByText('accept-all:{"count":3}'))
+    await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledTimes(3))
+    expect(toast.showSuccessToast).not.toHaveBeenCalled()
+  })
+
+  it('offers the intake switch while the list is still loading', async () => {
+    actions.getSharedSuggestionsAction.mockReturnValue(new Promise(() => {}))
+    render(<DeckSharedSuggestions deckId="d1" />)
+    expect(await screen.findByRole('switch')).toBeTruthy()
+  })
+
   it('reports a failed accept or dismiss and keeps the list', async () => {
     actions.getSharedSuggestionsAction.mockResolvedValue(page([add]))
     actions.acceptSharedSuggestionsAction.mockResolvedValue({ success: false, error: 'bad' })

@@ -149,9 +149,11 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
       // What was applied is reported even when other entries were not.
       if (out.accepted.length) showSuccessToast(t('accepted', { count: out.accepted.length }))
       if (out.failed.length) showFailToast(t('accept-failed', { count: out.failed.length }))
-      else if (out.refreshed.length) showFailToast(t('accept-refreshed', { count: out.refreshed.length }))
-      else if (out.withdrawn.length) showFailToast(t('accept-withdrawn', { count: out.withdrawn.length }))
-      else if (!out.accepted.length) showSuccessToast(t('accepted', { count: 0 }))
+      if (out.refreshed.length) showFailToast(t('accept-refreshed', { count: out.refreshed.length }))
+      if (out.withdrawn.length) showFailToast(t('accept-withdrawn', { count: out.withdrawn.length }))
+      if ([out.accepted, out.failed, out.refreshed, out.withdrawn].every((list) => !list.length)) {
+        showSuccessToast(t('accepted', { count: 0 }))
+      }
     } else {
       showSuccessToast(t('dismissed', { count: res.data as number }))
     }
@@ -186,7 +188,14 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
       </div>
     )
   }
-  if (!page) return <div className="flex justify-center py-10"><Spinner /></div>
+  if (!page) {
+    return (
+      <div className="flex flex-col gap-3">
+        {intake}
+        <div className="flex justify-center py-10"><Spinner /></div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-3">

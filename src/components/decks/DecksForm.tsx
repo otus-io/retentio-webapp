@@ -61,6 +61,9 @@ export default function DecksForm({
       : updateDeckAction.bind(null, data.id)
 
   const [state, action, isPending] = useActionState(actionHandler, defaultState)
+  // A refused save may still have stored the tags, so later saves always send them.
+  const [tagsUncertain, setTagsUncertain] = useState(false)
+  if (!tagsUncertain && state && 'success' in state && state.success === false) setTagsUncertain(true)
 
   return (
     <DecksFormInner
@@ -70,7 +73,7 @@ export default function DecksForm({
       isPending={isPending}
       type={type}
       isImported={isImported}
-      savedFieldTags={type === 'update' && !isImported
+      savedFieldTags={type === 'update' && !isImported && !tagsUncertain
         ? data.fields.map((_, i) => data.field_tags?.[i] ?? '')
         : undefined}
     />

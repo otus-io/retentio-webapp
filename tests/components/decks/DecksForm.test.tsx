@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
@@ -22,6 +22,7 @@ vi.mock('@/components/app/AppInput', () => ({
 }))
 
 import DecksForm from '@/components/decks/DecksForm'
+import { updateDeckAction } from '@/modules/decks/decks.action'
 import type { Deck } from '@/modules/decks/decks.schema'
 
 const deck = (over: Record<string, unknown> = {}) =>
@@ -56,6 +57,18 @@ describe('DecksForm field tags', () => {
     const { container } = render(<DecksForm type="update" data={deck({ field_tags: ['ja'] })} />)
     const saved = [...container.querySelectorAll('input[name="saved_field_tags"]')]
     expect(saved.map((i) => (i as HTMLInputElement).value)).toEqual(['ja', ''])
+  })
+
+  it('stops trusting the saved tags once a save was refused', async () => {
+    vi.mocked(updateDeckAction).mockResolvedValue({
+      success: false,
+      error: 'boom',
+      data: { name: 'Spanish', fields: ['Word', 'Meaning'], field_tags: ['ja', ''], rate: 20, submissionId: 'again' },
+    } as never)
+    const { container } = render(<DecksForm type="update" data={deck({ field_tags: ['ja'] })} />)
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(container.querySelectorAll('input[name="saved_field_tags"]')).toHaveLength(0))
+    expect(tagValues()).toEqual(['ja', ''])
   })
 
   it('records nothing on a new or imported deck', () => {

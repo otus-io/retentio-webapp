@@ -1,5 +1,7 @@
 'use client'
 
+import AppButton from '@/components/app/AppButton'
+import AppInput from '@/components/app/AppInput'
 import { FIELD_TAG_LANGUAGES, languageLabel, TOP_FIELD_TAG_COUNT } from '@/components/decks/fieldTagLanguages'
 import { Popover } from '@heroui/react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -34,15 +36,17 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
   }
 
   const option = (code: string, label: string) => (
-    <button
+    <AppButton
       key={code}
       type="button"
+      variant="ghost"
+      size="sm"
       aria-pressed={tag === code}
-      className="rounded-lg px-2 py-1.5 text-left text-sm hover:bg-default aria-pressed:font-semibold"
-      onClick={() => pick(code)}
+      className="shrink-0 justify-start aria-pressed:font-semibold"
+      onPress={() => pick(code)}
     >
       {label}
-    </button>
+    </AppButton>
   )
 
   return (
@@ -55,14 +59,14 @@ export default function FieldTagPicker({ defaultValue = '' }: { defaultValue?: s
         <Popover.Content>
           <Popover.Dialog className="flex w-64 flex-col gap-2 p-3">
             <p className="text-xs text-muted">{t('tag-help')}</p>
-            <input
+            <AppInput
               type="search"
               aria-label={t('tag-search')}
               placeholder={t('tag-search')}
+              variant="secondary"
               maxLength={32}
-              className="rounded-lg bg-default px-2 py-1.5 text-sm"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={setQuery}
             />
             <div className="flex max-h-64 flex-col overflow-y-auto">
               {!q && option('', t('tag-none'))}
