@@ -69,7 +69,9 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
       onSave({
         id: 'field_rename',
         kind: 'field_rename',
-        preview: fields.map((field, index) => proposedTags[index] ? `${field} (${proposedTags[index]})` : field).join(' · '),
+        preview: fields
+          .map((field, index) => proposedTags[index] ? `${field} (${proposedTags[index]})` : field)
+          .join(' · '),
         proposedFields: fields,
         ...(tagsChanged ? { proposedFieldTags: proposedTags } : {}),
         ...note,
@@ -127,13 +129,17 @@ export function ContributionFormModal({ deck, kind, existing, onClose, onSave }:
                       <AppInput
                         label={t('contributions.suggested-field', { number: index + 1 })}
                         value={proposedFields[index] ?? ''}
-                        onChange={(value) => setProposedFields((current) => current.map((item, itemIndex) => itemIndex === index ? value : item))}
+                        onChange={(value) => setProposedFields((current) => (
+                          current.map((item, i) => i === index ? value : item)
+                        ))}
                         inputProps={{ variant: 'secondary' }}
                       />
                     </div>
                     <FieldTagPicker
                       defaultValue={proposedTags[index]}
-                      onChange={(tag) => setProposedTags((current) => current.map((item, itemIndex) => itemIndex === index ? tag : item))}
+                      onChange={(tag) => setProposedTags((current) => (
+                        current.map((item, i) => i === index ? tag : item)
+                      ))}
                     />
                   </div>
                 </div>
