@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react'
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppInput from '@/components/app/AppInput'
+import FieldTagPicker from '@/components/decks/FieldTagPicker'
 import clsx from 'clsx'
 import { ChevronDown, ChevronUp, LockKeyhole } from 'lucide-react'
 import {
@@ -182,16 +183,9 @@ function DecksFormInner({
 
                     />
                     {!isImported && (
-                      <AppInput
-                        label={index === 0 && t('deck-form.field-tags')}
-                        name="field_tags"
-                        aria-label={t('deck-form.field-tags')}
-                        variant="secondary"
-                        className="w-32"
-                        maxLength={32}
-                        defaultValue={field.tag}
-                        placeholder="en"
-                      />
+                      <div className={clsx(index === 0 && 'pt-6')}>
+                        <FieldTagPicker defaultValue={field.tag} />
+                      </div>
                     )}
                     {!isImported && (
                       <div className={clsx(index === 0 && 'pt-6')}>

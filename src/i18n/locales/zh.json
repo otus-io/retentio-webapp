@@ -299,7 +299,13 @@
   "deck-form": {
     "imported-title": "导入卡组限制",
     "imported-description": "此卡组跟随源卡组，名称和字段不可修改。你仍然可以调整频率并管理自己的标签。",
-    "field-tags": "字段标签（可选）"
+    "field-tags": "字段标签（可选）",
+    "tag-add": "+ 标签",
+    "tag-help": "只有文本和标签都相同时，卡片才会匹配。",
+    "tag-none": "无标签",
+    "tag-search": "搜索语言或输入标签",
+    "tag-use": "使用标签“{tag}”",
+    "tag-invalid": "只能使用字母、数字或连字符，例如 ja 或 zh-tw。"
   },
   "term": {
     "decks": "卡组",

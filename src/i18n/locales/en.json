@@ -299,7 +299,13 @@
   "deck-form": {
     "imported-title": "Imported deck restrictions",
     "imported-description": "This deck follows its source. Its name and fields cannot be changed. You can still adjust the rate and manage your own tags.",
-    "field-tags": "Field tag (optional)"
+    "field-tags": "Field tag (optional)",
+    "tag-add": "+ Tag",
+    "tag-help": "Cards are matched only when both the text and the tag are the same.",
+    "tag-none": "No tag",
+    "tag-search": "Search languages or type a tag",
+    "tag-use": "Use tag \"{tag}\"",
+    "tag-invalid": "Use letters, digits or hyphens, such as ja or zh-tw."
   },
   "term": {
     "decks": "Decks",
