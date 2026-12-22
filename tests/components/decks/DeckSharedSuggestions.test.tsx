@@ -88,7 +88,14 @@ describe('DeckSharedSuggestions', () => {
     actions.acceptSharedSuggestionsAction.mockResolvedValueOnce(result({ failed: [{}] }))
     fireEvent.click(screen.getByText('accept'))
     await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledWith('accept-failed:{"count":1}'))
-    expect(toast.showSuccessToast).not.toHaveBeenCalled()
+    // The accepted entry of that request is still acknowledged.
+    expect(toast.showSuccessToast).toHaveBeenCalledWith('accepted:{"count":1}')
+    actions.acceptSharedSuggestionsAction.mockResolvedValueOnce(result({ accepted: [], withdrawn: [{}] }))
+    fireEvent.click(screen.getByText('accept'))
+    await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledWith('accept-withdrawn:{"count":1}'))
+    actions.acceptSharedSuggestionsAction.mockResolvedValueOnce(result({ accepted: [] }))
+    fireEvent.click(screen.getByText('accept'))
+    await waitFor(() => expect(toast.showSuccessToast).toHaveBeenCalledWith('accepted:{"count":0}'))
   })
 
   it('reports a failed accept or dismiss and keeps the list', async () => {
@@ -110,7 +117,7 @@ describe('DeckSharedSuggestions', () => {
     render(<DeckSharedSuggestions deckId="d1" />)
     await screen.findByText('kind-add · Word')
     fireEvent.click(screen.getByText('dismiss'))
-    await waitFor(() => expect(toast.showSuccessToast).toHaveBeenCalledWith('dismissed'))
+    await waitFor(() => expect(toast.showSuccessToast).toHaveBeenCalledWith('dismissed:{"count":1}'))
     expect(actions.dismissSharedSuggestionsAction).toHaveBeenLastCalledWith('d1', {
       scope: 'entry', fact_id: 'f1', label: 'Word', aspect: 'audio',
     })
@@ -131,6 +138,41 @@ describe('DeckSharedSuggestions', () => {
     expect(actions.getSharedSuggestionsAction).toHaveBeenLastCalledWith('d1', 'f1:Word:audio')
     expect(screen.getAllByText('kind-add · Word')).toHaveLength(1)
     expect(screen.queryByText('load-more')).toBeNull()
+  })
+
+  it('keeps Load more on an empty page that has a next cursor', async () => {
+    actions.getSharedSuggestionsAction.mockResolvedValue(page([], 'f1:Word:audio'))
+    render(<DeckSharedSuggestions deckId="d1" />)
+    expect(await screen.findByText('empty')).toBeTruthy()
+    expect(screen.getByText('load-more')).toBeTruthy()
+  })
+
+  it('clears the pending state when a request rejects', async () => {
+    actions.getSharedSuggestionsAction.mockResolvedValue(page([add]))
+    render(<DeckSharedSuggestions deckId="d1" />)
+    await screen.findByText('kind-add · Word')
+    actions.acceptSharedSuggestionsAction.mockRejectedValueOnce(new Error('network'))
+    fireEvent.click(screen.getByText('accept'))
+    await waitFor(() => expect(toast.showFailToast).toHaveBeenCalledWith('operation-failed'))
+    expect((screen.getByText('accept') as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('shows an error with a retry when the first load rejects', async () => {
+    actions.getSharedSuggestionsAction.mockRejectedValueOnce(new Error('network'))
+    actions.getSharedSuggestionsAction.mockResolvedValue(page([]))
+    render(<DeckSharedSuggestions deckId="d1" />)
+    expect(await screen.findByText('load-failed')).toBeTruthy()
+    fireEvent.click(screen.getByText('retry'))
+    expect(await screen.findByText('empty')).toBeTruthy()
+  })
+
+  it('keeps the switch usable when only the list fails', async () => {
+    actions.getSharedSuggestionsAction.mockResolvedValue({ success: false, error: 'down' })
+    render(<DeckSharedSuggestions deckId="d1" />)
+    expect(await screen.findByText('down')).toBeTruthy()
+    actions.setSharedSuggestionsAction.mockResolvedValueOnce({ success: true, data: false })
+    fireEvent.click(screen.getByRole('switch'))
+    await waitFor(() => expect(actions.setSharedSuggestionsAction).toHaveBeenCalledWith('d1', false))
   })
 
   it('shows an empty state', async () => {

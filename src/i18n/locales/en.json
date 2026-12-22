@@ -374,7 +374,7 @@
       "field_rename": "Field rename",
       "description_edit": "Description change",
       "report": "Report",
-      "shared_suggestion": "Suggested recordings"
+      "shared_suggestion": "Suggestions"
     }
   },
   "deck-sharing": {
@@ -512,7 +512,7 @@
     "pending-outbox": "Contributions",
     "check-updates": "Check updates",
     "load-failed": "Couldn't load this",
-    "shared-suggestions": "Suggested recordings"
+    "shared-suggestions": "Suggestions"
   },
   "inbox": {
     "accept-all-more-open": "More contributions may still be open. Any not accepted now will show up in the inbox afterwards.",
@@ -632,6 +632,7 @@
     "accepted": "{count, plural, =0 {Nothing to accept} =1 {Accepted 1 suggestion} other {Accepted # suggestions}}",
     "accept-refreshed": "{count, plural, =1 {1 suggestion changed since you saw it and was not applied} other {# suggestions changed since you saw them and were not applied}}",
     "accept-failed": "{count, plural, =1 {1 suggestion failed} other {# suggestions failed}}",
-    "dismissed": "Suggestion dismissed"
+    "accept-withdrawn": "{count, plural, =1 {1 suggestion was withdrawn by its signer} other {# suggestions were withdrawn by their signer}}",
+    "dismissed": "{count, plural, =0 {Nothing was dismissed} =1 {Suggestion dismissed} other {# suggestions dismissed}}"
   }
 }

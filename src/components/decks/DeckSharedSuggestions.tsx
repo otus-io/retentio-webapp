@@ -77,29 +77,48 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
   const [enabled, setEnabled] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [fieldsKnown, setFieldsKnown] = useState(false)
 
   const load = useCallback(async () => {
-    const [fields, list] = await Promise.all([getSharedFieldsAction(deckId), getSharedSuggestionsAction(deckId)])
-    if (!fields.success || !list.success || !list.data) {
-      // An empty string means no message; the fallback is picked at render.
-      setError(String((!fields.success ? fields.error : list.error) ?? ''))
-      return
+    try {
+      // The switch does not wait for the list, so it stays usable when the list fails.
+      const fields = await getSharedFieldsAction(deckId)
+      if (fields.success) {
+        setEnabled(Boolean(fields.data))
+        setFieldsKnown(true)
+      }
+      const list = await getSharedSuggestionsAction(deckId)
+      if (!fields.success || !list.success || !list.data) {
+        // An empty string means no message; the fallback is picked at render.
+        setError(String((!fields.success ? fields.error : list.error) ?? ''))
+        return
+      }
+      setError(null)
+      setPage(list.data)
+    } catch {
+      setError('')
     }
-    setError(null)
-    setEnabled(Boolean(fields.data))
-    setPage(list.data)
   }, [deckId])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of the sheet
     void load()
   }, [load])
 
-  const loadMore = async () => {
-    if (!page?.next_cursor) return
+  /** Runs one request with the controls disabled, and always enables them again. */
+  const withBusy = async (run: () => Promise<void>) => {
     setBusy(true)
+    try {
+      await run()
+    } catch {
+      showFailToast(t('operation-failed'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const loadMore = () => withBusy(async () => {
+    if (!page?.next_cursor) return
     const res = await getSharedSuggestionsAction(deckId, page.next_cursor)
-    setBusy(false)
     if (!res.success || !res.data) {
       showFailToast(String(res.error ?? '') || t('load-failed'))
       return
@@ -107,47 +126,55 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
     const seen = new Set(page.items.map((i) => `${i.fact_id}:${i.label}:${i.aspect}`))
     const fresh = res.data.items.filter((i) => !seen.has(`${i.fact_id}:${i.label}:${i.aspect}`))
     setPage({ ...res.data, items: [...page.items, ...fresh] })
-  }
+  })
 
-  const act = async (op: 'accept' | 'dismiss', scope: SharedScopeDTO) => {
-    setBusy(true)
+  const act = (op: 'accept' | 'dismiss', scope: SharedScopeDTO) => withBusy(async () => {
     const res = op === 'accept'
       ? await acceptSharedSuggestionsAction(deckId, scope)
       : await dismissSharedSuggestionsAction(deckId, scope)
     if (!res.success) {
-      setBusy(false)
       showFailToast(String(res.error ?? '') || t('operation-failed'))
       return
     }
     if (op === 'accept') {
       const out = res.data as Exclude<typeof res.data, number | undefined>
+      // What was applied is reported even when other entries were not.
+      if (out.accepted.length) showSuccessToast(t('accepted', { count: out.accepted.length }))
       if (out.failed.length) showFailToast(t('accept-failed', { count: out.failed.length }))
       else if (out.refreshed.length) showFailToast(t('accept-refreshed', { count: out.refreshed.length }))
-      else showSuccessToast(t('accepted', { count: out.accepted.length }))
+      else if (out.withdrawn.length) showFailToast(t('accept-withdrawn', { count: out.withdrawn.length }))
+      else if (!out.accepted.length) showSuccessToast(t('accepted', { count: 0 }))
     } else {
-      showSuccessToast(t('dismissed'))
+      showSuccessToast(t('dismissed', { count: res.data as number }))
     }
     await load()
-    setBusy(false)
-  }
+  })
 
-  const toggle = async (on: boolean) => {
-    setBusy(true)
+  const toggle = (on: boolean) => withBusy(async () => {
     const res = await setSharedSuggestionsAction(deckId, on)
-    setBusy(false)
     if (!res.success) {
       showFailToast(String(res.error ?? '') || t('operation-failed'))
       return
     }
     setEnabled(Boolean(res.data))
     if (res.data) await load()
-  }
+  })
+
+  const intake = fieldsKnown && (
+    <Switch isSelected={enabled} isDisabled={busy} onChange={toggle}>
+      <Switch.Control><Switch.Thumb /></Switch.Control>
+      <Switch.Content>{t('enable')}</Switch.Content>
+    </Switch>
+  )
 
   if (error !== null) {
     return (
-      <div className="flex flex-col items-center gap-2 py-6 text-sm">
-        <p className="text-danger">{error || t('load-failed')}</p>
-        <AppButton size="sm" variant="secondary" onPress={() => { setError(null); void load() }}>{t('retry')}</AppButton>
+      <div className="flex flex-col gap-3 text-sm">
+        {intake}
+        <div className="flex flex-col items-center gap-2 py-6">
+          <p className="text-danger">{error || t('load-failed')}</p>
+          <AppButton size="sm" variant="secondary" onPress={() => { setError(null); void load() }}>{t('retry')}</AppButton>
+        </div>
       </div>
     )
   }
@@ -155,10 +182,7 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Switch isSelected={enabled} isDisabled={busy} onChange={toggle}>
-        <Switch.Control><Switch.Thumb /></Switch.Control>
-        <Switch.Content>{t('enable')}</Switch.Content>
-      </Switch>
+      {intake}
       {enabled && (
         <>
           <p className="text-xs text-muted">
@@ -187,11 +211,12 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
                     />
                   ))}
                 </ul>
-                {page.next_cursor && (
-                  <AppButton variant="secondary" isDisabled={busy} onPress={loadMore}>{t('load-more')}</AppButton>
-                )}
               </>
             )}
+          {/* A page can be empty while later ones are not (entries of untrusted signers are left out). */}
+          {page.next_cursor && (
+            <AppButton variant="secondary" isDisabled={busy} onPress={loadMore}>{t('load-more')}</AppButton>
+          )}
         </>
       )}
     </div>

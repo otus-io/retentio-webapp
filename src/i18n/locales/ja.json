@@ -368,7 +368,7 @@
       "field_rename": "フィールド名の変更",
       "description_edit": "説明の変更",
       "report": "問題報告",
-      "shared_suggestion": "録音の提案"
+      "shared_suggestion": "共有の提案"
     }
   },
   "deck-sharing": {
@@ -506,7 +506,7 @@
     "pending-outbox": "貢献",
     "check-updates": "更新を確認",
     "load-failed": "読み込めませんでした",
-    "shared-suggestions": "録音の提案"
+    "shared-suggestions": "共有の提案"
   },
   "inbox": {
     "accept-all-more-open": "まだ未処理の貢献があるかもしれません。今回承認されなかったものは、後で受信箱に表示されます。",
@@ -626,6 +626,7 @@
     "accepted": "{count, plural, =0 {承認する提案はありません} other {# 件の提案を承認しました}}",
     "accept-refreshed": "{count, plural, other {# 件の提案は表示後に変更されたため適用されませんでした}}",
     "accept-failed": "{count, plural, other {# 件の提案が失敗しました}}",
-    "dismissed": "提案を却下しました"
+    "accept-withdrawn": "{count, plural, other {# 件の提案は署名者により取り下げられました}}",
+    "dismissed": "{count, plural, =0 {却下する提案はありませんでした} other {# 件の提案を却下しました}}"
   }
 }
