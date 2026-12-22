@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import {
-  BookA, EllipsisVertical, Inbox, Mic, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
+  BookA, EllipsisVertical, Inbox, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DeleteModal from '@/components/common/DeleteModal'
@@ -18,7 +18,6 @@ const sheetItems = [
   { id: 'add-fact', label: 'deck-menu.add-fact', Icon: Plus },
   { id: 'publish', label: 'deck-menu.publish-deck', Icon: Share2 },
   { id: 'inbox', label: 'deck-menu.contributions-inbox', Icon: Inbox },
-  { id: 'suggestions', label: 'deck-menu.shared-suggestions', Icon: Mic },
   { id: 'outbox', label: 'deck-menu.pending-outbox', Icon: Send },
   { id: 'updates', label: 'deck-menu.check-updates', Icon: RefreshCw },
 ] as const
@@ -55,7 +54,6 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
       case 'add-fact':
       case 'publish':
       case 'inbox':
-      case 'suggestions':
       case 'outbox':
       case 'updates':
         onOpenSheet?.(id)

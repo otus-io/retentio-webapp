@@ -398,4 +398,6 @@ export interface DeckSharingStatus {
   flash: boolean
   /** 源卡组有待处理的导入者贡献 */
   openContributions: boolean
+  /** 源卡组有待处理的共享建议（单独的面板） */
+  openSuggestions?: boolean
 }

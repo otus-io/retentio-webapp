@@ -262,11 +262,9 @@
     "menu": "Menu",
     "guide": "Guide",
     "early-access": "Early access",
-    
     "background": "Background",
     "what-is-retentio": "What is Rete",
     "read-more": "Our research",
-    
     "key-concepts": "Key Concepts",
     "overview": "Overview",
     "decks": "Decks",
@@ -275,12 +273,10 @@
     "tags": "Tags",
     "install-android": "Install on Android",
     "login-registration": "Login / Registration",
-    
     "get-started": "Get Started",
     "create-your-deck": "Create your deck",
     "start-studying": "Start studying",
     "menus-and-actions": "Menus and actions",
-    
     "adding-editing": "Adding / Editing",
     "create-decks": "Create Decks",
     "deck-name": "Deck name",
@@ -291,11 +287,9 @@
     "add-facts": "Add Facts",
     "edit-facts": "Edit Facts",
     "hide-cards-delete-cards": "Hide Cards / Delete Cards",
-    
     "importing": "Importing",
     "import-an-existing-deck": "Import an existing deck",
     "supported-format": "Supported format",
-    
     "profile": "Profile",
     "avatar-and-username": "Avatar and username",
     "change-language": "Change language",
@@ -508,11 +502,10 @@
     "publish-failed": "Couldn't publish the deck",
     "publish-deck": "Publish Deck",
     "publish-update": "Publish Changes",
-    "contributions-inbox": "Contributions",
+    "contributions-inbox": "Inbox",
     "pending-outbox": "Contributions",
     "check-updates": "Check updates",
-    "load-failed": "Couldn't load this",
-    "shared-suggestions": "Suggestions"
+    "load-failed": "Couldn't load this"
   },
   "inbox": {
     "accept-all-more-open": "More contributions may still be open. Any not accepted now will show up in the inbox afterwards.",
@@ -539,7 +532,11 @@
     "operation-failed": "Couldn't update the contribution",
     "load-failed": "Couldn't load contributions",
     "retry": "Retry",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "verified-title": "Verified matches",
+    "verified-help": "Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.",
+    "learners-title": "From learners",
+    "learners-help": "Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it."
   },
   "updates": {
     "version": "Current v{source} → latest v{latest}",

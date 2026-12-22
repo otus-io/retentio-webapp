@@ -262,11 +262,9 @@
     "menu": "菜单",
     "guide": "指南",
     "early-access": "抢先体验",
-
     "background": "背景",
     "what-is-retentio": "什么是 Rete",
     "read-more": "我们的研究",
-    
     "key-concepts": "核心概念",
     "overview": "概览",
     "decks": "卡组",
@@ -275,12 +273,10 @@
     "tags": "标签",
     "install-android": "安装 Android 版",
     "login-registration": "登录与注册",
-    
     "get-started": "快速开始",
     "create-your-deck": "创建卡组",
     "start-studying": "开始学习",
     "menus-and-actions": "菜单与操作",
-    
     "adding-editing": "添加与编辑",
     "create-decks": "创建卡组",
     "deck-name": "卡组名称",
@@ -291,11 +287,9 @@
     "add-facts": "添加词条",
     "edit-facts": "编辑词条",
     "hide-cards-delete-cards": "隐藏与删除卡片",
-    
     "importing": "导入",
     "import-an-existing-deck": "导入已有卡组",
     "supported-format": "支持的格式",
-    
     "profile": "个人资料",
     "avatar-and-username": "头像与用户名",
     "change-language": "更改语言",
@@ -508,11 +502,10 @@
     "publish-failed": "发布失败",
     "publish-deck": "发布卡组",
     "publish-update": "发布更新",
-    "contributions-inbox": "贡献收件箱",
+    "contributions-inbox": "收件箱",
     "pending-outbox": "贡献",
     "check-updates": "检查更新",
-    "load-failed": "加载失败",
-    "shared-suggestions": "共享建议"
+    "load-failed": "加载失败"
   },
   "inbox": {
     "accept-all-more-open": "可能仍有更多待处理贡献，未被接受的会在之后显示在收件箱中。",
@@ -539,7 +532,11 @@
     "operation-failed": "贡献更新失败",
     "load-failed": "无法加载贡献",
     "retry": "重试",
-    "cancel": "取消"
+    "cancel": "取消",
+    "verified-title": "已验证匹配",
+    "verified-help": "可信签署人提供的、与你的卡片匹配的录音和文本更正。接受之前，这里列出的内容不会改动任何卡片。",
+    "learners-title": "来自学习者",
+    "learners-help": "导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。"
   },
   "updates": {
     "version": "当前版本 v{source} → 最新版本 v{latest}",

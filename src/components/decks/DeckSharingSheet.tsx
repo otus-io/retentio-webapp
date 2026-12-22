@@ -2,11 +2,10 @@
 
 import AppError from '@/components/app/AppError'
 import DeckAddFact from '@/components/decks/DeckAddFact'
-import DeckContributionsInbox from '@/components/decks/DeckContributionsInbox'
+import DeckInbox from '@/components/decks/DeckInbox'
 import DeckContributionsOutbox from '@/components/decks/DeckContributionsOutbox'
 import DeckImportUpdatesSheet from '@/components/decks/DeckImportUpdatesSheet'
 import DeckPublishSheet from '@/components/decks/DeckPublishSheet'
-import DeckSharedSuggestions from '@/components/decks/DeckSharedSuggestions'
 import { getPublishPreviewAction } from '@/modules/deck-sharing/deck-sharing.action'
 import type { PublishPreview } from '@/modules/deck-sharing/deck-sharing.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
@@ -15,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
-export type DeckSheetKind = 'add-fact' | 'publish' | 'inbox' | 'suggestions' | 'outbox' | 'updates'
+export type DeckSheetKind = 'add-fact' | 'publish' | 'inbox' | 'outbox' | 'updates'
 
 interface DeckSharingSheetProps {
   deck: Deck
@@ -27,7 +26,6 @@ const titleKeys = {
   'add-fact': 'add-fact',
   publish: 'publish-deck',
   inbox: 'contributions-inbox',
-  suggestions: 'shared-suggestions',
   outbox: 'pending-outbox',
   updates: 'check-updates',
 } as const satisfies Record<DeckSheetKind, string>
@@ -89,8 +87,7 @@ export default function DeckSharingSheet({ deck, kind, onClose }: DeckSharingShe
             {kind === 'add-fact' && <DeckAddFact deck={deck} />}
             {kind === 'outbox' && <DeckContributionsOutbox deck={deck} />}
             {/* Keyed by deck: another deck gets a fresh inbox, never the previous deck's cards or in-flight loads. */}
-            {kind === 'suggestions' && <DeckSharedSuggestions key={deck.id} deckId={deck.id} />}
-            {kind === 'inbox' && <DeckContributionsInbox key={deck.id} sourceDeckId={deck.id} />}
+            {kind === 'inbox' && <DeckInbox key={deck.id} deckId={deck.id} published={deck.published_version > 0} />}
           </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>

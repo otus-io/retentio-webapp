@@ -502,11 +502,10 @@
     "publish-failed": "公開できませんでした",
     "publish-deck": "デッキを公開",
     "publish-update": "変更を公開",
-    "contributions-inbox": "貢献受信箱",
+    "contributions-inbox": "受信箱",
     "pending-outbox": "貢献",
     "check-updates": "更新を確認",
-    "load-failed": "読み込めませんでした",
-    "shared-suggestions": "共有の提案"
+    "load-failed": "読み込めませんでした"
   },
   "inbox": {
     "accept-all-more-open": "まだ未処理の貢献があるかもしれません。今回承認されなかったものは、後で受信箱に表示されます。",
@@ -533,7 +532,11 @@
     "operation-failed": "貢献を更新できませんでした",
     "load-failed": "貢献を読み込めませんでした",
     "retry": "再試行",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "verified-title": "確認済みの一致",
+    "verified-help": "信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。",
+    "learners-title": "学習者から",
+    "learners-help": "あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。"
   },
   "updates": {
     "version": "現在 v{source} → 最新 v{latest}",
