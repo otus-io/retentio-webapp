@@ -75,7 +75,9 @@ export type SharedDismissResponseDTO = BaseApiResult<{ dismissed: number }>
 export const sharedItemId = (deckId: string) => `shared-${deckId}`
 
 /** Same-origin URL of one recording, played through the `/backend` bridge that adds the login */
-export function sharedAudioUrl(deckId: string, item: Pick<SharedPreviewItem, 'fact_id' | 'label'>, side: 'before' | 'after') {
+export function sharedAudioUrl(deckId: string, item: Pick<SharedPreviewItem, 'fact_id' | 'label'>, side: 'before' | 'after', rev?: string) {
   const qs = new URLSearchParams({ fact_id: item.fact_id, label: item.label, aspect: 'audio', side })
+  // A reload can swap a recording behind the same entry, so each load gets its own url.
+  if (rev) qs.set('rev', rev)
   return `/backend/api/decks/${deckId}/contributions/${sharedItemId(deckId)}/shared-suggestions/audio?${qs}`
 }

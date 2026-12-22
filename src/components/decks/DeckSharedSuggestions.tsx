@@ -23,14 +23,20 @@ import { useCallback, useEffect, useState } from 'react'
 const scopeOf = (i: SharedPreviewItem): SharedScopeDTO =>
   ({ scope: 'entry', fact_id: i.fact_id, label: i.label, aspect: i.aspect })
 
-function Recording({ deckId, item, side }: { deckId: string, item: SharedPreviewItem, side: 'before' | 'after' }) {
+function Recording({ deckId, item, side, rev }: {
+  deckId: string
+  item: SharedPreviewItem
+  side: 'before' | 'after'
+  rev: string
+}) {
   const t = useTranslations('shared-suggestions')
   if (!item[side].audio) return <p className="text-muted">{t('no-recording')}</p>
-  return <audio controls preload="none" className="h-8 w-full" src={sharedAudioUrl(deckId, item, side)} />
+  return <audio controls preload="none" className="h-8 w-full" src={sharedAudioUrl(deckId, item, side, rev)} />
 }
 
-function Suggestion({ deckId, item, busy, onAct }: {
+function Suggestion({ deckId, item, busy, rev, onAct }: {
   deckId: string
+  rev: string
   item: SharedPreviewItem
   busy: boolean
   onAct: (op: 'accept' | 'dismiss', scope: SharedScopeDTO) => void
@@ -46,11 +52,11 @@ function Suggestion({ deckId, item, busy, onAct }: {
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
           <p className="text-xs font-semibold text-muted">{t('before')}</p>
-          {correct ? <p>{item.before.text || '—'}</p> : <Recording deckId={deckId} item={item} side="before" />}
+          {correct ? <p>{item.before.text || '—'}</p> : <Recording deckId={deckId} item={item} side="before" rev={rev} />}
         </div>
         <div>
           <p className="text-xs font-semibold text-accent">{t('after')}</p>
-          {correct ? <p className="font-semibold">{item.after.text || '—'}</p> : <Recording deckId={deckId} item={item} side="after" />}
+          {correct ? <p className="font-semibold">{item.after.text || '—'}</p> : <Recording deckId={deckId} item={item} side="after" rev={rev} />}
         </div>
       </div>
       {correct && !!item.translation?.length && (
@@ -78,6 +84,7 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [fieldsKnown, setFieldsKnown] = useState(false)
+  const [rev, setRev] = useState('0')
 
   const load = useCallback(async () => {
     try {
@@ -94,6 +101,7 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
         return
       }
       setError(null)
+      setRev(String(Date.now()))
       setPage(list.data)
     } catch {
       setError('')
@@ -207,6 +215,7 @@ export default function DeckSharedSuggestions({ deckId }: { deckId: string }) {
                       deckId={deckId}
                       item={item}
                       busy={busy}
+                      rev={rev}
                       onAct={act}
                     />
                   ))}

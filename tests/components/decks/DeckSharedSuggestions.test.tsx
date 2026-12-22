@@ -64,6 +64,25 @@ describe('DeckSharedSuggestions', () => {
     expect(screen.getByText(/summary/).textContent).toContain('"open":3')
   })
 
+  it('gives a reloaded recording a new url', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(1000)
+      actions.getSharedSuggestionsAction.mockResolvedValue(page([add]))
+      actions.acceptSharedSuggestionsAction.mockResolvedValue(result({ accepted: [], refreshed: [{}] }))
+      const { container } = render(<DeckSharedSuggestions deckId="d1" />)
+      await screen.findByText('kind-add · Word')
+      const first = container.querySelector('audio')!.getAttribute('src')
+      expect(first).toContain('rev=1000')
+
+      vi.setSystemTime(2000)
+      fireEvent.click(screen.getByText('accept'))
+      await waitFor(() => expect(container.querySelector('audio')!.getAttribute('src')).toContain('rev=2000'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('accepts one entry and reloads the list', async () => {
     actions.getSharedSuggestionsAction.mockResolvedValue(page([add]))
     actions.acceptSharedSuggestionsAction.mockResolvedValue(result())

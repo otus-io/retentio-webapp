@@ -13,4 +13,9 @@ describe('shared suggestions schema helpers', () => {
       + '?fact_id=f1&label=Word+1&aspect=audio&side=after',
     )
   })
+
+  it('adds a revision so a reload cannot reuse a played clip', () => {
+    const url = sharedAudioUrl('d1', { fact_id: 'f1', label: 'Word' }, 'before', '42')
+    expect(url).toContain('side=before&rev=42')
+  })
 })
