@@ -11,8 +11,8 @@ vi.mock('@/modules/decks/decks.action', () => ({
 vi.mock('@/components/tags/TagPicker', () => ({ default: () => null }))
 vi.mock('@/components/app/AppBreadcrumbs', () => ({ default: () => null }))
 vi.mock('@/components/app/AppButton', () => ({
-  default: ({ children, onClick }: { children?: React.ReactNode, onClick?: () => void }) => (
-    <button type="button" onClick={onClick}>{children}</button>
+  default: ({ children, onClick, isDisabled }: { children?: React.ReactNode, onClick?: () => void, isDisabled?: boolean }) => (
+    <button type="button" onClick={onClick} disabled={isDisabled}>{children}</button>
   ),
 }))
 vi.mock('@/components/app/AppInput', () => ({
@@ -64,5 +64,18 @@ describe('DecksForm field tags', () => {
     created.unmount()
     const imported = render(<DecksForm type="update" data={deck({ source_deck_id: 's1' })} />)
     expect(imported.container.querySelectorAll('input[name="saved_field_tags"]')).toHaveLength(0)
+  })
+
+  it('lets a new deck drop any column, but an update only the last', () => {
+    const created = render(<DecksForm type="create" data={null} />)
+    fireEvent.click(screen.getByText('common.add'))
+    expect((screen.getAllByText('common.remove') as HTMLButtonElement[]).map((b) => b.disabled)).toEqual([false, false, false])
+    created.unmount()
+
+    render(<DecksForm type="update" data={deck({ fields: ['A', 'B', 'C'] })} />)
+    const buttons = screen.getAllByText('common.remove') as HTMLButtonElement[]
+    expect(buttons.map((b) => b.disabled)).toEqual([true, true, false])
+    fireEvent.click(buttons[2])
+    expect((screen.getAllByText('common.remove') as HTMLButtonElement[]).map((b) => b.disabled)).toEqual([true, true])
   })
 })

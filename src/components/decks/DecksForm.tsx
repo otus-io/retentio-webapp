@@ -197,7 +197,8 @@ function DecksFormInner({
                       <div className={clsx(index === 0 && 'pt-6')}>
                         <AppButton
                           variant="danger-soft"
-                          isDisabled={fields.length <= 2}
+                          // An update only relabels columns, so only the last can go without mislabelling data.
+                          isDisabled={fields.length <= 2 || (type === 'update' && index !== fields.length - 1)}
                           onClick={() => {
                             setFields((prev) => prev.filter((f) => f.id !== field.id))
                           }}
