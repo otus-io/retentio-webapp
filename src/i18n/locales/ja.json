@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "新バージョンを同期",
+        "title": "新バージョンに更新",
         "description": "変更内容を確認し、カードごとに更新を取り込むか自分の編集を残すかを選べます。"
       }
     },
@@ -561,10 +561,10 @@
     "after": "更新後",
     "accept": "承認",
     "keep-local": "拒否",
-    "sync-now": "今すぐ同期",
+    "sync-now": "デッキを更新",
     "up-to-date": "最新です",
-    "sync-success": "デッキを同期しました",
-    "sync-failed": "同期できませんでした",
+    "sync-success": "デッキを更新しました",
+    "sync-failed": "デッキを更新できませんでした",
     "load-failed": "更新を読み込めませんでした",
     "retry": "再試行"
   },

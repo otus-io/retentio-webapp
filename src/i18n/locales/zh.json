@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "同步新版本",
+        "title": "更新到新版本",
         "description": "查看变更内容，逐条选择采用更新还是保留你自己的修改。"
       }
     },
@@ -567,10 +567,10 @@
     "after": "更新后",
     "accept": "接受",
     "keep-local": "拒绝",
-    "sync-now": "立即同步",
+    "sync-now": "更新卡组",
     "up-to-date": "已是最新版本",
-    "sync-success": "卡组已同步",
-    "sync-failed": "同步失败",
+    "sync-success": "卡组已更新",
+    "sync-failed": "卡组更新失败",
     "load-failed": "无法加载更新",
     "retry": "重试"
   },

@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "Sync the new version",
+        "title": "Update to the new version",
         "description": "Review what changed and choose, card by card, to take the update or keep your own edit."
       }
     },
@@ -567,10 +567,10 @@
     "after": "After update",
     "accept": "Accept",
     "keep-local": "Reject",
-    "sync-now": "Sync now",
+    "sync-now": "Update deck",
     "up-to-date": "Already up to date",
-    "sync-success": "Deck synced",
-    "sync-failed": "Couldn't sync the deck",
+    "sync-success": "Deck updated",
+    "sync-failed": "Couldn't update the deck",
     "load-failed": "Couldn't load updates",
     "retry": "Retry"
   },
