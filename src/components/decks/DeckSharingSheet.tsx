@@ -73,7 +73,8 @@ export default function DeckSharingSheet({ deck, kind, onClose }: DeckSharingShe
   return (
     <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) close() }}>
       <Modal.Container>
-        <Modal.Dialog className="sm:max-w-2xl">
+        {/* Without min-h-0 a tall sheet outgrows the window and is clipped instead of scrolling. */}
+        <Modal.Dialog className="min-h-0 sm:max-w-2xl">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>{t(titleKeys[kind])}</Modal.Heading>
