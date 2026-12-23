@@ -174,14 +174,14 @@ function DecksFormInner({
                 fields.map((field, index) => (
                   <div key={field.id} className="flex items-start justify-start gap-2">
                     <AppInput
-                      label={index === 0 && 'Field One box per field (at least 2).'}
+                      label={index === 0 && t('deck-form.columns-hint')}
                       name="fields"
                       aria-label="filed"
                       isRequired
                       variant="secondary"
                       className="flex-1"
                       defaultValue={field.name}
-                      placeholder={t('common.placeholder-enter', { name: t('term.fields') })}
+                      placeholder={t('common.placeholder-enter', { name: t('term.field') })}
                       isReadOnly={isImported}
 
                     />
@@ -213,7 +213,7 @@ function DecksFormInner({
                   variant="secondary"
                   onClick={addField}
                 >
-                  {t('common.add', { name: t('term.fields') })}
+                  {t('common.add', { name: t('term.field') })}
                 </AppButton>
               )}
 

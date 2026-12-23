@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: How decks, fields, facts, cards, and tags fit together in Rete.
+description: How decks, columns, facts, cards, and tags fit together in Rete.
 ---
 
 # Overview
@@ -19,23 +19,23 @@ Read this section in order:
 
 A **deck** is the study container for one topic or goal: its name, column layout, daily new-card pace, and the facts and cards that belong to it.
 
-**Fields** are the column names you define when you create a deck (for example `English` and `中文`). They describe what each slot in a learning item means. Field labels live on the deck only; when you add facts, you fill in **entries** in the same order — entry `0` is the first column, entry `1` the second, and so on.
+**Columns** are named when you create a deck (for example `English` and `中文`). Their names describe what each slot in a learning item means. Column names live on the deck only; when you add facts, you fill in **entries** in the same order — entry `0` is the first column, entry `1` the second, and so on.
 
 A **fact** is the underlying learning content: one complete item (word pair, concept, term + definition, and so on). Facts are **not** the same as cards. A fact holds your material; the system uses it to build the cards you study.
 
 A **card** is what you review day to day. Each card belongs to one fact, has a **front** and **back** (which entries appear on each side), and carries spaced-repetition scheduling (when it is due, whether it is hidden, and so on). By default, adding a fact creates **one** card (front = first entry, back = the rest). The same fact can also have **sibling** cards with different layouts — for example both translation directions — when the system supports multiple templates for that content.
 
-Text, images, audio, and video live inside fact **entries** (not as separate “card files”). **Fields** on the deck are column names only; see [Decks](/guide/key-concepts/decks) and [Facts](/guide/key-concepts/facts).
+Text, images, audio, and video live inside fact **entries** (not as separate “card files”). **Columns** on the deck are names only; see [Decks](/guide/key-concepts/decks) and [Facts](/guide/key-concepts/facts).
 
 ## At a glance
 
-| Concept    | Role                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Deck**   | Groups content for one topic; defines **fields** (columns) and how many **new cards per day** to introduce (`rate` internally). |
-| **Fields** | Column names on the deck; facts fill matching **entries** by position.                                                          |
-| **Fact**   | The content you create and edit (entries per column, optional media).                                                           |
-| **Card**   | One reviewable front/back layout for a fact, with its own schedule.                                                             |
-| **Tags**   | Optional labels on decks and facts for organization and filtered study.                                                         |
+| Concept     | Role                                                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Deck**    | Groups content for one topic; defines **columns** and how many **new cards per day** to introduce (`rate` internally). |
+| **Columns** | Named slots on the deck; facts fill matching **entries** by position.                                                  |
+| **Fact**    | The content you create and edit (entries per column, optional media).                                                  |
+| **Card**    | One reviewable front/back layout for a fact, with its own schedule.                                                    |
+| **Tags**    | Optional labels on decks and facts for organization and filtered study.                                                |
 
 ## Relationships
 
@@ -45,7 +45,7 @@ Text, images, audio, and video live inside fact **entries** (not as separate “
 
 ## Typical workflow
 
-1. **Get a deck** — [import a shared deck from Discover](/guide/get-started/import-an-existing-deck), or [create your own](/guide/get-started/create-your-deck) with fields and a daily new-card pace.
+1. **Get a deck** — [import a shared deck from Discover](/guide/get-started/import-an-existing-deck), or [create your own](/guide/get-started/create-your-deck) with columns and a daily new-card pace.
 2. **Add or keep facts** — on decks you own, enter content for each column (and optional media). The system creates card(s) for each fact.
 3. **Study** — Rete picks the most urgent due card; you see front, show answer, rate **Hard** ↔ **Easy**, then continue. Optionally filter by [tag](/guide/key-concepts/tags).
 4. **Maintain** — edit facts on decks you own; on **imported** decks you can still tag, adjust new-card pace, hide or delete individual cards, and suggest edits as contributions. **Hide** a card to take it out of the queue without deleting the fact.
@@ -56,7 +56,7 @@ A deck you **create** is yours to edit freely. When you **publish** it, others c
 
 ## What to read next
 
-- **[Decks](/guide/key-concepts/decks)** — containers, fields, and new-cards-per-day settings.
+- **[Decks](/guide/key-concepts/decks)** — containers, columns, and new-cards-per-day settings.
 - **[Facts](/guide/key-concepts/facts)** — entries, media, and how cards are generated.
 - **[Cards](/guide/key-concepts/cards)** — front/back structure, scheduling, and hide.
 - **[Tags](/guide/key-concepts/tags)** — optional labels for organization and filtered study.
