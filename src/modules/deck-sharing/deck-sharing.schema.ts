@@ -396,6 +396,6 @@ export type SyncFactDecision = NonNullable<SyncImportedDeckDTO['decisions']>[num
 export interface DeckSharingStatus {
   /** 源卡组有未发布更改，或导入卡组有可同步的更新 */
   flash: boolean
-  /** 源卡组有待处理的导入者贡献 */
+  /** 源卡组收件箱有待处理项（导入者贡献或共享建议） */
   openContributions: boolean
 }

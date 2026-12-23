@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "新バージョンを同期",
+        "title": "新バージョンに更新",
         "description": "変更内容を確認し、カードごとに更新を取り込むか自分の編集を残すかを選べます。"
       }
     },
@@ -307,7 +307,14 @@
   },
   "deck-form": {
     "imported-title": "インポートしたデッキの制限",
-    "imported-description": "このデッキは元のデッキに従うため、名前とフィールドは変更できません。ペースの調整と自分のタグの管理は引き続き行えます。"
+    "imported-description": "このデッキは元のデッキに従うため、名前とフィールドは変更できません。ペースの調整と自分のタグの管理は引き続き行えます。",
+    "field-tags": "フィールドタグ（任意）",
+    "tag-add": "+ タグ",
+    "tag-help": "本文とタグの両方が同じ場合にのみ、カードが一致します。",
+    "tag-none": "タグなし",
+    "tag-search": "言語を検索またはタグを入力",
+    "tag-use": "タグ「{tag}」を使う",
+    "tag-invalid": "英数字とハイフンのみ使えます（例: ja、zh-tw）。"
   },
   "term": {
     "decks": "デッキ",
@@ -375,7 +382,8 @@
       "template_add": "カードテンプレートの追加",
       "field_rename": "フィールド名の変更",
       "description_edit": "説明の変更",
-      "report": "問題報告"
+      "report": "問題報告",
+      "shared_suggestion": "共有の提案"
     }
   },
   "deck-sharing": {
@@ -509,7 +517,7 @@
     "publish-failed": "公開できませんでした",
     "publish-deck": "デッキを公開",
     "publish-update": "変更を公開",
-    "contributions-inbox": "貢献受信箱",
+    "contributions-inbox": "受信箱",
     "pending-outbox": "貢献",
     "check-updates": "更新を確認",
     "load-failed": "読み込めませんでした"
@@ -539,7 +547,11 @@
     "operation-failed": "貢献を更新できませんでした",
     "load-failed": "貢献を読み込めませんでした",
     "retry": "再試行",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "verified-title": "確認済みの一致",
+    "verified-help": "信頼できる署名者による、あなたのカードに一致する録音と本文の修正です。承認するまで、ここの内容でカードが変わることはありません。",
+    "learners-title": "学習者から",
+    "learners-help": "あなたのデッキをインポートした人からの変更と報告です。変更を承認すると作業コピーが更新され、公開すると共有されます。"
   },
   "updates": {
     "version": "現在 v{source} → 最新 v{latest}",
@@ -558,10 +570,10 @@
     "after": "更新後",
     "accept": "承認",
     "keep-local": "拒否",
-    "sync-now": "今すぐ同期",
+    "sync-now": "デッキを更新",
     "up-to-date": "最新です",
-    "sync-success": "デッキを同期しました",
-    "sync-failed": "同期できませんでした",
+    "sync-success": "デッキを更新しました",
+    "sync-failed": "デッキを更新できませんでした",
     "load-failed": "更新を読み込めませんでした",
     "retry": "再試行"
   },
@@ -606,5 +618,33 @@
     "copy": "コピー",
     "paste": "貼り付け",
     "paste-blocked": "ブラウザがメニューからの貼り付けをブロックしました。Ctrl+V（Mac では ⌘V）を押してください。"
+  },
+  "shared-suggestions": {
+    "title": "録音の提案",
+    "enable": "信頼できる署名者からの録音と修正を提案する",
+    "summary": "未処理 {open} · 承認 {accepted} · 却下 {dismissed} · 取り下げ {withdrawn}",
+    "empty": "未処理の提案はありません",
+    "kind-add": "新しい録音",
+    "kind-replace": "より良い録音",
+    "kind-correct": "テキストの修正",
+    "kind-same": "同じ内容",
+    "before": "現在",
+    "after": "提案",
+    "no-recording": "録音なし",
+    "unsigns": "承認すると次の列の確認が外れます：{columns}",
+    "from": "{deck} の {signer} が確認",
+    "accept": "承認",
+    "dismiss": "却下",
+    "accept-all": "すべて承認（{count}）",
+    "dismiss-all": "すべて却下",
+    "load-more": "さらに読み込む",
+    "retry": "再試行",
+    "load-failed": "提案を読み込めませんでした",
+    "operation-failed": "提案を更新できませんでした",
+    "accepted": "{count, plural, =0 {承認する提案はありません} other {# 件の提案を承認しました}}",
+    "accept-refreshed": "{count, plural, other {# 件の提案は表示後に変更されたため適用されませんでした}}",
+    "accept-failed": "{count, plural, other {# 件の提案が失敗しました}}",
+    "accept-withdrawn": "{count, plural, other {# 件の提案は署名者により取り下げられました}}",
+    "dismissed": "{count, plural, =0 {却下する提案はありませんでした} other {# 件の提案を却下しました}}"
   }
 }

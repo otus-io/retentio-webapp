@@ -2,7 +2,7 @@
 
 import AppError from '@/components/app/AppError'
 import DeckAddFact from '@/components/decks/DeckAddFact'
-import DeckContributionsInbox from '@/components/decks/DeckContributionsInbox'
+import DeckInbox from '@/components/decks/DeckInbox'
 import DeckContributionsOutbox from '@/components/decks/DeckContributionsOutbox'
 import DeckImportUpdatesSheet from '@/components/decks/DeckImportUpdatesSheet'
 import DeckPublishSheet from '@/components/decks/DeckPublishSheet'
@@ -73,7 +73,8 @@ export default function DeckSharingSheet({ deck, kind, onClose }: DeckSharingShe
   return (
     <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) close() }}>
       <Modal.Container>
-        <Modal.Dialog className="sm:max-w-2xl">
+        {/* Without min-h-0 a tall sheet outgrows the window and is clipped instead of scrolling. */}
+        <Modal.Dialog className="min-h-0 sm:max-w-2xl">
           <Modal.CloseTrigger />
           <Modal.Header>
             <Modal.Heading>{t(titleKeys[kind])}</Modal.Heading>
@@ -87,7 +88,7 @@ export default function DeckSharingSheet({ deck, kind, onClose }: DeckSharingShe
             {kind === 'add-fact' && <DeckAddFact deck={deck} />}
             {kind === 'outbox' && <DeckContributionsOutbox deck={deck} />}
             {/* Keyed by deck: another deck gets a fresh inbox, never the previous deck's cards or in-flight loads. */}
-            {kind === 'inbox' && <DeckContributionsInbox key={deck.id} sourceDeckId={deck.id} />}
+            {kind === 'inbox' && <DeckInbox key={deck.id} deckId={deck.id} published={deck.published_version > 0} />}
           </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>

@@ -13,6 +13,11 @@ const inputMock = vi.hoisted(() => ({
 }))
 vi.mock('@/components/app/AppInput', () => inputMock)
 vi.mock('@/components/app/AppTextarea', () => inputMock)
+vi.mock('@/components/decks/FieldTagPicker', () => ({
+  default: (p: { defaultValue?: string, onChange?: (tag: string) => void }) => (
+    <input aria-label="tag" defaultValue={p.defaultValue} onChange={(e) => p.onChange?.(e.target.value)} />
+  ),
+}))
 vi.mock('@/components/app/AppButton', () => ({
   default: (p: { children?: ReactNode, onPress?: () => void, isDisabled?: boolean, 'aria-label'?: string }) => (
     <button type="button" aria-label={p['aria-label']} onClick={p.onPress} disabled={p.isDisabled}>{p.children}</button>
@@ -95,6 +100,23 @@ describe('ContributionFormModal', () => {
     rename.type('contributions.message', 'labels')
     fireEvent.click(rename.save)
     expect(rename.onSave).toHaveBeenCalledWith(expect.objectContaining({ proposedFields: ['Term', 'Meaning'], message: 'labels' }))
+    cleanup()
+
+    const retag = open('field_rename')
+    retag.type('tag', 'ja')
+    fireEvent.click(retag.save)
+    expect(retag.onSave).toHaveBeenCalledWith(expect.objectContaining({
+      preview: 'Word (ja) · Meaning', proposedFields: ['Word', 'Meaning'], proposedFieldTags: ['ja', ''],
+    }))
+    cleanup()
+
+    const unsent = {
+      id: 'field_rename', kind: 'field_rename', preview: '', savedAt: 't',
+      proposedFields: ['Word', 'Meaning'], proposedFieldTags: ['', 'en'],
+    } as PendingDeckContribution
+    const again = open('field_rename', unsent, { ...deck, field_tags: ['ja'] })
+    expect(again.save.disabled).toBe(false)
+    expect(screen.getAllByLabelText('tag').map((el) => (el as HTMLInputElement).value)).toEqual(['', 'en'])
     cleanup()
 
     const tags = open('deck_tags')

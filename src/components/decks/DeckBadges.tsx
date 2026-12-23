@@ -28,14 +28,14 @@ interface DeckBadgesProps {
   onOpenSheet: (kind: DeckSheetKind) => void
 }
 
-/** What is new on a deck, as on mobile: source updates, unpublished changes, open contributions. */
+/** What is new on a deck, as on mobile: source updates, unpublished changes, open contributions and suggestions. */
 export default function DeckBadges({ deck, sharing, onOpenSheet }: DeckBadgesProps) {
   const t = useTranslations()
   const imported = !!deck.source_deck_id
   const publishedSource = !imported && deck.published_version > 0
   return (
     <>
-      {publishedSource && sharing?.openContributions && (
+      {!imported && sharing?.openContributions && (
         <DeckBadge label={t('deck-menu.contributions-inbox')} onPress={() => onOpenSheet('inbox')}>
           <Inbox className="size-4" />
         </DeckBadge>

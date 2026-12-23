@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "Sync the new version",
+        "title": "Update to the new version",
         "description": "Review what changed and choose, card by card, to take the update or keep your own edit."
       }
     },
@@ -313,7 +313,14 @@
   },
   "deck-form": {
     "imported-title": "Imported deck restrictions",
-    "imported-description": "This deck follows its source. Its name and fields cannot be changed. You can still adjust the rate and manage your own tags."
+    "imported-description": "This deck follows its source. Its name and fields cannot be changed. You can still adjust the rate and manage your own tags.",
+    "field-tags": "Field tag (optional)",
+    "tag-add": "+ Tag",
+    "tag-help": "Cards are matched only when both the text and the tag are the same.",
+    "tag-none": "No tag",
+    "tag-search": "Search languages or type a tag",
+    "tag-use": "Use tag \"{tag}\"",
+    "tag-invalid": "Use letters, digits or hyphens, such as ja or zh-tw."
   },
   "term": {
     "decks": "Decks",
@@ -381,7 +388,8 @@
       "template_add": "Card template addition",
       "field_rename": "Field rename",
       "description_edit": "Description change",
-      "report": "Report"
+      "report": "Report",
+      "shared_suggestion": "Suggestions"
     }
   },
   "deck-sharing": {
@@ -515,7 +523,7 @@
     "publish-failed": "Couldn't publish the deck",
     "publish-deck": "Publish Deck",
     "publish-update": "Publish Changes",
-    "contributions-inbox": "Contributions",
+    "contributions-inbox": "Inbox",
     "pending-outbox": "Contributions",
     "check-updates": "Check updates",
     "load-failed": "Couldn't load this"
@@ -545,7 +553,11 @@
     "operation-failed": "Couldn't update the contribution",
     "load-failed": "Couldn't load contributions",
     "retry": "Retry",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "verified-title": "Verified matches",
+    "verified-help": "Recordings and text corrections from trusted signers that match your cards. Nothing listed here changes a card until you accept it.",
+    "learners-title": "From learners",
+    "learners-help": "Changes and reports from people who imported your deck. Accepting a change updates your working copy; publish to share it."
   },
   "updates": {
     "version": "Current v{source} → latest v{latest}",
@@ -564,10 +576,10 @@
     "after": "After update",
     "accept": "Accept",
     "keep-local": "Reject",
-    "sync-now": "Sync now",
+    "sync-now": "Update deck",
     "up-to-date": "Already up to date",
-    "sync-success": "Deck synced",
-    "sync-failed": "Couldn't sync the deck",
+    "sync-success": "Deck updated",
+    "sync-failed": "Couldn't update the deck",
     "load-failed": "Couldn't load updates",
     "retry": "Retry"
   },
@@ -612,5 +624,33 @@
     "copy": "Copy",
     "paste": "Paste",
     "paste-blocked": "The browser blocked pasting from the menu. Press Ctrl+V (⌘V on Mac) instead."
+  },
+  "shared-suggestions": {
+    "title": "Suggested recordings",
+    "enable": "Suggest recordings and corrections from trusted signers",
+    "summary": "{open} open · {accepted} accepted · {dismissed} dismissed · {withdrawn} withdrawn",
+    "empty": "No open suggestions",
+    "kind-add": "New recording",
+    "kind-replace": "Better recording",
+    "kind-correct": "Text correction",
+    "kind-same": "Same content",
+    "before": "Now",
+    "after": "Suggested",
+    "no-recording": "No recording",
+    "unsigns": "Accepting removes the sign-off of: {columns}",
+    "from": "Signed off by {signer} in {deck}",
+    "accept": "Accept",
+    "dismiss": "Dismiss",
+    "accept-all": "Accept all ({count})",
+    "dismiss-all": "Dismiss all",
+    "load-more": "Load more",
+    "retry": "Retry",
+    "load-failed": "Couldn't load suggestions",
+    "operation-failed": "Couldn't update the suggestion",
+    "accepted": "{count, plural, =0 {Nothing to accept} =1 {Accepted 1 suggestion} other {Accepted # suggestions}}",
+    "accept-refreshed": "{count, plural, =1 {1 suggestion changed since you saw it and was not applied} other {# suggestions changed since you saw them and were not applied}}",
+    "accept-failed": "{count, plural, =1 {1 suggestion failed} other {# suggestions failed}}",
+    "accept-withdrawn": "{count, plural, =1 {1 suggestion was withdrawn by its signer} other {# suggestions were withdrawn by their signer}}",
+    "dismissed": "{count, plural, =0 {Nothing was dismissed} =1 {Suggestion dismissed} other {# suggestions dismissed}}"
   }
 }

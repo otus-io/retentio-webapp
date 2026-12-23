@@ -156,9 +156,15 @@ export async function getDeckUpdateFactService(importId: string, factId: string)
   }
 }
 
+/** 源卡组收件箱里有没有待处理项（贡献或共享建议，两者共用一个入口）。 */
+async function hasOpenInbox(deckId: string): Promise<boolean> {
+  const res = await getContributionsService(deckId, { status: 'open', limit: 1 })
+  return res.success && res.data.contributions.length > 0
+}
+
 /**
  * My Decks 卡片提醒，规则同移动端：导入卡组有更新、源卡组有未发布更改时闪烁；
- * 源卡组有待处理贡献时显示收件箱。
+ * 源卡组收件箱有待处理项时显示收件箱。
  * 请求失败时不提醒。
  */
 export async function getDeckSharingStatusesService(decks: Deck[]): Promise<Record<string, DeckSharingStatus>> {
@@ -174,14 +180,17 @@ export async function getDeckSharingStatusesService(decks: Deck[]): Promise<Reco
         )
         return [deck.id, { flash, openContributions: false }]
       }
-      if (deck.published_version <= 0) return [deck.id, { flash: false, openContributions: false }]
+      // Verified matches can wait on a deck that was never published.
+      if (deck.published_version <= 0) {
+        return [deck.id, { flash: false, openContributions: await hasOpenInbox(deck.id) }]
+      }
       const [preview, inbox] = await Promise.all([
         getPublishPreviewService(deck.id),
-        getContributionsService(deck.id, { status: 'open', limit: 1 }),
+        hasOpenInbox(deck.id),
       ])
       return [deck.id, {
         flash: preview.success && preview.data.has_unpublished_changes,
-        openContributions: inbox.success && inbox.data.contributions.length > 0,
+        openContributions: inbox,
       }]
     }))
     return Object.fromEntries(entries)
