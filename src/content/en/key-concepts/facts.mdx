@@ -9,11 +9,11 @@ Facts are the smallest content records used to build cards in Rete. A fact is on
 
 A fact is **not** the same as a card. Facts hold the underlying material; **cards** are what you see during study, each with its own front/back layout and schedule.
 
-A fact does **not** store **fields**. Column names (**fields**) live on the **deck** only. Each fact stores **entries** — the actual text and optional media for each column position.
+A fact does **not** store **column names**. They live on the **deck** only. Each fact stores **entries** — the actual text and optional media for each column position.
 
 ## Entries
 
-A fact is a list of **entries**, one per column on the deck, in the same order as the deck’s field list. If the deck fields are `English` and `Japanese`:
+A fact is a list of **entries**, one per column on the deck, in the same order as the deck’s columns. If the deck columns are `English` and `Japanese`:
 
 - Entry `0` → `English` → `hello`
 - Entry `1` → `Japanese` → `こんにちは`
@@ -26,9 +26,9 @@ Each entry can hold:
 - **Video** — optional, same pattern as image and audio
 - **Structured data** — optional richer payloads when the product uses them for an entry
 
-You can attach audio to the same entry as text (e.g. `hello` plus a pronunciation clip). Or use one entry for only an image or sound — the media still lives on the **fact**; the deck field is just the column label.
+You can attach audio to the same entry as text (e.g. `hello` plus a pronunciation clip). Or use one entry for only an image or sound — the media still lives on the **fact**; the deck column is just a label.
 
-When you edit or review, Rete may show deck field names as labels (e.g. `English: hello`), but the fact stores **entries** only — not column names.
+When you edit or review, Rete may show column names as labels (e.g. `English: hello`), but the fact stores **entries** only — not column names.
 
 With more deck columns you add more entries. Complete entries help the system build useful cards and make review easier to follow.
 
@@ -58,4 +58,4 @@ On **imported** decks, the published snapshot defines the shared source. You can
 
 ## Summary
 
-**Decks** define **fields** (column names). **Facts** store **entries** (content and media) in column order. **Cards** are generated from facts for daily review. Decks organize topics, facts hold the material, and cards carry the study experience — including spacing, due dates, and optional hiding.
+**Decks** define **columns**. **Facts** store **entries** (content and media) in column order. **Cards** are generated from facts for daily review. Decks organize topics, facts hold the material, and cards carry the study experience — including spacing, due dates, and optional hiding.
