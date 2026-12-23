@@ -41,6 +41,19 @@ export const guideSidebarConfig: SidebarNavItem[] = [
     ],
   },
   {
+    titleKey: 'guide-sidebar.web-app',
+    items: [
+      { titleKey: 'guide-sidebar.web-overview', href: '/guide/web-app' },
+      { titleKey: 'guide-sidebar.web-quick-start', href: '/guide/web-app/quick-start' },
+      { titleKey: 'guide-sidebar.web-decks', href: '/guide/web-app/decks' },
+      { titleKey: 'guide-sidebar.web-content', href: '/guide/web-app/content' },
+      { titleKey: 'guide-sidebar.web-study', href: '/guide/web-app/study' },
+      { titleKey: 'guide-sidebar.web-publish', href: '/guide/web-app/publish' },
+      { titleKey: 'guide-sidebar.web-collaboration', href: '/guide/web-app/collaboration' },
+      { titleKey: 'guide-sidebar.web-settings', href: '/guide/web-app/settings' },
+    ],
+  },
+  {
     titleKey: 'guide-sidebar.get-started',
     items: [
       { titleKey: 'guide-sidebar.install-android', href: '/guide/get-started/install-android' },
