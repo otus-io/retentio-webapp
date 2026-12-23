@@ -62,7 +62,7 @@ describe('DecksCard', () => {
 
   it('keeps menu clicks from starting a study session', () => {
     render(<DecksCard deck={makeDeck()} />)
-    fireEvent.click(screen.getByText('facts,edit,publish,qa,delete'))
+    fireEvent.click(screen.getByText('facts,edit,publish,inbox,qa,delete'))
     fireEvent.click(screen.getByText('open-outbox'))
     expect(screen.getByTestId('sheet').textContent).toContain('outbox')
     fireEvent.click(screen.getByText('close-sheet'))
@@ -97,8 +97,11 @@ describe('DecksCard', () => {
     expect(screen.getByTestId('sheet').textContent).toContain('updates')
     unmountImport()
 
+    // Never published: nothing to publish or update, but verified matches can wait in the inbox.
     render(<DecksCard deck={makeDeck()} sharing={{ flash: true, openContributions: true }} />)
-    expect(screen.queryByRole('button', { name: /deck-menu/ })).toBeNull()
+    expect(screen.getAllByRole('button', { name: /deck-menu/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'deck-menu.contributions-inbox' }))
+    expect(screen.getByTestId('sheet').textContent).toContain('inbox')
   })
 
   it('shows stats and learned progress like the mobile app', () => {

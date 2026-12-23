@@ -43,6 +43,23 @@ describe('getDeckUpdateFactService', () => {
 })
 
 describe('getDeckSharingStatusesService', () => {
+  it.each([
+    ['a shared suggestion', ['shared_suggestion'], true],
+    ['a contribution', ['edit_fact'], true],
+    ['nothing', [], false],
+  ])('badges the inbox with one check: %s', async (_name, types, open) => {
+    vi.mocked(api.getPublishPreview).mockResolvedValue(ok({ has_unpublished_changes: false }))
+    vi.mocked(getContributionsService).mockReset()
+    vi.mocked(getContributionsService).mockResolvedValue(
+      { success: true, data: { contributions: types.map((type) => ({ type })) } } as never,
+    )
+
+    const statuses = await getDeckSharingStatusesService([{ id: 's', published_version: 1 } as unknown as Deck])
+
+    expect(statuses.s.openContributions).toBe(open)
+    expect(getContributionsService).toHaveBeenCalledTimes(1)
+  })
+
   const deck = (id: string, over: Record<string, unknown> = {}) =>
     ({ id, published_version: 0, ...over }) as unknown as Deck
 
@@ -77,6 +94,13 @@ describe('getDeckSharingStatusesService', () => {
       draft: { flash: false, openContributions: false },
     })
     expect(getContributionsService).toHaveBeenCalledWith('s1', { status: 'open', limit: 1 })
+  })
+
+  it('badges a never-published deck with something open', async () => {
+    vi.mocked(getContributionsService)
+      .mockResolvedValue({ success: true, data: { contributions: [{ id: 'c1' }] } } as never)
+    expect(await getDeckSharingStatusesService([deck('draft')]))
+      .toEqual({ draft: { flash: false, openContributions: true } })
   })
 
   it('shows no badge when a check fails', async () => {

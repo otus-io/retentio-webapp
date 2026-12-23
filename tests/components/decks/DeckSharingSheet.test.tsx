@@ -38,8 +38,8 @@ vi.mock('@/components/decks/DeckImportUpdatesSheet', () => ({
 }))
 vi.mock('@/components/decks/DeckAddFact', () => ({ default: () => <div data-testid="add-fact" /> }))
 vi.mock('@/components/decks/DeckContributionsOutbox', () => ({ default: () => <div data-testid="outbox" /> }))
-vi.mock('@/components/decks/DeckContributionsInbox', () => ({
-  default: ({ sourceDeckId }: { sourceDeckId: string }) => <div data-testid="inbox">{sourceDeckId}</div>,
+vi.mock('@/components/decks/DeckInbox', () => ({
+  default: ({ deckId }: { deckId: string }) => <div data-testid="inbox">{deckId}</div>,
 }))
 
 import DeckSharingSheet from '@/components/decks/DeckSharingSheet'

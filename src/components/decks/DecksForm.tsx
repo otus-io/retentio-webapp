@@ -5,6 +5,7 @@ import { useActionState, useState } from 'react'
 import AppButton from '@/components/app/AppButton'
 import AppError from '@/components/app/AppError'
 import AppInput from '@/components/app/AppInput'
+import FieldTagPicker from '@/components/decks/FieldTagPicker'
 import clsx from 'clsx'
 import { ChevronDown, ChevronUp, LockKeyhole } from 'lucide-react'
 import {
@@ -35,6 +36,7 @@ export default function DecksForm({
       data: {
         name: data.name,
         fields: data.fields,
+        field_tags: data.field_tags ?? [],
         rate: data.rate,
         tag_ids: (data.tags ?? []).map((e) => e.id) as string[],
         submissionId: '',
@@ -44,6 +46,7 @@ export default function DecksForm({
       data: {
         name: '',
         fields: ['', ''],
+        field_tags: [] as string[],
         rate: '20',
         tag_ids: [] as string[],
         submissionId: '',
@@ -58,6 +61,9 @@ export default function DecksForm({
       : updateDeckAction.bind(null, data.id)
 
   const [state, action, isPending] = useActionState(actionHandler, defaultState)
+  // A refused save may still have stored the tags, so later saves always send them.
+  const [tagsUncertain, setTagsUncertain] = useState(false)
+  if (!tagsUncertain && state && 'success' in state && state.success === false) setTagsUncertain(true)
 
   return (
     <DecksFormInner
@@ -67,6 +73,9 @@ export default function DecksForm({
       isPending={isPending}
       type={type}
       isImported={isImported}
+      savedFieldTags={type === 'update' && !isImported && !tagsUncertain
+        ? data.fields.map((_, i) => data.field_tags?.[i] ?? '')
+        : undefined}
     />
   )
 }
@@ -77,12 +86,15 @@ function DecksFormInner({
   action,
   isPending,
   isImported,
+  savedFieldTags,
 }: {
   state: ActionState<any> | null,
   action: (payload: FormData) => void,
   isPending: boolean,
   type: DecksCreateFormProps['type']
   isImported: boolean
+  /** The tags as saved, one per column, so an unchanged save can leave them out. */
+  savedFieldTags?: string[]
 }) {
 
   const defaultTagIds =
@@ -93,15 +105,16 @@ function DecksFormInner({
 
   const t = useTranslations()
 
-  const [fields, setFields] = useState<{ name: string, id: string }[]>(() => {
+  const [fields, setFields] = useState<{ name: string, tag: string, id: string }[]>(() => {
     if (state?.data?.fields && Array.isArray(state.data.fields) && state.data.fields.length >= 2) {
-      return state.data.fields.map((f: string) => ({ name: f, id: crypto.randomUUID() }))
+      const tags: string[] = Array.isArray(state.data.field_tags) ? state.data.field_tags : []
+      return state.data.fields.map((f: string, i: number) => ({ name: f, tag: tags[i] ?? '', id: crypto.randomUUID() }))
     }
-    return Array.from({ length: 2 }).map(() => ({ name: '', id: crypto.randomUUID() }))
+    return Array.from({ length: 2 }).map(() => ({ name: '', tag: '', id: crypto.randomUUID() }))
   })
 
   function addField() {
-    setFields((prev) => [...prev, { name: '', id: crypto.randomUUID() }])
+    setFields((prev) => [...prev, { name: '', tag: '', id: crypto.randomUUID() }])
   }
 
   const title = type === 'create' ? t('common.create', { name: t('term.decks') }) : t('common.update', { name: t('term.decks') })
@@ -145,6 +158,9 @@ function DecksFormInner({
             validationErrors={state?.validationErrors}
           >
             <Card.Content>
+              {savedFieldTags?.map((tag, i) => (
+                <input key={i} type="hidden" name="saved_field_tags" value={tag} />
+              ))}
               <AppInput
                 label={t('term.name')}
                 name="name"
@@ -171,9 +187,15 @@ function DecksFormInner({
                     />
                     {!isImported && (
                       <div className={clsx(index === 0 && 'pt-6')}>
+                        <FieldTagPicker defaultValue={field.tag} />
+                      </div>
+                    )}
+                    {!isImported && (
+                      <div className={clsx(index === 0 && 'pt-6')}>
                         <AppButton
                           variant="danger-soft"
-                          isDisabled={fields.length <= 2}
+                          // An update only relabels columns, so only the last can go without mislabelling data.
+                          isDisabled={fields.length <= 2 || (type === 'update' && index !== fields.length - 1)}
                           onClick={() => {
                             setFields((prev) => prev.filter((f) => f.id !== field.id))
                           }}

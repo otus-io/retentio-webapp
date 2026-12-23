@@ -74,7 +74,7 @@
       },
       "sync": {
         "git": "pull",
-        "title": "同步新版本",
+        "title": "更新到新版本",
         "description": "查看变更内容，逐条选择采用更新还是保留你自己的修改。"
       }
     },
@@ -304,7 +304,14 @@
   },
   "deck-form": {
     "imported-title": "导入卡组限制",
-    "imported-description": "此卡组跟随源卡组，名称和字段不可修改。你仍然可以调整频率并管理自己的标签。"
+    "imported-description": "此卡组跟随源卡组，名称和字段不可修改。你仍然可以调整频率并管理自己的标签。",
+    "field-tags": "字段标签（可选）",
+    "tag-add": "+ 标签",
+    "tag-help": "只有文本和标签都相同时，卡片才会匹配。",
+    "tag-none": "无标签",
+    "tag-search": "搜索语言或输入标签",
+    "tag-use": "使用标签“{tag}”",
+    "tag-invalid": "只能使用字母、数字或连字符，例如 ja 或 zh-tw。"
   },
   "term": {
     "decks": "卡组",
@@ -372,7 +379,8 @@
       "template_add": "新增卡片模板",
       "field_rename": "字段重命名",
       "description_edit": "简介修改",
-      "report": "问题报告"
+      "report": "问题报告",
+      "shared_suggestion": "共享建议"
     }
   },
   "deck-sharing": {
@@ -506,7 +514,7 @@
     "publish-failed": "发布失败",
     "publish-deck": "发布卡组",
     "publish-update": "发布更新",
-    "contributions-inbox": "贡献收件箱",
+    "contributions-inbox": "收件箱",
     "pending-outbox": "贡献",
     "check-updates": "检查更新",
     "load-failed": "加载失败"
@@ -536,7 +544,11 @@
     "operation-failed": "贡献更新失败",
     "load-failed": "无法加载贡献",
     "retry": "重试",
-    "cancel": "取消"
+    "cancel": "取消",
+    "verified-title": "已验证匹配",
+    "verified-help": "可信签署人提供的、与你的卡片匹配的录音和文本更正。接受之前，这里列出的内容不会改动任何卡片。",
+    "learners-title": "来自学习者",
+    "learners-help": "导入你卡组的用户提交的修改和问题反馈。接受修改会更新你的工作副本，发布后其他人才能看到。"
   },
   "updates": {
     "version": "当前版本 v{source} → 最新版本 v{latest}",
@@ -555,10 +567,10 @@
     "after": "更新后",
     "accept": "接受",
     "keep-local": "拒绝",
-    "sync-now": "立即同步",
+    "sync-now": "更新卡组",
     "up-to-date": "已是最新版本",
-    "sync-success": "卡组已同步",
-    "sync-failed": "同步失败",
+    "sync-success": "卡组已更新",
+    "sync-failed": "卡组更新失败",
     "load-failed": "无法加载更新",
     "retry": "重试"
   },
@@ -603,5 +615,33 @@
     "copy": "复制",
     "paste": "粘贴",
     "paste-blocked": "浏览器不允许从菜单粘贴，请按 Ctrl+V（Mac 上为 ⌘V）。"
+  },
+  "shared-suggestions": {
+    "title": "推荐录音",
+    "enable": "接收可信签署人的录音与文本更正建议",
+    "summary": "待处理 {open} · 已接受 {accepted} · 已忽略 {dismissed} · 已撤回 {withdrawn}",
+    "empty": "没有待处理的建议",
+    "kind-add": "新增录音",
+    "kind-replace": "更好的录音",
+    "kind-correct": "文本更正",
+    "kind-same": "内容相同",
+    "before": "当前",
+    "after": "建议",
+    "no-recording": "无录音",
+    "unsigns": "接受后将移除这些列的确认：{columns}",
+    "from": "由 {signer} 在 {deck} 中确认",
+    "accept": "接受",
+    "dismiss": "忽略",
+    "accept-all": "全部接受（{count}）",
+    "dismiss-all": "全部忽略",
+    "load-more": "加载更多",
+    "retry": "重试",
+    "load-failed": "无法加载建议",
+    "operation-failed": "无法更新建议",
+    "accepted": "{count, plural, =0 {没有可接受的建议} other {已接受 # 条建议}}",
+    "accept-refreshed": "{count, plural, other {有 # 条建议在你查看后已变化，未应用}}",
+    "accept-failed": "{count, plural, other {# 条建议失败}}",
+    "accept-withdrawn": "{count, plural, other {有 # 条建议已被签署人撤回}}",
+    "dismissed": "{count, plural, =0 {没有可忽略的建议} other {已忽略 # 条建议}}"
   }
 }

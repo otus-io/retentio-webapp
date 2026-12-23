@@ -28,6 +28,7 @@ export function isPendingContribution(value: unknown): value is PendingDeckContr
   if ((value.kind === 'fact_edit' || value.kind === 'fact_add') && typeof value.factId === 'string') {
     return value.id === `${value.kind}:${value.factId}`
   }
+  if (value.proposedFieldTags !== undefined && !isStringArray(value.proposedFieldTags)) return false
   return value.id === 'field_rename' && value.kind === 'field_rename' && isStringArray(value.proposedFields)
 }
 

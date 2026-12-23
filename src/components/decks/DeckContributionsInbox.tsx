@@ -2,6 +2,7 @@
 
 import AppButton from '@/components/app/AppButton'
 import RubyText from '@/components/app/RubyText'
+import { fieldTagName } from '@/components/decks/fieldTagLanguages'
 import { showFailToast, showSuccessToast } from '@/lib/ui'
 import {
   acceptContributionAction,
@@ -12,11 +13,14 @@ import type { Contribution } from '@/modules/contributions/contributions.schema'
 import type { Entry } from '@/modules/facts/facts.schema'
 import { AlertDialog, Spinner } from '@heroui/react'
 import { Inbox } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { shownName } from '@/utils/string'
 
 const canAccept = (c: Contribution) => c.type !== 'report'
+
+/** The deck's shared-suggestion item has its own sheet; the generic accept and PATCH refuse it. */
+const ownedHere = (c: Contribution) => c.type !== 'shared_suggestion'
 
 /** Most pages Accept all walks through before confirming (50 contributions each) */
 const MAX_WALK_PAGES = 40
@@ -34,6 +38,17 @@ function DiffLabel({ children, accent = false }: { children: string, accent?: bo
 /** What the contribution changes: entries before/after (or proposed/reported), field names and tags. */
 function ContributionDiff({ c }: { c: Contribution }) {
   const t = useTranslations('inbox')
+  const tForm = useTranslations('deck-form')
+  const locale = useLocale()
+  const tagName = (tag: string) => tag ? fieldTagName(tag, locale) : tForm('tag-none')
+  const retagged = (c.proposed_field_tags ?? []).flatMap((tag, index) => {
+    const reported = c.reported_field_tags?.[index]
+    return reported === undefined || reported === tag
+      ? []
+      : [`${c.proposed_fields?.[index] ?? ''}: ${tagName(reported)} → ${tagName(tag)}`]
+  })
+  // A suggestion of tags alone repeats the names: show only the tags.
+  const renamed = c.proposed_fields?.join('\n') !== c.reported_fields?.join('\n')
   const before = c.reported_fact?.entries ?? []
   const after = c.proposed_entries ?? []
   const beforeAfter = c.type === 'fact_edit' || (before.length > 0 && after.length > 0)
@@ -72,7 +87,8 @@ function ContributionDiff({ c }: { c: Contribution }) {
       {fields && (
         <div>
           <DiffLabel>{t('fields')}</DiffLabel>
-          <p>{`${c.reported_fields?.join(' · ') || '—'} → ${c.proposed_fields?.join(' · ') || '—'}`}</p>
+          {renamed && <p>{`${c.reported_fields?.join(' · ') || '—'} → ${c.proposed_fields?.join(' · ') || '—'}`}</p>}
+          {retagged.map((line, index) => <p key={index}>{line}</p>)}
         </div>
       )}
       {description && (
@@ -139,7 +155,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
       }
       setError(null)
       served.current = res.data.contributions.length
-      setItems(res.data.contributions)
+      setItems(res.data.contributions.filter(ownedHere))
       setHasMore(res.data.hasMore)
     })
     return () => {
@@ -158,7 +174,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
     served.current += res.data.contributions.length
     // The list can shift between pages, so never show a contribution twice.
     const seen = new Set(current.map((c) => c.id))
-    setItems([...current, ...res.data.contributions.filter((c) => !seen.has(c.id))])
+    setItems([...current, ...res.data.contributions.filter((c) => ownedHere(c) && !seen.has(c.id))])
     setHasMore(res.data.hasMore)
   }
 
@@ -210,7 +226,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
       }
       // The list can shift while paging (others accept or dismiss), so skip anything already loaded.
       const seen = new Set(all.map((c) => c.id))
-      const fresh = res.data.contributions.filter((c) => !seen.has(c.id))
+      const fresh = res.data.contributions.filter((c) => ownedHere(c) && !seen.has(c.id))
       all = [...all, ...fresh]
       served.current += res.data.contributions.length
       serverHasMore = res.data.hasMore

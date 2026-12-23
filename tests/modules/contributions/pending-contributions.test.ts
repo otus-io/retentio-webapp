@@ -28,6 +28,12 @@ describe('pending contribution storage', () => {
     expect(isPendingContribution({ ...base, proposedDescription: 'New', message: 3 })).toBe(false)
   })
 
+  it('accepts suggested column tags only as a list of strings', () => {
+    const base = { id: 'field_rename', kind: 'field_rename', preview: 'p', savedAt: 't', proposedFields: ['a'] }
+    expect(isPendingContribution({ ...base, proposedFieldTags: ['ja'] })).toBe(true)
+    expect(isPendingContribution({ ...base, proposedFieldTags: 'ja' })).toBe(false)
+  })
+
   it('accepts sent records of every kind', () => {
     const base = { id: 'x', preview: 'p', contributionId: 'c', sentAt: 't' }
     for (const kind of ['deck_tags', 'field_rename', 'description_edit', 'fact_edit', 'fact_add', 'fact_tags']) {

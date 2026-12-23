@@ -133,7 +133,7 @@ function FactTile({ importId, factId, decision, onDecision }: FactTileProps) {
 
 /**
  * The check-updates sheet, as on mobile: versions and counts, an optional per-fact review where edited and
- * removed facts can be accepted or rejected, and Sync now.
+ * removed facts can be accepted or rejected, and Update deck.
  */
 export default function DeckImportUpdatesSheet({ importId }: { importId: string }) {
   const t = useTranslations('updates')
