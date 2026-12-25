@@ -15,6 +15,9 @@ interface DeckPublishSheetProps {
   preview: PublishPreview | null
 }
 
+/** Stable ref callback: focuses an element as it mounts, in the same commit that removes the focused button. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus()
+
 /**
  * The publish sheet, laid out like the mobile app's: deck header, what will be published, one button, then a
  * "Published · vN" banner. A republish takes the next version automatically, as on mobile.
@@ -55,7 +58,12 @@ export default function DeckPublishSheet({ deck, preview }: DeckPublishSheetProp
 
       {publishedVersion !== null
         ? (
-          <div className="flex items-center gap-3 rounded-xl border border-accent/25 bg-accent/10 p-4">
+          // Focus must stay inside the dialog, or it ignores Escape.
+          <div
+            ref={focusOnMount}
+            tabIndex={-1}
+            className="flex items-center gap-3 rounded-xl border border-accent/25 bg-accent/10 p-4 outline-none"
+          >
             <CircleCheck className="size-5 shrink-0 text-accent" />
             <div>
               <p className="font-semibold text-accent">{t('deck-menu.published')}</p>

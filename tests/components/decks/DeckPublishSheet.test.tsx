@@ -40,6 +40,15 @@ describe('DeckPublishSheet', () => {
     expect(screen.queryByText('deck-sharing.publish')).toBeNull()
   })
 
+  it('moves focus from the removed button to the banner, so Escape still reaches the dialog', async () => {
+    publishDeckAction.mockResolvedValue({ success: true, data: { publishedVersion: 1 } })
+    render(<DeckPublishSheet deck={deck(0)} preview={null} />)
+    const button = screen.getByText('deck-sharing.publish')
+    button.focus()
+    await act(async () => fireEvent.click(button))
+    expect(document.activeElement?.textContent).toBe('deck-menu.publishedv1')
+  })
+
   it('publishes the next version of a published deck with its change summary', async () => {
     publishDeckAction.mockResolvedValue({ success: true, data: {} })
     render(<DeckPublishSheet deck={deck(3)} preview={{ has_unpublished_changes: true } as never} />)
