@@ -89,8 +89,9 @@ jobs:
             secret_suffix: _CN
             npm_registry: https://registry.npmmirror.com
     concurrency:
-      group: deploy-webapp-${{ matrix.region }}
-      cancel-in-progress: true
+      group: deploy-webapp${{ matrix.secret_suffix }}
+      # Queue: a slow older run must not cancel a newer deploy and then skip itself (see the script).
+      cancel-in-progress: false
 
     steps:
       - name: Deploy over SSH
@@ -110,7 +111,13 @@ jobs:
             export COREPACK_NPM_REGISTRY="${{ matrix.npm_registry }}"
             git fetch origin main
             git checkout main
-            git reset --hard origin/main
+            # Deploy the commit CI tested, unless a newer one is already checked out.
+            DEPLOY_SHA="${{ github.sha }}"
+            if [ "$(git rev-parse HEAD)" != "$DEPLOY_SHA" ] && git merge-base --is-ancestor "$DEPLOY_SHA" HEAD; then
+              echo "$DEPLOY_SHA is older than the deployed commit; skipping"
+              exit 0
+            fi
+            git reset --hard "$DEPLOY_SHA"
             export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
             if [ -s "$NVM_DIR/nvm.sh" ]; then
               . "$NVM_DIR/nvm.sh"
