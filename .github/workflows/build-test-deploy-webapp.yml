@@ -1,11 +1,12 @@
 ---
-# CI on push/PR to main; deploy to production after CI passes on push to main or manual run.
+# CI on push/PR to main; deploy to both production servers (Canada, China) after CI passes on push to main or
+# manual run.
 #
-# Deploy secrets: SERVER_HOST, SERVER_USERNAME, SERVER_SSH_KEY
+# Deploy secrets: SERVER_HOST, SERVER_USERNAME, SERVER_SSH_KEY (Canada); same names with a _CN suffix (China)
 # E2E secrets: E2E_USERNAME, E2E_PASSWORD (optional second user: E2E_USERNAME_2, E2E_PASSWORD_2)
 #
-# Server prerequisites:
-#   — Git, Node.js >=20.9, pnpm v9 at ~/otusio/retentio-webapp
+# Server prerequisites (each server):
+#   — User `otus`; Git, Node.js >=20.9, pnpm v9; repo cloned at ~/otusio/retentio-webapp
 #   — Passwordless sudo for cp utils/retentio-webapp.service and systemctl enable/restart
 
 name: Build, test & deploy webapp
@@ -76,21 +77,34 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.deploy)
     runs-on: ubuntu-latest
     environment: production
+    strategy:
+      # One region failing must not cancel the other; the run still ends red.
+      fail-fast: false
+      matrix:
+        include:
+          - region: canada
+            secret_suffix: ''
+            npm_registry: https://registry.npmjs.org
+          - region: china
+            secret_suffix: _CN
+            npm_registry: https://registry.npmmirror.com
     concurrency:
-      group: deploy-webapp
+      group: deploy-webapp-${{ matrix.region }}
       cancel-in-progress: true
 
     steps:
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USERNAME }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
+          host: ${{ secrets[format('SERVER_HOST{0}', matrix.secret_suffix)] }}
+          username: ${{ secrets[format('SERVER_USERNAME{0}', matrix.secret_suffix)] }}
+          key: ${{ secrets[format('SERVER_SSH_KEY{0}', matrix.secret_suffix)] }}
           command_timeout: 30m
           script_stop: true
           script: |
             set -euo pipefail
+            export npm_config_registry=${{ matrix.npm_registry }}
+            export COREPACK_NPM_REGISTRY=${{ matrix.npm_registry }}
             cd ~/otusio/retentio-webapp
             source ~/.profile 2>/dev/null || true
             source ~/.bashrc 2>/dev/null || true
