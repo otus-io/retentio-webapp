@@ -73,8 +73,8 @@ jobs:
   deploy:
     needs: lint-and-build
     if: |
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.deploy)
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy))
     runs-on: ubuntu-latest
     environment: production
     strategy:
@@ -111,10 +111,12 @@ jobs:
             export COREPACK_NPM_REGISTRY="${{ matrix.npm_registry }}"
             git fetch origin main
             git checkout main
-            # Deploy the commit CI tested, unless a newer one is already checked out.
+            # Deploy the commit CI tested, unless a newer one is already live (recorded after each restart).
             DEPLOY_SHA="${{ github.sha }}"
-            if [ "$(git rev-parse HEAD)" != "$DEPLOY_SHA" ] && git merge-base --is-ancestor "$DEPLOY_SHA" HEAD; then
-              echo "$DEPLOY_SHA is older than the deployed commit; skipping"
+            LIVE_SHA="$(cat .git/deployed-sha 2>/dev/null || true)"
+            [ "$LIVE_SHA" != "$DEPLOY_SHA" ] || LIVE_SHA=""
+            if [ -n "$LIVE_SHA" ] && git merge-base --is-ancestor "$DEPLOY_SHA" "$LIVE_SHA"; then
+              echo "$DEPLOY_SHA is older than the live commit $LIVE_SHA; skipping"
               exit 0
             fi
             git reset --hard "$DEPLOY_SHA"
@@ -142,3 +144,4 @@ jobs:
             sudo systemctl daemon-reload
             sudo systemctl enable retentio-webapp
             sudo systemctl restart retentio-webapp || exit 1
+            echo "$DEPLOY_SHA" > .git/deployed-sha
