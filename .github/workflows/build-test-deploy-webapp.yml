@@ -103,11 +103,11 @@ jobs:
           script_stop: true
           script: |
             set -euo pipefail
-            export npm_config_registry=${{ matrix.npm_registry }}
-            export COREPACK_NPM_REGISTRY=${{ matrix.npm_registry }}
             cd ~/otusio/retentio-webapp
             source ~/.profile 2>/dev/null || true
             source ~/.bashrc 2>/dev/null || true
+            export npm_config_registry="${{ matrix.npm_registry }}"
+            export COREPACK_NPM_REGISTRY="${{ matrix.npm_registry }}"
             git fetch origin main
             git checkout main
             git reset --hard origin/main
