@@ -76,6 +76,21 @@ describe('OpenInAppButton', () => {
     expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
   })
 
+  it('gives the app time to appear after the Safari prompt is answered', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS - 1)
+    fireEvent.focus(window)
+    vi.advanceTimersByTime(1)
+    expect(assign).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+    expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
+  })
+
   it('does not go to the App Store when the user comes back from the app', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
