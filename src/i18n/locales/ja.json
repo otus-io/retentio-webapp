@@ -15,8 +15,7 @@
   "theme": {
     "light": "ライト",
     "dark": "ダーク",
-    "forest": "フォレスト",
-    "system": "システム"
+    "forest": "フォレスト"
   },
   "home": {
     "hero": {
