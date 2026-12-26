@@ -35,7 +35,7 @@ function NavItemLink({
       prefetch={true}
       className={clsx(
         'block py-1.5 px-2 rounded text-sm transition-colors',
-        active && 'bg-accent/10',
+        active && 'bg-accent/10 forest:bg-surface',
       )}
       onNavigate={handleNavigate}
     >

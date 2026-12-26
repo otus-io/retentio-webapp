@@ -4,7 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=forest], [data-theme=forest] *));
+
+@custom-variant forest (&:where([data-theme=forest], [data-theme=forest] *));
 
 /* ======================== Custom Theme start ======================== */
 
@@ -22,10 +24,6 @@
   --warning-foreground: var(--snow);
   --success: #166534;
   --success-foreground: var(--snow);
-
-  /* Home page hero */
-  --hero: #1b3a6b;
-  --hero-foreground: #fafafa;
 }
 
 
@@ -54,7 +52,52 @@
   --success: oklch(0.7329 0.1935 150.81);
   --success-foreground: var(--eclipse);
 
+  /* Home page hero */
   --hero: #152a4d;
+}
+
+/* Forest: the mobile app's default theme (lib/theme/theme_color_scheme.dart). Deep green, so it takes `dark:` styles. */
+:root.forest {
+  color-scheme: dark;
+
+  --background: #2c5545;
+  --foreground: #faf9f5;
+  --surface: #1e4032;
+  --surface-secondary: #264b3b;
+  --surface-tertiary: #2a5040;
+  --overlay: #1e4032;
+  --default: #264b3b;
+  --default-foreground: var(--foreground);
+  --muted: #d3e0d8;
+
+  --accent: #a8d5ba;
+  --accent-foreground: #14261e;
+  --danger: #ffb09c;
+  --danger-foreground: #4a1206;
+  --warning: #e3d08a;
+  --warning-foreground: #2b2408;
+  --success: #8fd9b6;
+  --success-foreground: #0b2a1c;
+
+  --field-background: #1e4032;
+  --field-foreground: var(--foreground);
+  --segment: #3a6654;
+  --segment-foreground: var(--foreground);
+  --border: #4f7a68;
+  --separator: #3f6b58;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --surface-shadow: 0 0 0 0 transparent inset;
+  --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  --field-shadow: 0 0 0 0 transparent inset;
+
+  /* Home page hero */
+  --hero: #1e4032;
+
+  /* The greys that `dark:` styles use, in green. */
+  --color-gray-400: #d3e0d8;
+  --color-gray-700: #4f7a68;
+  --color-gray-800: #3a6654;
+  --color-gray-900: #1e4032;
 }
 
 body {

@@ -15,7 +15,7 @@ const RED = '#c2331a'
 export default function HeroIllustration({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 560 480" aria-hidden="true">
-      <g fill="none" stroke={PAPER} strokeOpacity=".42" strokeWidth="1.5" strokeLinecap="round">
+      <g fill="none" stroke="currentColor" strokeOpacity=".42" strokeWidth="1.5" strokeLinecap="round">
         {OUTLINE_CARDS.map(({ glyph, transform }) => (
           <g key={glyph} transform={transform}>
             <rect x="-65" y="-85" width="130" height="170" rx="12" />

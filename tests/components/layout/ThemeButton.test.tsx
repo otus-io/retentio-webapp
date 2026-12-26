@@ -30,6 +30,7 @@ vi.mock('@heroui/react', () => ({
 vi.mock('lucide-react', () => ({
   Sun: (_props: LucideProps) => <span data-testid="sun-icon">sun</span>,
   Moon: (_props: LucideProps) => <span data-testid="moon-icon">moon</span>,
+  TreePine: (_props: LucideProps) => <span data-testid="tree-icon">tree</span>,
 }))
 
 import { useTheme } from 'next-themes'
@@ -49,6 +50,12 @@ const darkTheme: UseThemeProps = {
   resolvedTheme: 'dark',
 }
 
+const forestTheme: UseThemeProps = {
+  themes: ['light', 'dark', 'forest'],
+  setTheme,
+  resolvedTheme: 'forest',
+}
+
 describe('ThemeButton', () => {
   it('亮色主题时渲染 Sun 图标', () => {
     vi.mocked(useTheme).mockReturnValue(lightTheme)
@@ -63,12 +70,20 @@ describe('ThemeButton', () => {
     expect(mockSetTheme).toHaveBeenCalled()
     const updater = mockSetTheme.mock.calls[0][0]
     expect(updater('light')).toBe('dark')
-    expect(updater('dark')).toBe('light')
+    expect(updater('dark')).toBe('forest')
+    expect(updater('forest')).toBe('light')
+    expect(updater('system')).toBe('light')
   })
 
   it('暗色主题时渲染 Moon 图标', () => {
     vi.mocked(useTheme).mockReturnValue(darkTheme)
     render(<ThemeButton />)
     expect(screen.getByTestId('moon-icon')).toBeDefined()
+  })
+
+  it('森林主题时渲染 TreePine 图标', () => {
+    vi.mocked(useTheme).mockReturnValue(forestTheme)
+    render(<ThemeButton />)
+    expect(screen.getByTestId('tree-icon')).toBeDefined()
   })
 })

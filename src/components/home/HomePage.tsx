@@ -107,10 +107,10 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
   return (
     <div>
       {/* Hero Section */}
-      <section className="overflow-hidden bg-(--hero) text-(--hero-foreground) px-6 md:px-12">
-        <div className="max-w-content mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-10 items-center py-12 md:py-8">
+      <section className="overflow-hidden bg-linear-to-br from-blue-50 via-indigo-50 to-blue-100 dark:bg-(--hero) dark:bg-none px-6 md:px-12">
+        <div className="max-w-content mx-auto w-full grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-6 md:gap-10 items-center py-6">
           <div className="animate-[fade-in-left_0.8s_ease-out_both]">
-            <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight text-balance mb-6">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-balance mb-4">
               {t('home.hero.title')}
               {titleHighlight
                 ? (
@@ -118,7 +118,7 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
                 )
                 : null}
             </h1>
-            <p className="text-lg mb-8 max-w-xl leading-relaxed animate-[fade-in_0.6s_0.3s_ease-out_both]">
+            <p className="text-base md:text-lg mb-6 max-w-xl leading-relaxed animate-[fade-in_0.6s_0.3s_ease-out_both]">
               {t('home.hero.subtitle')}
             </p>
             <div className="animate-[fade-in-up_0.5s_0.5s_ease-out_both]">
@@ -127,8 +127,8 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
                 variant="outline"
                 size="lg"
                 className={clsx(
-                  'rounded-full border-2 border-(--hero-foreground) bg-black px-8 text-(--hero-foreground)',
-                  'hover:bg-(--hero-foreground) hover:text-black',
+                  'rounded-full border-2 border-black bg-black px-8 text-white dark:border-white',
+                  'hover:bg-white hover:text-black',
                 )}
               >
                 {t('home.hero.learnMore')}
@@ -136,12 +136,12 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
               </AppButtonLink>
             </div>
           </div>
-          <HeroIllustration className="w-full max-w-md md:max-w-none h-auto mx-auto overflow-visible" />
+          <HeroIllustration className="w-full max-w-36 md:max-w-88 h-auto mx-auto overflow-visible" />
         </div>
       </section>
 
       {/* Download Section */}
-      <section className="py-10 md:py-12">
+      <section className="py-6 md:py-12">
         <div className="text-center max-w-2xl mx-auto px-4 md:px-2">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('home.cta.title')}</h2>
           <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-8">
