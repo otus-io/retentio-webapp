@@ -15,6 +15,7 @@
   "theme": {
     "light": "Light",
     "dark": "Dark",
+    "forest": "Forest",
     "system": "System"
   },
   "home": {

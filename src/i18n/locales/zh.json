@@ -15,6 +15,7 @@
   "theme": {
     "light": "明亮",
     "dark": "暗黑",
+    "forest": "护眼模式",
     "system": "系统"
   },
   "home": {

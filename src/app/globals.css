@@ -72,6 +72,7 @@
 
   --accent: #a8d5ba;
   --accent-foreground: #14261e;
+  --accent-soft-foreground: #cfe8d9;
   --danger: #ffb09c;
   --danger-foreground: #4a1206;
   --warning: #e3d08a;
@@ -98,6 +99,15 @@
   --color-gray-700: #4f7a68;
   --color-gray-800: #3a6654;
   --color-gray-900: #1e4032;
+}
+
+/* HeroUI leaves these too faint to see: search hints at half opacity and unchecked boxes without an outline. */
+.search-field__input::placeholder {
+  color: var(--muted);
+}
+
+.checkbox:not([data-selected=true], [data-indeterminate=true], [data-invalid=true]) .checkbox__control {
+  border: 1px solid var(--muted);
 }
 
 body {

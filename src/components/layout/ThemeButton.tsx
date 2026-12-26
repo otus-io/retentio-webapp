@@ -1,28 +1,54 @@
 'use client'
-import { Moon, Sun, TreePine } from 'lucide-react'
+import { Check, Moon, Sun, TreePine } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { useCallback } from 'react'
+import { useTranslations } from 'next-intl'
+import clsx from 'clsx'
 import ClientOnly from '@/components/app/ClientOnly'
-import { Button } from '@heroui/react'
+import { Button, Dropdown, Label } from '@heroui/react'
+import type { Selection } from '@heroui/react'
 
-const NEXT_THEME: Record<string, string> = { light: 'dark', dark: 'forest', forest: 'light' }
+const themes = [
+  { value: 'forest', icon: TreePine },
+  { value: 'light', icon: Sun },
+  { value: 'dark', icon: Moon },
+] as const
 
 function ThemeButtonInner() {
+  const t = useTranslations()
   const { resolvedTheme, setTheme } = useTheme()
-  const toggleTheme = useCallback(() => {
-    setTheme((theme) => NEXT_THEME[theme] ?? 'light')
-  }, [setTheme])
+  const CurrentIcon = themes.find((item) => item.value === resolvedTheme)?.icon ?? TreePine
+
+  const handleSelect = (keys: Selection) => {
+    const [theme] = keys
+    if (theme) setTheme(`${theme}`)
+  }
 
   return (
-    <Button
-      variant="ghost"
-      onClick={toggleTheme}
-      isIconOnly
-    >
-      {resolvedTheme === 'light' && <Sun size={16} />}
-      {resolvedTheme === 'dark' && <Moon size={16} />}
-      {resolvedTheme === 'forest' && <TreePine size={16} />}
-    </Button>
+    <Dropdown>
+      <Button aria-label={t('guide-sidebar.change-theme')} variant="ghost" isIconOnly>
+        <CurrentIcon size={16} />
+      </Button>
+      <Dropdown.Popover isNonModal>
+        <Dropdown.Menu
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={new Set([resolvedTheme ?? ''])}
+          onSelectionChange={handleSelect}
+        >
+          <Dropdown.Section>
+            {themes.map(({ value, icon: Icon }) => (
+              <Dropdown.Item id={value} textValue={t(`theme.${value}`)} key={value}>
+                <Dropdown.ItemIndicator>
+                  {({ isSelected }) => (isSelected ? <Check className="text-accent" /> : null)}
+                </Dropdown.ItemIndicator>
+                <Icon size={16} />
+                <Label className={clsx(resolvedTheme === value && 'text-accent')}>{t(`theme.${value}`)}</Label>
+              </Dropdown.Item>
+            ))}
+          </Dropdown.Section>
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   )
 }
 
