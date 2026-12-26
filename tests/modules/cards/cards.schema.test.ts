@@ -5,6 +5,7 @@ import {
   intervalScaleGradient,
   intervalToUnit,
   parseMediaUrl,
+  parseUtcOffset,
   reviewDayToDate,
   summarizeReviewDays,
 } from '@/modules/cards/cards.schema'
@@ -133,5 +134,15 @@ describe('summarizeReviewDays', () => {
 describe('reviewDayToDate', () => {
   it('parses YYYYMMDD as UTC midnight', () => {
     expect(reviewDayToDate('20260102').toISOString()).toBe('2026-01-02T00:00:00.000Z')
+  })
+})
+
+describe('parseUtcOffset', () => {
+  it.each([['480', 480], ['-300', -300], ['-720', -720], ['840', 840]])('accepts %s', (value, expected) => {
+    expect(parseUtcOffset(value)).toBe(expected)
+  })
+
+  it.each([[undefined], [''], ['abc'], ['1.5'], ['-721'], ['841'], [['480', '0']]])('falls back to 0 for %s', (value) => {
+    expect(parseUtcOffset(value)).toBe(0)
   })
 })

@@ -488,7 +488,13 @@
     "no-activity": "该时间段内暂无复习记录。",
     "reviews-count": "{count} 次复习",
     "weekday-distribution": "星期分布",
-    "utc-note": "日期和每日边界均以 UTC 计算。",
+    "timezone-note": "日期和每日边界均以 {timezone} 计算。",
+    "card-counts": "此卡组的卡片",
+    "total-cards": "总计",
+    "new-cards": "新卡片",
+    "learning-cards": "学习中",
+    "remembered-cards": "已记住",
+    "due-cards": "待复习",
     "partial-load": "部分卡组加载失败，以下数据可能不完整。"
   },
   "qa": {

@@ -52,7 +52,7 @@ describe('cards api', () => {
   })
 
   it('gets reviews by day', () => {
-    getReviewsByDay('d1', 30)
-    expect(request).toHaveBeenCalledWith('/api/decks/d1/reviews/by-day?days=30')
+    getReviewsByDay('d1', 30, 480)
+    expect(request).toHaveBeenCalledWith('/api/decks/d1/reviews/by-day?days=30&utc_offset=480')
   })
 })

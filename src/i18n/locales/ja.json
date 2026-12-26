@@ -482,7 +482,13 @@
     "no-activity": "この期間には復習記録がありません。",
     "reviews-count": "{count}回の復習",
     "weekday-distribution": "曜日別の復習",
-    "utc-note": "日付と日の区切りは UTC です。",
+    "timezone-note": "日付と日の区切りは {timezone} です。",
+    "card-counts": "このデッキのカード",
+    "total-cards": "合計",
+    "new-cards": "新規",
+    "learning-cards": "学習中",
+    "remembered-cards": "記憶済み",
+    "due-cards": "要復習",
     "partial-load": "一部のデッキを読み込めなかったため、数値が不完全な可能性があります。"
   },
   "qa": {

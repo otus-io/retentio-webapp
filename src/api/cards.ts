@@ -57,10 +57,10 @@ export function getCardStats(deckId: string, tagId?: string) {
 }
 
 /**
- * 按天统计复习次数（UTC）
+ * 按天统计复习次数；`utcOffset` 为客户端时区（相对 UTC 向东的分钟数）
  */
-export function getReviewsByDay(deckId: string, days: number) {
-  return request<ReviewsByDayResponseDTO>(`/api/decks/${deckId}/reviews/by-day?days=${days}`)
+export function getReviewsByDay(deckId: string, days: number, utcOffset: number) {
+  return request<ReviewsByDayResponseDTO>(`/api/decks/${deckId}/reviews/by-day?days=${days}&utc_offset=${utcOffset}`)
 }
 
 /**

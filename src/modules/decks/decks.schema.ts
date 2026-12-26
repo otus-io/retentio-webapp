@@ -101,6 +101,10 @@ interface Stats {
    */
   reviewed_cards: number;
   /**
+   * 已记住卡片 - 已隐藏或间隔不少于 28 天的卡片数量
+   */
+  remembered_cards: number;
+  /**
    * 待复习卡片 - 当前待复习的卡片数量（due_date <= 当前时间）
    */
   due_cards: number;

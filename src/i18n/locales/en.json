@@ -488,7 +488,13 @@
     "no-activity": "No review activity in this period.",
     "reviews-count": "{count, plural, one {# review} other {# reviews}}",
     "weekday-distribution": "Reviews by weekday",
-    "utc-note": "Dates and day boundaries use UTC.",
+    "timezone-note": "Dates and day boundaries use {timezone}.",
+    "card-counts": "Cards in this deck",
+    "total-cards": "Total",
+    "new-cards": "New",
+    "learning-cards": "Learning",
+    "remembered-cards": "Remembered",
+    "due-cards": "Due",
     "partial-load": "Some decks could not be loaded, so these numbers may be incomplete."
   },
   "qa": {

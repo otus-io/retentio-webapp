@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ComponentProps, ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
+const replace = vi.fn()
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
@@ -12,19 +13,71 @@ vi.mock('next-intl', () => ({
     dateTime: (d: Date, o: { weekday?: string }) => (o.weekday ? `wd${d.getUTCDay()}` : d.toISOString().slice(0, 10)),
   }),
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }) }))
 vi.mock('@/components/app/AppSelect', async () => ({ default: (await import('../../helpers/heroui')).AppSelectMock }))
 vi.mock('@/components/app/AppError', () => ({ default: ({ error }: { error: string }) => <div data-testid="error">{error}</div> }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 
-import StatisticsPanel from '@/components/statistics/StatisticsPanel'
+import StatisticsPanelBase from '@/components/statistics/StatisticsPanel'
+import type { Deck } from '@/modules/decks/decks.schema'
 import { summarizeReviewDays } from '@/modules/cards/cards.schema'
 
 const decks = [{ id: 'd1', name: 'Spanish' }]
 
+type PanelProps = ComponentProps<typeof StatisticsPanelBase>
+const StatisticsPanel = (props: Omit<PanelProps, 'utcOffset' | 'timezone'> & Partial<PanelProps>) => (
+  <StatisticsPanelBase utcOffset={0} timezone="UTC" {...props} />
+)
+const setBrowserOffset = (minutesEast: number) =>
+  vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-minutesEast)
+
 describe('StatisticsPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setBrowserOffset(0)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('reloads once in the browser time zone and keeps it when filtering', () => {
+    setBrowserOffset(480)
+    const empty = summarizeReviewDays([])
+    const { rerender } = render(<StatisticsPanel decks={decks} deckId="d1" days={7} summary={empty} />)
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/statistics?deck=d1&days=7&utc_offset=480')
+
+    rerender(
+      <StatisticsPanel decks={decks} deckId="d1" days={7} utcOffset={480} timezone="UTC+08:00" summary={empty} />,
+    )
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('timezone-note:{"timezone":"UTC+08:00"}')).toBeTruthy()
+    fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: '90' } })
+    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90&utc_offset=480')
+  })
+
+  it('does not reload when the server already used the browser time zone', () => {
+    render(<StatisticsPanel decks={decks} deckId={null} days={30} summary={summarizeReviewDays([])} />)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('shows learning and remembered counts for one deck only', () => {
+    const stats = { cards_count: 120, unseen_cards: 40, remembered_cards: 30, due_cards: 8 } as Deck['stats']
+    const empty = summarizeReviewDays([])
+    const { rerender } = render(
+      <StatisticsPanel decks={decks} deckId="d1" days={30} stats={stats} summary={empty} />,
+    )
+    for (const [key, value] of [
+      ['total-cards', '120'],
+      ['new-cards', '40'],
+      ['learning-cards', '50'],
+      ['remembered-cards', '30'],
+      ['due-cards', '8'],
+    ]) {
+      expect(screen.getByText(key).nextElementSibling?.textContent).toBe(value)
+    }
+    rerender(<StatisticsPanel decks={decks} deckId={null} days={30} summary={empty} />)
+    expect(screen.queryByText('card-counts')).toBeNull()
   })
 
   it('renders tiles, daily bars and weekdays', () => {
@@ -33,7 +86,7 @@ describe('StatisticsPanel', () => {
     expect(screen.getByText('period-reviews')).toBeTruthy()
     expect(screen.getByText('2026-09-06: reviews-count:{"count":4}')).toBeTruthy()
     expect(screen.getByText('wd0')).toBeTruthy()
-    expect(screen.getByText('utc-note')).toBeTruthy()
+    expect(screen.getByText('timezone-note:{"timezone":"UTC"}')).toBeTruthy()
     expect(container.querySelectorAll('[style*="height"]')).toHaveLength(2)
   })
 

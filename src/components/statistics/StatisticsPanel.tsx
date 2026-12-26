@@ -4,6 +4,7 @@ import AppError from '@/components/app/AppError'
 import AppSelect from '@/components/app/AppSelect'
 import LayoutPage from '@/components/layout/LayoutPage'
 import { REVIEW_RANGES, type ReviewSummary, reviewDayToDate } from '@/modules/cards/cards.schema'
+import type { Deck } from '@/modules/decks/decks.schema'
 import { Card, Tooltip } from '@heroui/react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -11,16 +12,26 @@ import { useEffect, useRef } from 'react'
 
 const ALL_DECKS = '__all__'
 
+/** Browser time zone in minutes east of UTC, as the API's `utc_offset` */
+const browserUtcOffset = () => 0 - new Date().getTimezoneOffset()
+
 interface StatisticsPanelProps {
   decks: { id: string, name: string }[]
   deckId: string | null
   days: number
+  /** Offset the server used for calendar days */
+  utcOffset: number
+  timezone: string
+  /** Card counts of the selected deck */
+  stats?: Deck['stats']
   summary: ReviewSummary | null
   /** Some decks failed to load, so totals are understated */
   partial?: boolean
 }
 
-export default function StatisticsPanel({ decks, deckId, days, summary, partial = false }: StatisticsPanelProps) {
+export default function StatisticsPanel({
+  decks, deckId, days, utcOffset, timezone, stats, summary, partial = false,
+}: StatisticsPanelProps) {
   const t = useTranslations('statistics')
   const format = useFormatter()
   const router = useRouter()
@@ -33,13 +44,25 @@ export default function StatisticsPanel({ decks, deckId, days, summary, partial 
     if (pending.current.days === days) delete pending.current.days
   }, [deckId, days])
 
+  const hrefFor = (deck: string | null, range: number) => {
+    const params = new URLSearchParams()
+    if (deck) params.set('deck', deck)
+    params.set('days', String(range))
+    const offset = browserUtcOffset()
+    if (offset) params.set('utc_offset', String(offset))
+    return `/statistics?${params}`
+  }
+
+  // The server cannot see the browser's time zone, so reload once with it.
+  useEffect(() => {
+    if (browserUtcOffset() !== utcOffset) router.replace(hrefFor(deckId, days))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filter changes already carry the offset
+  }, [utcOffset])
+
   const navigate = (next: { deck?: string | null, days?: number }) => {
     pending.current = { ...pending.current, ...next }
-    const params = new URLSearchParams()
     const deck = pending.current.deck === undefined ? deckId : pending.current.deck
-    if (deck) params.set('deck', deck)
-    params.set('days', String(pending.current.days ?? days))
-    router.push(`/statistics?${params}`)
+    router.push(hrefFor(deck, pending.current.days ?? days))
   }
 
   const formatDay = (day: string) => format.dateTime(reviewDayToDate(day), {
@@ -73,6 +96,26 @@ export default function StatisticsPanel({ decks, deckId, days, summary, partial 
             onChange={(key) => navigate({ days: Number(key) })}
           />
         </div>
+
+        {stats && (
+          <Card className="gap-3 p-4">
+            <Card.Title>{t('card-counts')}</Card.Title>
+            <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {([
+                ['total-cards', stats.cards_count],
+                ['new-cards', stats.unseen_cards],
+                ['learning-cards', stats.cards_count - stats.unseen_cards - stats.remembered_cards],
+                ['remembered-cards', stats.remembered_cards],
+                ['due-cards', stats.due_cards],
+              ] as const).map(([key, value]) => (
+                <div key={key} className="flex flex-col gap-1">
+                  <dt className="text-xs text-muted">{t(key)}</dt>
+                  <dd className="text-2xl font-semibold tabular-nums">{format.number(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        )}
 
         {decks.length === 0 && <p className="text-muted">{t('no-decks')}</p>}
         {decks.length > 0 && !summary && <AppError error={t('load-failed')} />}
@@ -132,7 +175,7 @@ export default function StatisticsPanel({ decks, deckId, days, summary, partial 
               </div>
             </Card>
 
-            <p className="text-xs text-muted">{t('utc-note')}</p>
+            <p className="text-xs text-muted">{t('timezone-note', { timezone })}</p>
           </>
         )}
       </div>

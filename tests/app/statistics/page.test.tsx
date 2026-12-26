@@ -25,8 +25,9 @@ const props = (searchParams: Record<string, string>) => ({
   searchParams: Promise.resolve(searchParams),
 }) as Parameters<typeof Page>[0]
 
-const decks = [{ id: 'd1', name: 'A' }, { id: 'd2', name: 'B' }]
-const series = (count: number) => ({ success: true, data: { days: [{ day: '20260906', count }] } })
+const stats = { cards_count: 9 }
+const decks = [{ id: 'd1', name: 'A' }, { id: 'd2', name: 'B', stats }]
+const series = (count: number) => ({ success: true, data: { days: [{ day: '20260906', count }], timezone: 'UTC+08:00' } })
 
 describe('statistics page', () => {
   beforeEach(() => {
@@ -37,17 +38,19 @@ describe('statistics page', () => {
   it('merges every deck over 30 days by default', async () => {
     getReviewsByDayService.mockResolvedValueOnce(series(2)).mockResolvedValueOnce(series(3))
     render(await Page(props({ days: '12', deck: 'nope' })))
-    expect(getReviewsByDayService).toHaveBeenCalledWith('d1', 30)
-    expect(getReviewsByDayService).toHaveBeenCalledWith('d2', 30)
+    expect(getReviewsByDayService).toHaveBeenCalledWith('d1', 30, 0)
+    expect(getReviewsByDayService).toHaveBeenCalledWith('d2', 30, 0)
     expect(panel.mock.calls[0][0]).toMatchObject({ deckId: null, days: 30, summary: { total: 5 }, partial: false })
   })
 
   it('loads one deck for a valid filter and range', async () => {
     getReviewsByDayService.mockResolvedValue(series(4))
-    render(await Page(props({ days: '7', deck: 'd2' })))
+    render(await Page(props({ days: '7', deck: 'd2', utc_offset: '480' })))
     expect(getReviewsByDayService).toHaveBeenCalledTimes(1)
-    expect(getReviewsByDayService).toHaveBeenCalledWith('d2', 7)
-    expect(panel.mock.calls[0][0]).toMatchObject({ deckId: 'd2', days: 7, summary: { total: 4 } })
+    expect(getReviewsByDayService).toHaveBeenCalledWith('d2', 7, 480)
+    expect(panel.mock.calls[0][0]).toMatchObject({
+      deckId: 'd2', days: 7, utcOffset: 480, timezone: 'UTC+08:00', stats, summary: { total: 4 },
+    })
   })
 
   it('flags partial data when some decks fail', async () => {
@@ -65,7 +68,7 @@ describe('statistics page', () => {
   it('shows an empty summary without decks', async () => {
     getAllDecksService.mockResolvedValue({ success: true, data: {} })
     render(await Page(props({})))
-    expect(panel.mock.calls[0][0]).toMatchObject({ decks: [], summary: { total: 0 } })
+    expect(panel.mock.calls[0][0]).toMatchObject({ decks: [], timezone: 'UTC', summary: { total: 0 } })
   })
 
   it('shows an error when decks cannot be listed', async () => {
