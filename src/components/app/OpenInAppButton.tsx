@@ -2,21 +2,19 @@
 import type { ButtonVariants } from '@heroui/react'
 import type { ReactNode } from 'react'
 import { buttonVariants } from '@heroui/react'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import { APP_STORE_URL } from '@/config'
-import { IOS_FALLBACK_MS, androidAppIntentUrl, appSchemeUrl, mobilePlatform } from '@/utils/app-link'
+import { useMobilePlatform } from '@/hooks/useMobilePlatform'
+import { IOS_FALLBACK_MS, androidAppIntentUrl, appSchemeUrl } from '@/utils/app-link'
 
-const subscribe = () => () => {}
-const platformClient = () => mobilePlatform(navigator.userAgent, navigator.maxTouchPoints)
-const platformServer = () => null
-
-/** Renders only on Android and iOS browsers. */
+/** Renders only on Android and iOS browsers; elsewhere (and on the server) renders `fallback`. */
 export default function OpenInAppButton({
   path,
   children,
+  fallback = null,
   ...variants
-}: { path: string, children: ReactNode } & ButtonVariants) {
-  const platform = useSyncExternalStore(subscribe, platformClient, platformServer)
+}: { path: string, children: ReactNode, fallback?: ReactNode } & ButtonVariants) {
+  const platform = useMobilePlatform()
   const fallbackTimer = useRef<number | undefined>(undefined)
   // Leaving the page (e.g. client-side navigation) cancels a pending App Store fallback.
   useEffect(() => () => window.clearTimeout(fallbackTimer.current), [])
@@ -29,7 +27,7 @@ export default function OpenInAppButton({
     }, IOS_FALLBACK_MS)
   }
 
-  if (!platform) return null
+  if (!platform) return fallback
   const isIos = platform === 'ios'
   return (
     <a

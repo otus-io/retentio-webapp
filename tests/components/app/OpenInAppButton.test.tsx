@@ -79,6 +79,14 @@ describe('OpenInAppButton', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
+  it('renders the fallback instead of the link on desktop', () => {
+    mockUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+    render(<OpenInAppButton path="/login" fallback={<p>Web</p>}>Open</OpenInAppButton>)
+
+    expect(screen.getByText('Web')).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
   it('renders nothing during server rendering', () => {
     mockUserAgent('Mozilla/5.0 (Linux; Android 14)')
     expect(renderToString(<OpenInAppButton path="/login">Open</OpenInAppButton>)).toBe('')

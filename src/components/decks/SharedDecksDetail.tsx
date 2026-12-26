@@ -17,6 +17,9 @@ import { userLabel } from '@/utils/string'
 import QaVerifiedBadge from '@/components/decks/QaVerifiedBadge'
 import CatalogContributors from '@/components/decks/CatalogContributors'
 import OpenInAppButton from '@/components/app/OpenInAppButton'
+import AppLink from '@/components/app/AppLink'
+import { ANDROID_INSTALL_PATH } from '@/config'
+import { useMobilePlatform } from '@/hooks/useMobilePlatform'
 
 interface SharedDecksDetailProps {
   deck: DeckCatalogItem
@@ -32,6 +35,7 @@ export default function SharedDecksDetail({
   const t = useTranslations()
   const { isLogin, accessAction } = useUserContext()
   const format = useFormatter()
+  const platform = useMobilePlatform()
   const [state, action, isPending] = useActionState(
     importDeckAction.bind(null, deck.id),
     null,
@@ -42,6 +46,7 @@ export default function SharedDecksDetail({
     [deck.published_at, format],
   )
 
+  const appPath = `/decks/shared/${encodeURIComponent(deck.id)}`
   const contributorCount = deck.contributor_count ?? 0
 
   const handleImport = useCallback<FormEventHandler<HTMLFormElement>>(
@@ -140,21 +145,32 @@ export default function SharedDecksDetail({
                   </AppButtonLink>
                 )
                 : (
-                  <form action={action} onSubmit={handleImport}>
-                    <AppButton type="submit" isPending={isPending}>
-                      {t('deck-sharing.import')}
-                    </AppButton>
-                  </form>
+                  // Phones import in the app (or go to its store page); desktop imports here.
+                  <OpenInAppButton
+                    path={appPath}
+                    fallback={(
+                      <form action={action} onSubmit={handleImport}>
+                        <AppButton type="submit" isPending={isPending}>
+                          {t('deck-sharing.import')}
+                        </AppButton>
+                      </form>
+                    )}
+                  >
+                    {t('deck-sharing.import')}
+                  </OpenInAppButton>
                 ))}
           </div>
-          <OpenInAppButton
-            path={`/decks/shared/${encodeURIComponent(deck.id)}`}
-            variant="ghost"
-            size="sm"
-            fullWidth
-          >
-            {t('deck-sharing.open-in-app')}
-          </OpenInAppButton>
+          {(ownedDeckId || importedDeckId) && (
+            <OpenInAppButton path={appPath} variant="ghost" size="sm" fullWidth>
+              {t('deck-sharing.open-in-app')}
+            </OpenInAppButton>
+          )}
+          {/* The Play listing is only visible to testers. */}
+          {platform === 'android' && (
+            <p className="text-center text-sm">
+              <AppLink href={ANDROID_INSTALL_PATH}>{t('deck-sharing.join-android-test')}</AppLink>
+            </p>
+          )}
         </Card.Content>
       </Card>
     </LayoutPage>

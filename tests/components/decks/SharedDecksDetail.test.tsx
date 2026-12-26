@@ -9,7 +9,9 @@ vi.mock('next-intl', () => ({
   useFormatter: () => ({ dateTime: () => 'date' }),
 }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
-vi.mock('@/components/app/AppLink', () => ({ default: ({ children }: { children: ReactNode }) => <a>{children}</a> }))
+vi.mock('@/components/app/AppLink', () => ({
+  default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
+}))
 vi.mock('@/components/app/AppButton', async () => ({ default: (await import('../../helpers/heroui')).AppButtonMock }))
 vi.mock('@/components/app/AppButtonLink', () => ({
   AppButtonLink: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
@@ -19,6 +21,8 @@ vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ importDeckAction:
 
 import SharedDecksDetail from '@/components/decks/SharedDecksDetail'
 import type { DeckCatalogItem } from '@/modules/deck-sharing/deck-sharing.schema'
+import { ANDROID_INSTALL_PATH } from '@/config'
+import { androidAppIntentUrl } from '@/utils/app-link'
 
 const deck: DeckCatalogItem = {
   id: 'src-1',
@@ -31,16 +35,45 @@ const deck: DeckCatalogItem = {
 }
 
 describe('SharedDecksDetail', () => {
-  it('offers Open in app at the bottom, below the import action, on mobile', () => {
+  it('imports through the app on mobile, without a duplicate Open in app link', () => {
     const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)')
     render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
 
-    const openInApp = screen.getByRole('link', { name: 'deck-sharing.open-in-app' })
-    expect(openInApp.getAttribute('href')).toBe(
-      'intent://open/decks/shared/src-1#Intent;scheme=retentio;package=srs.app.retentio;end',
+    expect(screen.getByRole('link', { name: 'deck-sharing.import' }).getAttribute('href')).toBe(
+      androidAppIntentUrl('/decks/shared/src-1'),
     )
-    const importButton = screen.getByRole('button', { name: 'deck-sharing.import' })
-    expect(importButton.compareDocumentPosition(openInApp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'deck-sharing.import' })).toBeNull()
+    expect(screen.queryByText('deck-sharing.open-in-app')).toBeNull()
+    userAgent.mockRestore()
+  })
+
+  it.each([
+    ['Mozilla/5.0 (Linux; Android 14)', ANDROID_INSTALL_PATH],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', undefined],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', undefined],
+  ])('links to the tester guide only on Android: %s', (ua, href) => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+    render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
+
+    expect(screen.queryByText('deck-sharing.join-android-test')?.getAttribute('href')).toBe(href)
+    userAgent.mockRestore()
+  })
+
+  it('imports on the web on desktop', () => {
+    render(<SharedDecksDetail deck={deck} importedDeckId={null} ownedDeckId={null} />)
+    expect(screen.getByRole('button', { name: 'deck-sharing.import' })).toBeTruthy()
+  })
+
+  it.each([
+    ['own-1', null],
+    [null, 'imp-1'],
+  ])('offers Open in app on mobile for an owned (%s) or imported (%s) deck', (ownedDeckId, importedDeckId) => {
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 14)')
+    render(<SharedDecksDetail deck={deck} importedDeckId={importedDeckId} ownedDeckId={ownedDeckId} />)
+
+    expect(screen.getByRole('link', { name: 'deck-sharing.open-in-app' }).getAttribute('href')).toBe(
+      androidAppIntentUrl('/decks/shared/src-1'),
+    )
     userAgent.mockRestore()
   })
 

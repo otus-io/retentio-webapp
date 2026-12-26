@@ -385,6 +385,7 @@
   },
   "deck-sharing": {
     "open-in-app": "Open in app",
+    "join-android-test": "Can't find it on Google Play? Join the test",
     "preview-no-changes": "No unpublished changes since the last version.",
     "preview-has-changes": "Unpublished changes",
     "preview-facts": "Entries: {added} added, {edited} edited, {removed} removed",
