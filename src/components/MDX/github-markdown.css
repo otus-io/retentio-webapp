@@ -1133,7 +1133,7 @@
    ========================================= */
 .dark .markdown-body {
   color-scheme: dark;
-  color: #f0f6fc;
+  color: var(--foreground);
 }
 
 .dark .markdown-body a {

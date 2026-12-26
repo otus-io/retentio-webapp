@@ -27,7 +27,7 @@ export default function DocNavigation(){
             >
               <ChevronDown className="size-5 rotate-90 shrink-0" />
               <div className="flex flex-col overflow-hidden">
-                <span className="text-xs font-bold tracking-wide uppercase text-gray-500 dark:text-gray-400">
+                <span className="text-xs font-bold tracking-wide uppercase text-gray-600 dark:text-gray-400">
                   {t('content.previous')}
                 </span>
                 <span className="text-base wrap-break-word group-hover:underline">
@@ -47,7 +47,7 @@ export default function DocNavigation(){
             >
               <ChevronDown className="size-5 -rotate-90 shrink-0" />
               <div className="flex flex-col overflow-hidden">
-                <span className="text-xs font-bold tracking-wide uppercase text-gray-500 dark:text-gray-400">
+                <span className="text-xs font-bold tracking-wide uppercase text-gray-600 dark:text-gray-400">
                   {t('content.next')}
                 </span>
                 <span className="text-base wrap-break-word group-hover:underline">

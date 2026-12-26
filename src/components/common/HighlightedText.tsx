@@ -25,7 +25,7 @@ export default function HighlightedText({
         const shouldHighlight = chars.includes(part)
         return shouldHighlight
           ? (
-            <mark key={i} className="text-white bg-accent">
+            <mark key={i} className="text-accent-foreground bg-accent">
               {part}
             </mark>
           )

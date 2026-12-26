@@ -148,14 +148,14 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
               href={APP_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 sm:px-8 py-3.5 rounded-xl bg-accent text-white font-medium text-base sm:text-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 sm:px-8 py-3.5 rounded-xl bg-accent text-accent-foreground font-medium text-base sm:text-lg hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               <AppleIcon className="size-5 shrink-0" />
               {t('home.cta.button')}
             </a>
             <a
               href={ANDROID_INSTALL_PATH}
-              className="inline-flex items-center gap-2 px-5 sm:px-8 py-3.5 rounded-xl bg-accent text-white font-medium text-base sm:text-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 sm:px-8 py-3.5 rounded-xl bg-accent text-accent-foreground font-medium text-base sm:text-lg hover:opacity-90 transition-opacity whitespace-nowrap"
             >
               <GooglePlayIcon className="size-5 shrink-0" />
               {t('home.cta.androidButton')}
@@ -189,7 +189,7 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
           {features.map((feature, i) => (
             <AnimatedSection key={feature.key} delay={i * 150}>
               <div className="h-full text-center p-6 rounded-2xl border border-gray-200 dark:border-gray-700 hover:-translate-y-2 hover:shadow-lg transition-all duration-300">
-                <div className="w-16 h-16 rounded-xl bg-accent text-white flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 rounded-xl bg-accent text-accent-foreground flex items-center justify-center mx-auto mb-4">
                   <feature.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-semibold mb-2">

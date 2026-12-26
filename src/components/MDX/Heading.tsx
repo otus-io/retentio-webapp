@@ -21,7 +21,7 @@ export const Heading = ({ level, children, id, className = '', ...props }: Headi
           <a
             href={`#${id}`}
             aria-label="Link to section"
-            className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-blue-500 no-underline"
+            className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-accent no-underline"
           >
             #
           </a>

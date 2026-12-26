@@ -13,11 +13,19 @@
 :root {
   --background: #f5f5f5;
   --foreground: #171717;
+
+  /* Text and fill colours: at least 4.5:1 (WCAG AA) on the page, on cards and under their own foreground. */
+  --muted: oklch(0.49 0.0138 285.94);
+  --accent: #1d4ed8;
+  --danger: #b91c1c;
+  --warning: #92510a;
+  --warning-foreground: var(--snow);
+  --success: #166534;
+  --success-foreground: var(--snow);
 }
 
 
 @theme inline {
-  --accent: #2563eb;
   --container-content: 75rem;
 
    /* Border Radius */
@@ -26,12 +34,26 @@
 }
 
 :root.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  /* Off-black and off-white: pure extremes glare on dark screens. */
+  --background: #121214;
+  --foreground: #d9d9de;
+  --default-foreground: var(--foreground);
+
+  /* Lighter fills with dark text on them, so the same colour also reads as text on dark. */
+  --muted: oklch(0.705 0.015 286.067);
+  --accent: #60a5fa;
+  --accent-foreground: var(--eclipse);
+  --danger: #f87171;
+  --danger-foreground: var(--eclipse);
+  --warning: oklch(0.8203 0.1388 76.34);
+  --warning-foreground: var(--eclipse);
+  --success: oklch(0.7329 0.1935 150.81);
+  --success-foreground: var(--eclipse);
 }
 
 body {
   background: var(--background);
+  color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -79,7 +101,7 @@ body {
   opacity: 0;
   margin-left: 0.5em; /* 距离标题文字一点距离 */
   text-decoration: none !important;
-  color: #3b82f6; /* Tailwind 的 blue-500，你可以换成你的主题色 */
+  color: var(--accent);
   transition: opacity 0.2s ease-in-out;
 }
 

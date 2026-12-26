@@ -32,7 +32,7 @@ function DeckStat({ value, label, emphasis = false }: { value: number, label: st
       <span
         className={clsx(
           'text-base font-bold tabular-nums',
-          value === 0 ? 'text-muted/50' : emphasis ? 'text-danger' : 'text-foreground',
+          value === 0 ? 'text-muted' : emphasis ? 'text-danger' : 'text-foreground',
         )}
       >
         {format.number(value, { notation: 'compact' })}

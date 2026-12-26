@@ -132,7 +132,7 @@ export default function StudyIntervalSlider({
                   <span
                     className={clsx(
                       'whitespace-nowrap rounded-full px-2 py-0.5 shadow',
-                      'text-xs font-medium text-white tabular-nums',
+                      'text-xs font-medium text-black tabular-nums',
                     )}
                     style={{ backgroundColor: intervalScaleColor(value, range) }}
                   >
