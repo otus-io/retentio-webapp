@@ -91,6 +91,23 @@ describe('OpenInAppButton', () => {
     expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
   })
 
+  it('does not go to the App Store after the user taps something else', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    render(
+      <>
+        <OpenInAppButton path="/login">Open</OpenInAppButton>
+        <button>Web</button>
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Web' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS * 2)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it('does not go to the App Store when the user comes back from the app', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)

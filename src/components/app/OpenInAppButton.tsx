@@ -28,9 +28,12 @@ export default function OpenInAppButton({
     }
     document.addEventListener('visibilitychange', cancelIfHidden)
     window.addEventListener('focus', onFocus)
+    // Any other tap (e.g. importing on the web) cancels it too; capturing runs before this link's own onClick.
+    document.addEventListener('click', cancel, true)
     return () => {
       document.removeEventListener('visibilitychange', cancelIfHidden)
       window.removeEventListener('focus', onFocus)
+      document.removeEventListener('click', cancel, true)
       cancel()
     }
   }, [])
