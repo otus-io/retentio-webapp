@@ -17,6 +17,7 @@ describe('OpenInAppButton', () => {
   beforeEach(() => {
     assign.mockReset()
     vi.stubGlobal('location', { ...window.location, assign })
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -60,6 +61,68 @@ describe('OpenInAppButton', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it('waits for a Safari dialog to close before falling back to the App Store', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS * 3)
+    expect(assign).not.toHaveBeenCalled()
+
+    hasFocus.mockReturnValue(true)
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+    expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
+  })
+
+  it('gives the app time to appear after the Safari prompt is answered', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS - 1)
+    fireEvent.focus(window)
+    vi.advanceTimersByTime(1)
+    expect(assign).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+    expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
+  })
+
+  it('does not go to the App Store after the user taps something else', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    render(
+      <>
+        <OpenInAppButton path="/login">Open</OpenInAppButton>
+        <button>Web</button>
+      </>,
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Web' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS * 2)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('does not go to the App Store when the user comes back from the app', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    fireEvent(document, new Event('visibilitychange'))
+    visibility.mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it('cancels the App Store fallback when the button unmounts', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
@@ -76,6 +139,14 @@ describe('OpenInAppButton', () => {
     mockUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
 
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('renders the fallback instead of the link on desktop', () => {
+    mockUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
+    render(<OpenInAppButton path="/login" fallback={<p>Web</p>}>Open</OpenInAppButton>)
+
+    expect(screen.getByText('Web')).toBeTruthy()
     expect(screen.queryByRole('link')).toBeNull()
   })
 

@@ -379,6 +379,8 @@
   },
   "deck-sharing": {
     "open-in-app": "アプリで開く",
+    "import-on-web": "代わりにウェブでインポート",
+    "join-android-test": "Google Play で見つからない場合はテストに参加",
     "preview-no-changes": "前回のバージョン以降、未公開の変更はありません。",
     "preview-has-changes": "未公開の変更",
     "preview-facts": "項目：追加 {added}、編集 {edited}、削除 {removed}",

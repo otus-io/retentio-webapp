@@ -385,6 +385,8 @@
   },
   "deck-sharing": {
     "open-in-app": "在应用中打开",
+    "import-on-web": "改为在网页上导入",
+    "join-android-test": "在 Google Play 找不到应用？加入测试",
     "preview-no-changes": "自上个版本以来没有未发布的更改。",
     "preview-has-changes": "未发布的更改",
     "preview-facts": "词条：新增 {added}，修改 {edited}，删除 {removed}",
