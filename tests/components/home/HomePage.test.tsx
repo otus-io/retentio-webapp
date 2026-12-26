@@ -66,10 +66,10 @@ vi.mock('lucide-react', () => ({
   Clock: () => <span data-testid="icon-clock" />,
   BookOpen: () => <span data-testid="icon-book-open" />,
   TrendingUp: () => <span data-testid="icon-trending-up" />,
-  GitFork: () => <span data-testid="icon-git-fork" />,
-  GitCommitHorizontal: () => <span data-testid="icon-git-commit" />,
-  GitPullRequest: () => <span data-testid="icon-git-pull-request" />,
-  GitMerge: () => <span data-testid="icon-git-merge" />,
+  Download: () => <span data-testid="icon-download" />,
+  Pencil: () => <span data-testid="icon-pencil" />,
+  Send: () => <span data-testid="icon-send" />,
+  CircleCheck: () => <span data-testid="icon-circle-check" />,
   RefreshCw: () => <span data-testid="icon-refresh" />,
 }))
 
@@ -130,16 +130,15 @@ describe('HomePage', () => {
     expect(screen.getByText('home.features.ai.title')).toBeDefined()
   })
 
-  it('渲染像 Git 一样协作改进卡组的区域', () => {
+  it('渲染共同改进卡组的区域', () => {
     render(<HomePage />)
     expect(screen.getByText('home.collaborate.sectionTitle')).toBeDefined()
     expect(screen.getByText('home.collaborate.subtitle')).toBeDefined()
     for (const [i, key] of ['import', 'correct', 'propose', 'merge', 'sync'].entries()) {
       expect(screen.getByText(`${i + 1}. home.collaborate.${key}.title`)).toBeDefined()
-      expect(screen.getByText(`home.collaborate.${key}.git`)).toBeDefined()
       expect(screen.getByText(`home.collaborate.${key}.description`)).toBeDefined()
     }
-    expect(screen.getByTestId('icon-git-pull-request')).toBeDefined()
+    expect(screen.getByTestId('icon-send')).toBeDefined()
   })
 
   it('渲染如何使用区域', () => {
