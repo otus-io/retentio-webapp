@@ -10,6 +10,7 @@ import {
 import clsx from 'clsx'
 import AppLink from '@/components/app/AppLink'
 import { AppButtonLink } from '@/components/app/AppButtonLink'
+import HeroIllustration from '@/components/home/HeroIllustration'
 import { ANDROID_INSTALL_PATH, APP_STORE_URL } from '@/config'
 
 function AppleIcon({ className }: { className?: string }) {
@@ -106,33 +107,36 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
   return (
     <div>
       {/* Hero Section */}
-      <section className="flex items-center relative overflow-hidden  bg-linear-to-br from-blue-50 via-indigo-50 to-blue-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900  px-6 md:px-12">
-        <div className="absolute -top-48 -right-48  rounded-full bg-blue-500/10 dark:bg-blue-400/5 blur-3xl" />
-        <div className="absolute -bottom-36 -left-36 w-96 h-96 rounded-full bg-purple-500/8 dark:bg-purple-400/5 blur-3xl" />
-        <div className="relative max-w-content mx-auto z-10 w-full grid grid-cols-1 gap-10 items-center py-16">
+      <section className="overflow-hidden bg-(--hero) text-(--hero-foreground) px-6 md:px-12">
+        <div className="max-w-content mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-10 items-center py-12 md:py-8">
           <div className="animate-[fade-in-left_0.8s_ease-out_both]">
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-6 text-center">
+            <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold leading-tight text-balance mb-6">
               {t('home.hero.title')}
               {titleHighlight
                 ? (
-                  <span className="text-accent block">{titleHighlight}</span>
+                  <span className="block">{titleHighlight}</span>
                 )
                 : null}
             </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-3xl mx-auto leading-relaxed animate-[fade-in_0.6s_0.3s_ease-out_both] text-center">
+            <p className="text-lg mb-8 max-w-xl leading-relaxed animate-[fade-in_0.6s_0.3s_ease-out_both]">
               {t('home.hero.subtitle')}
             </p>
-            <div className="flex gap-2 flex-wrap animate-[fade-in-up_0.5s_0.5s_ease-out_both] items-center justify-center">
+            <div className="animate-[fade-in-up_0.5s_0.5s_ease-out_both]">
               <AppButtonLink
                 href="/guide/background/what-is-retentio"
                 variant="outline"
                 size="lg"
+                className={clsx(
+                  'rounded-full border-2 border-(--hero-foreground) bg-black px-8 text-(--hero-foreground)',
+                  'hover:bg-(--hero-foreground) hover:text-black',
+                )}
               >
                 {t('home.hero.learnMore')}
                 <ArrowRight className="size-4" />
               </AppButtonLink>
             </div>
           </div>
+          <HeroIllustration className="w-full max-w-md md:max-w-none h-auto mx-auto overflow-visible" />
         </div>
       </section>
 

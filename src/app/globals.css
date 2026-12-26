@@ -22,6 +22,10 @@
   --warning-foreground: var(--snow);
   --success: #166534;
   --success-foreground: var(--snow);
+
+  /* Home page hero */
+  --hero: #1b3a6b;
+  --hero-foreground: #fafafa;
 }
 
 
@@ -49,6 +53,8 @@
   --warning-foreground: var(--eclipse);
   --success: oklch(0.7329 0.1935 150.81);
   --success-foreground: var(--eclipse);
+
+  --hero: #152a4d;
 }
 
 body {
