@@ -63,13 +63,13 @@ vi.mock('lucide-react', () => ({
   Bot: () => <span data-testid="icon-bot" />,
   ArrowDown: () => <span data-testid="icon-arrow-down" />,
   ArrowRight: () => <span data-testid="icon-arrow-right" />,
-  Clock: () => <span data-testid="icon-clock" />,
   BookOpen: () => <span data-testid="icon-book-open" />,
   TrendingUp: () => <span data-testid="icon-trending-up" />,
   Download: () => <span data-testid="icon-download" />,
   Pencil: () => <span data-testid="icon-pencil" />,
   Send: () => <span data-testid="icon-send" />,
   CircleCheck: () => <span data-testid="icon-circle-check" />,
+  SquarePlus: () => <span data-testid="icon-square-plus" />,
   RefreshCw: () => <span data-testid="icon-refresh" />,
 }))
 
@@ -144,9 +144,17 @@ describe('HomePage', () => {
   it('渲染如何使用区域', () => {
     render(<HomePage />)
     expect(screen.getByText('home.howItWorks.sectionTitle')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step1.title')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step2.title')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step3.title')).toBeDefined()
+    expect(screen.getByText('home.howItWorks.subtitle')).toBeDefined()
+    for (const [key, href] of [['import', '/decks/shared'], ['create', '/guide/get-started/create-your-deck']]) {
+      const link = screen.getByText(`home.howItWorks.${key}.title`).closest('a')
+      expect(link?.getAttribute('href')).toBe(href)
+      expect(link?.textContent).toContain(`home.howItWorks.${key}.description`)
+      expect(link?.textContent).toContain(`home.howItWorks.${key}.link`)
+    }
+    for (const key of ['habit', 'progress']) {
+      expect(screen.getByText(`home.howItWorks.${key}.title`)).toBeDefined()
+      expect(screen.getByText(`home.howItWorks.${key}.description`)).toBeDefined()
+    }
     expect(screen.getByText('home.howItWorks.readMore')).toBeDefined()
   })
 

@@ -1,11 +1,10 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import { useRef, useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  Users, Brain, Palette, Bot, ArrowRight, Clock, BookOpen, TrendingUp,
-  Download, Pencil, Send, CircleCheck, RefreshCw,
+  Users, Brain, Palette, Bot, ArrowRight, BookOpen, TrendingUp,
+  Download, Pencil, Send, CircleCheck, RefreshCw, SquarePlus,
 } from 'lucide-react'
 import clsx from 'clsx'
 import AppLink from '@/components/app/AppLink'
@@ -94,13 +93,28 @@ const flow = [
   { icon: RefreshCw, key: 'sync' },
 ] as const
 
-const steps = [
-  { icon: Clock, key: 'step1', gradient: 'from-indigo-100 to-indigo-200 dark:from-indigo-950 dark:to-indigo-900' },
-  { icon: BookOpen, key: 'step2', gradient: 'from-emerald-100 to-emerald-200 dark:from-emerald-950 dark:to-emerald-900' },
-  { icon: TrendingUp, key: 'step3', gradient: 'from-pink-100 to-pink-200 dark:from-pink-950 dark:to-pink-900' },
+/** The two ways to get a first deck */
+const starts = [
+  {
+    icon: Download,
+    key: 'import',
+    href: '/decks/shared',
+    gradient: 'from-indigo-100 to-indigo-200 dark:from-indigo-950 dark:to-indigo-900',
+  },
+  {
+    icon: SquarePlus,
+    key: 'create',
+    href: '/guide/get-started/create-your-deck',
+    gradient: 'from-emerald-100 to-emerald-200 dark:from-emerald-950 dark:to-emerald-900',
+  },
 ] as const
 
-export default function HomePage({ children }:{ children?: ReactNode }) {
+const nextSteps = [
+  { icon: BookOpen, key: 'habit' },
+  { icon: TrendingUp, key: 'progress' },
+] as const
+
+export default function HomePage() {
   const t = useTranslations()
   const titleHighlight = t('home.hero.titleHighlight')
 
@@ -141,10 +155,10 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
       </section>
 
       {/* Download Section */}
-      <section className="py-6 md:py-12">
+      <section className="py-5 md:py-8">
         <div className="text-center max-w-2xl mx-auto px-4 md:px-2">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('home.cta.title')}</h2>
-          <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-8">
+          <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
             {t('home.cta.subtitle')}
           </p>
           <div className="flex flex-row flex-nowrap items-center justify-center gap-3">
@@ -169,8 +183,8 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
       </section>
 
       {/* Collaborate Section */}
-      <section id="collaborate" className="py-16 md:py-24 max-w-content px-4 md:px-2 mx-auto">
-        <AnimatedSection className="text-center mb-12 max-w-3xl mx-auto">
+      <section id="collaborate" className="py-5 md:py-8 max-w-content px-4 md:px-2 mx-auto">
+        <AnimatedSection className="text-center mb-6 max-w-3xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('home.collaborate.sectionTitle')}</h2>
           <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-lg">{t('home.collaborate.subtitle')}</p>
         </AnimatedSection>
@@ -193,33 +207,17 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
         </div>
       </section>
 
-      {/* shared */}
-
-      <section className=" max-w-content px-4 md:px-2 mx-auto">
-        {children}
-      </section>
-
-      {/* About Section */}
-      <section className="py-16 md:py-24 max-w-content px-4 md:px-2 mx-auto">
-        <AnimatedSection className="text-center max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4 ">{t('home.about.title')}</h2>
-          <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-lg">
-            {t('home.about.description')}
-          </p>
-        </AnimatedSection>
-      </section>
-
       {/* Features Section */}
-      <section id="features" className="py-16 md:py-24 max-w-content px-4 md:px-2 mx-auto">
-        <AnimatedSection className="text-center mb-12">
+      <section id="features" className="py-5 md:py-8 max-w-content px-4 md:px-2 mx-auto">
+        <AnimatedSection className="text-center mb-6">
           <h2 className="text-3xl md:text-4xl font-bold">{t('home.features.sectionTitle')}</h2>
         </AnimatedSection>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {features.map((feature, i) => (
             <AnimatedSection key={feature.key} delay={i * 150}>
-              <div className="h-full text-center p-6 rounded-2xl border border-gray-200 dark:border-gray-700 hover:-translate-y-2 hover:shadow-lg transition-all duration-300">
-                <div className="w-16 h-16 rounded-xl bg-accent text-accent-foreground flex items-center justify-center mx-auto mb-4">
-                  <feature.icon className="size-7" />
+              <div className="h-full text-center p-5 rounded-2xl border border-gray-200 dark:border-gray-700 hover:-translate-y-2 hover:shadow-lg transition-all duration-300">
+                <div className="w-12 h-12 rounded-xl bg-accent text-accent-foreground flex items-center justify-center mx-auto mb-3">
+                  <feature.icon className="size-6" />
                 </div>
                 <h3 className="text-lg font-semibold mb-2">
                   {t(`home.features.${feature.key}.title` as 'home.features.community.title')}
@@ -234,28 +232,55 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
       </section>
 
       {/* How It Works Section */}
-      <section className="py-16 md:py-24 max-w-content px-4 md:px-2 mx-auto">
-        <AnimatedSection className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold">{t('home.howItWorks.sectionTitle')}</h2>
+      <section className="py-5 md:py-8 max-w-content px-4 md:px-2 mx-auto">
+        <AnimatedSection className="text-center mb-6">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('home.howItWorks.sectionTitle')}</h2>
+          <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-lg">{t('home.howItWorks.subtitle')}</p>
         </AnimatedSection>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {steps.map((step, i) => (
-            <AnimatedSection key={step.key} delay={i * 150}>
-              <div className="text-center">
-                <div className={clsx('w-full aspect-video rounded-2xl mb-4 flex items-center justify-center bg-linear-to-br', step.gradient)}>
-                  <step.icon className="size-12 opacity-60" />
-                </div>
-                <h3 className="text-xl font-semibold mb-2">
-                  {t(`home.howItWorks.${step.key}.title` as 'home.howItWorks.step1.title')}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {starts.map((start, i) => (
+            <AnimatedSection key={start.key} delay={i * 150}>
+              <AppLink
+                href={start.href}
+                className={clsx(
+                  'h-full flex flex-col items-center text-center gap-3 p-6 md:p-8 rounded-2xl bg-linear-to-br',
+                  'forest:from-surface forest:to-surface-tertiary hover:-translate-y-1 hover:shadow-lg transition-all',
+                  start.gradient,
+                )}
+              >
+                <start.icon className="size-12 forest:text-accent" />
+                <h3 className="text-2xl font-semibold">
+                  {t(`home.howItWorks.${start.key}.title` as 'home.howItWorks.import.title')}
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 leading-relaxed max-w-sm mx-auto">
-                  {t(`home.howItWorks.${step.key}.description` as 'home.howItWorks.step1.description')}
+                <p className="leading-relaxed max-w-sm">
+                  {t(`home.howItWorks.${start.key}.description` as 'home.howItWorks.import.description')}
                 </p>
+                <span className="mt-auto pt-2 inline-flex items-center gap-1 font-semibold forest:text-accent">
+                  {t(`home.howItWorks.${start.key}.link` as 'home.howItWorks.import.link')}
+                  <ArrowRight className="size-4" />
+                </span>
+              </AppLink>
+            </AnimatedSection>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          {nextSteps.map((step, i) => (
+            <AnimatedSection key={step.key} delay={i * 150}>
+              <div className="flex gap-4 md:px-4">
+                <step.icon className="size-6 shrink-0 text-accent" />
+                <div>
+                  <h3 className="font-semibold mb-1">
+                    {t(`home.howItWorks.${step.key}.title` as 'home.howItWorks.habit.title')}
+                  </h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                    {t(`home.howItWorks.${step.key}.description` as 'home.howItWorks.habit.description')}
+                  </p>
+                </div>
               </div>
             </AnimatedSection>
           ))}
         </div>
-        <AnimatedSection className="text-center mt-10">
+        <AnimatedSection className="text-center mt-6">
           <AppLink
             href="/guide/background/read-more"
             className="inline-flex items-center gap-1 font-semibold hover:gap-2 transition-all"
@@ -263,6 +288,16 @@ export default function HomePage({ children }:{ children?: ReactNode }) {
             {t('home.howItWorks.readMore')}
             <ArrowRight className="size-4" />
           </AppLink>
+        </AnimatedSection>
+      </section>
+
+      {/* About Section */}
+      <section className="py-5 md:py-8 max-w-content px-4 md:px-2 mx-auto">
+        <AnimatedSection className="text-center max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4 ">{t('home.about.title')}</h2>
+          <p className="text-gray-600 dark:text-gray-400 leading-relaxed text-lg">
+            {t('home.about.description')}
+          </p>
         </AnimatedSection>
       </section>
     </div>

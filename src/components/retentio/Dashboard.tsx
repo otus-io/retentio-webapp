@@ -1,4 +1,5 @@
 import { Card, Chip } from '@heroui/react'
+import clsx from 'clsx'
 import { Clock, Flame, Layers, SquareStack } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import type { ProfileResponseDTO } from '@/modules/auth/auth.schema'
@@ -66,7 +67,13 @@ export default async function Dashboard({ user }: DashboardProps) {
         {recentDecks.map((deck, idx) => (
           <Card key={idx} className="cursor-pointer transition-transform hover:-translate-y-1">
             <Card.Content>
-              <div className={`w-full aspect-video rounded-xl mb-3 bg-linear-to-br ${gradients[idx]} flex items-center justify-center`}>
+              <div
+                className={clsx(
+                  'w-full aspect-video rounded-xl mb-3 bg-linear-to-br flex items-center justify-center',
+                  'forest:from-surface-secondary forest:to-surface-tertiary forest:text-accent',
+                  gradients[idx],
+                )}
+              >
                 <Layers className="size-10 opacity-15" />
               </div>
               <p className="font-semibold truncate">{deck.name}</p>

@@ -75,15 +75,22 @@
     },
     "howItWorks": {
       "sectionTitle": "工作原理",
-      "step1": {
-        "title": "创建或导入卡组",
-        "description": "从零创建自己的卡组，或从社区导入他人已发布的卡组。"
+      "subtitle": "可以直接使用现成的卡组，也可以自己制作。无论哪种方式，Rete 都会为你安排每天的复习。",
+      "import": {
+        "title": "导入现成的卡组",
+        "description": "挑选一个社区共享的卡组，马上开始学习。",
+        "link": "浏览共享卡组"
       },
-      "step2": {
+      "create": {
+        "title": "创建自己的卡组",
+        "description": "添加你想记住的单词、短语或知识点，Rete 会把它们变成卡片。",
+        "link": "了解如何创建"
+      },
+      "habit": {
         "title": "养成学习习惯",
         "description": "每日复习量可控，保持稳定节奏——可持续的学习习惯，而非临时抱佛脚。"
       },
-      "step3": {
+      "progress": {
         "title": "跟踪进度",
         "description": "通过详细的统计数据和进度跟踪，直观地看到知识的积累增长。"
       },
@@ -390,8 +397,6 @@
     "preview-templates": "{count} 处卡片模板更改",
     "preview-meta": "卡组名称、描述、列或评分已更改",
     "description": "浏览并导入社区发布的公开卡组，快速开始你的学习。",
-    "heading": "共享卡组目录",
-    "subtitle": "浏览社区发布的卡组，打开卡组查看详情并导入。",
     "search-placeholder": "搜索卡组名称、创建者或标签",
     "import-count": "{count} 次导入",
     "creator": "创建者",

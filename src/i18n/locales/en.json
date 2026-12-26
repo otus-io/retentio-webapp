@@ -75,15 +75,22 @@
     },
     "howItWorks": {
       "sectionTitle": "How It Works",
-      "step1": {
-        "title": "Create or Import a Deck",
-        "description": "Build your own deck from scratch or import an existing one from the community."
+      "subtitle": "Start with a ready-made deck or make your own. Either way, Rete plans your daily reviews.",
+      "import": {
+        "title": "Import an existing deck",
+        "description": "Pick a deck shared by the community and start studying right away.",
+        "link": "Browse shared decks"
       },
-      "step2": {
+      "create": {
+        "title": "Create your own deck",
+        "description": "Add the words, phrases or facts you want to remember. Rete turns them into cards.",
+        "link": "See how to create one"
+      },
+      "habit": {
         "title": "Build a Learning Habit",
         "description": "Review a manageable daily queue and keep a steady rhythm — sustainable learning, not last-minute cramming."
       },
-      "step3": {
+      "progress": {
         "title": "Track Progress",
         "description": "Watch your knowledge grow over time with detailed statistics and progress tracking."
       },
@@ -390,8 +397,6 @@
     "preview-templates": "{count, plural, one {# card template change} other {# card template changes}}",
     "preview-meta": "Deck name, description, columns or rate changed",
     "description": "Browse and import public decks published by the community to jump-start your learning.",
-    "heading": "Shared deck catalog",
-    "subtitle": "Browse published decks from the community. Open a deck for details and import.",
     "search-placeholder": "Search by deck name, creator or tag",
     "import-count": "{count, plural, one {# import} other {# imports}}",
     "creator": "Creator",
