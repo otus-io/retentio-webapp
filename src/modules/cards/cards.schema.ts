@@ -96,15 +96,15 @@ export function computeIntervalRange(nowSec: number, lastReview: number, dueDate
 
 type Oklch = [lightness: number, chroma: number, hue: number]
 
-// 难（红）→ 易（蓝）一次连续扫过色相，经过琥珀、绿、青；在 OKLCH 中插值，亮度恒定，过渡在视觉上均匀平滑。
+// 难（红）→ 易（绿）一次连续扫过色相，经过琥珀、黄绿；在 OKLCH 中插值，过渡在视觉上均匀平滑。
 const HARD_OKLCH: Oklch = [0.66, 0.18, 28]
-const EASY_OKLCH: Oklch = [0.66, 0.16, 255]
+const EASY_OKLCH: Oklch = [0.72, 0.13, 160]
 const GRADIENT_STOPS = 20
 
 const oklch = ([l, c, h]: Oklch) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`
 const mixOklch = (a: Oklch, b: Oklch, t: number): Oklch => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as Oklch
 
-/** 间隔刻度上某个值的颜色：从 min（红）到 max（蓝）按位置线性过渡；范围收缩时取中间色。 */
+/** 间隔刻度上某个值的颜色：从 min（红）到 max（绿）按位置线性过渡；范围收缩时取中间色。 */
 export function intervalScaleColor(seconds: number, range: IntervalRange): string {
   const { min, max } = range
   if (max <= min) return oklch(mixOklch(HARD_OKLCH, EASY_OKLCH, 0.5))
