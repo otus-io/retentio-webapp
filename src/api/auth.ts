@@ -1,3 +1,4 @@
+import { getLocale } from '@/lib/locale.server'
 import { request } from '@/utils/request'
 import type {
   ChangeEmailDTO,
@@ -26,20 +27,20 @@ export function login(params: Pick<LoginDTO, 'username' | 'password'>) {
 /**
  * 用户注册
  */
-export function register(params: Pick<RegisterDTO, 'password' | 'email'> & { username: string }) {
+export async function register(params: Pick<RegisterDTO, 'password' | 'email'> & { username: string }) {
   return request<RegisterResponseDTO>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(params),
+    body: JSON.stringify({ ...params, language: await getLocale() }),
   })
 }
 
 /**
  * 请求密码重置邮件
  */
-export function forgotPassword(params: ForgotPasswordDTO) {
+export async function forgotPassword(params: ForgotPasswordDTO) {
   return request<BaseApiResult<{ msg: string }>>('/auth/forgot-password', {
     method: 'POST',
-    body: JSON.stringify({ email: params.email }),
+    body: JSON.stringify({ email: params.email, language: await getLocale() }),
   })
 }
 
@@ -69,20 +70,20 @@ export function verifyEmail(params: VerifyEmailDTO) {
 /**
  * 重新发送验证邮件（始终返回 200，防止枚举邮箱）
  */
-export function resendVerification(email: string) {
+export async function resendVerification(email: string) {
   return request<BaseApiResult<{ msg: string }>>('/auth/resend-verification', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, language: await getLocale() }),
   })
 }
 
 /**
  * 修改邮箱；新邮箱需重新验证
  */
-export function changeEmail(params: ChangeEmailDTO) {
+export async function changeEmail(params: ChangeEmailDTO) {
   return request<ChangeEmailResponseDTO>('/api/profile/email', {
     method: 'PATCH',
-    body: JSON.stringify({ email: params.email, password: params.password }),
+    body: JSON.stringify({ email: params.email, password: params.password, language: await getLocale() }),
   })
 }
 

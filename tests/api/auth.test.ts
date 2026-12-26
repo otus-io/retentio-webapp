@@ -6,6 +6,8 @@ vi.mock('@/utils/request', () => ({
   request: (...args: unknown[]) => requestMock(...args),
 }))
 
+vi.mock('@/lib/locale.server', () => ({ getLocale: async () => 'ja' }))
+
 import {
   changeEmail,
   deleteAccount,
@@ -29,7 +31,7 @@ describe('auth API clients', () => {
     await forgotPassword({ email: 'a@b.com' })
     expect(requestMock).toHaveBeenCalledWith('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.com' }),
+      body: JSON.stringify({ email: 'a@b.com', language: 'ja' }),
     })
   })
 
@@ -65,7 +67,7 @@ describe('auth API clients', () => {
     await register({ username: 'ada', password: 'secret', email: 'a@b.com' })
     expect(requestMock).toHaveBeenCalledWith('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username: 'ada', password: 'secret', email: 'a@b.com' }),
+      body: JSON.stringify({ username: 'ada', password: 'secret', email: 'a@b.com', language: 'ja' }),
     })
   })
 
@@ -83,7 +85,7 @@ describe('auth API clients', () => {
     await resendVerification('a@b.com')
     expect(requestMock).toHaveBeenCalledWith('/auth/resend-verification', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.com' }),
+      body: JSON.stringify({ email: 'a@b.com', language: 'ja' }),
     })
   })
 
@@ -91,7 +93,7 @@ describe('auth API clients', () => {
     await changeEmail({ email: 'new@b.com', password: 'secret123' })
     expect(requestMock).toHaveBeenCalledWith('/api/profile/email', {
       method: 'PATCH',
-      body: JSON.stringify({ email: 'new@b.com', password: 'secret123' }),
+      body: JSON.stringify({ email: 'new@b.com', password: 'secret123', language: 'ja' }),
     })
   })
 
