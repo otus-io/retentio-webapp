@@ -145,7 +145,7 @@ export default function SharedDecksDetail({
                   </AppButtonLink>
                 )
                 : (
-                  // Phones import in the app (or go to its store page); desktop imports here.
+                  // Phones open the app (or its store page), with a web import below; desktop imports here.
                   <OpenInAppButton
                     path={appPath}
                     fallback={(
@@ -164,6 +164,14 @@ export default function SharedDecksDetail({
             <OpenInAppButton path={appPath} variant="ghost" size="sm" fullWidth>
               {t('deck-sharing.open-in-app')}
             </OpenInAppButton>
+          )}
+          {/* In-app browsers (e.g. of chat apps) may not be able to open the app or its store page. */}
+          {platform && !ownedDeckId && !importedDeckId && (
+            <form action={action} onSubmit={handleImport}>
+              <AppButton type="submit" variant="ghost" size="sm" fullWidth isPending={isPending}>
+                {t('deck-sharing.import-on-web')}
+              </AppButton>
+            </form>
           )}
           {/* The Play listing is only visible to testers. */}
           {platform === 'android' && (
