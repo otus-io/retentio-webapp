@@ -11,7 +11,7 @@ export function AppProvider({ children }: AppProviderProps) {
   return (
     <ThemeProvider
       attribute={['class', 'data-theme']}
-      defaultTheme="dark"
+      defaultTheme="light"
     >
       <BreakpointProvider>
         <ToastProvider placement="top" />
