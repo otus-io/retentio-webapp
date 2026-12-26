@@ -1,4 +1,4 @@
-import { getLocale } from '@/lib/locale.server'
+import { getChosenLocale } from '@/lib/locale.server'
 import { request } from '@/utils/request'
 import type {
   ChangeEmailDTO,
@@ -25,12 +25,12 @@ export function login(params: Pick<LoginDTO, 'username' | 'password'>) {
 }
 
 /**
- * 用户注册
+ * 用户注册；发邮件的请求只在用户选过语言时带 language，否则由后端使用账号保存的语言
  */
 export async function register(params: Pick<RegisterDTO, 'password' | 'email'> & { username: string }) {
   return request<RegisterResponseDTO>('/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ ...params, language: await getLocale() }),
+    body: JSON.stringify({ ...params, language: await getChosenLocale() }),
   })
 }
 
@@ -40,7 +40,7 @@ export async function register(params: Pick<RegisterDTO, 'password' | 'email'> &
 export async function forgotPassword(params: ForgotPasswordDTO) {
   return request<BaseApiResult<{ msg: string }>>('/auth/forgot-password', {
     method: 'POST',
-    body: JSON.stringify({ email: params.email, language: await getLocale() }),
+    body: JSON.stringify({ email: params.email, language: await getChosenLocale() }),
   })
 }
 
@@ -73,7 +73,7 @@ export function verifyEmail(params: VerifyEmailDTO) {
 export async function resendVerification(email: string) {
   return request<BaseApiResult<{ msg: string }>>('/auth/resend-verification', {
     method: 'POST',
-    body: JSON.stringify({ email, language: await getLocale() }),
+    body: JSON.stringify({ email, language: await getChosenLocale() }),
   })
 }
 
@@ -83,7 +83,7 @@ export async function resendVerification(email: string) {
 export async function changeEmail(params: ChangeEmailDTO) {
   return request<ChangeEmailResponseDTO>('/api/profile/email', {
     method: 'PATCH',
-    body: JSON.stringify({ email: params.email, password: params.password, language: await getLocale() }),
+    body: JSON.stringify({ email: params.email, password: params.password, language: await getChosenLocale() }),
   })
 }
 

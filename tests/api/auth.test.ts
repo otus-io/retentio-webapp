@@ -6,7 +6,9 @@ vi.mock('@/utils/request', () => ({
   request: (...args: unknown[]) => requestMock(...args),
 }))
 
-vi.mock('@/lib/locale.server', () => ({ getLocale: async () => 'ja' }))
+const chosenLocale = vi.fn()
+
+vi.mock('@/lib/locale.server', () => ({ getChosenLocale: () => chosenLocale() }))
 
 import {
   changeEmail,
@@ -24,6 +26,7 @@ import {
 describe('auth API clients', () => {
   beforeEach(() => {
     requestMock.mockReset()
+    chosenLocale.mockResolvedValue('ja')
     requestMock.mockResolvedValue({ data: { msg: 'ok' }, meta: null })
   })
 
@@ -33,6 +36,18 @@ describe('auth API clients', () => {
       method: 'POST',
       body: JSON.stringify({ email: 'a@b.com', language: 'ja' }),
     })
+  })
+
+  it('leaves the language out when none was chosen, so the account language is used', async () => {
+    chosenLocale.mockResolvedValue(undefined)
+    await register({ username: 'ada', password: 'secret', email: 'a@b.com' })
+    await forgotPassword({ email: 'a@b.com' })
+    await resendVerification('a@b.com')
+    await changeEmail({ email: 'new@b.com', password: 'secret123' })
+    expect(requestMock).toHaveBeenCalledTimes(4)
+    for (const [, options] of requestMock.mock.calls) {
+      expect(JSON.parse(options.body)).not.toHaveProperty('language')
+    }
   })
 
   it('resetPassword maps password to new_password', async () => {
