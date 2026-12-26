@@ -80,6 +80,13 @@ describe('StatisticsPanel', () => {
     expect(screen.queryByText('card-counts')).toBeNull()
   })
 
+  it('counts nothing as remembered when the server does not report it', () => {
+    const stats = { cards_count: 10, unseen_cards: 4, due_cards: 0 } as Deck['stats']
+    render(<StatisticsPanel decks={decks} deckId="d1" days={30} stats={stats} summary={null} />)
+    expect(screen.getByText('learning-cards').nextElementSibling?.textContent).toBe('6')
+    expect(screen.getByText('remembered-cards').nextElementSibling?.textContent).toBe('0')
+  })
+
   it('renders tiles, daily bars and weekdays', () => {
     const summary = summarizeReviewDays([[{ day: '20260906', count: 4 }, { day: '20260907', count: 0 }]])
     const { container } = render(<StatisticsPanel decks={decks} deckId={null} days={7} summary={summary} />)

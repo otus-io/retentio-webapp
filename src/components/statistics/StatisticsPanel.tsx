@@ -75,6 +75,7 @@ export default function StatisticsPanel({
     timeZone: 'UTC',
   })
 
+  const remembered = stats?.remembered_cards ?? 0
   const maxDay = Math.max(1, ...(summary?.days.map((d) => d.count) ?? []))
   const maxWeekday = Math.max(1, ...(summary?.weekdays ?? []))
 
@@ -104,8 +105,8 @@ export default function StatisticsPanel({
               {([
                 ['total-cards', stats.cards_count],
                 ['new-cards', stats.unseen_cards],
-                ['learning-cards', stats.cards_count - stats.unseen_cards - stats.remembered_cards],
-                ['remembered-cards', stats.remembered_cards],
+                ['learning-cards', stats.cards_count - stats.unseen_cards - remembered],
+                ['remembered-cards', remembered],
                 ['due-cards', stats.due_cards],
               ] as const).map(([key, value]) => (
                 <div key={key} className="flex flex-col gap-1">
