@@ -106,8 +106,11 @@
   color: var(--muted);
 }
 
-.checkbox:not([data-selected=true], [data-indeterminate=true], [data-invalid=true]) .checkbox__control {
-  border: 1px solid var(--muted);
+@layer components {
+  .checkbox:not([data-selected=true], [data-indeterminate=true], [data-invalid=true]) .checkbox__control {
+    border: 1px solid;
+    border-color: var(--muted) !important; /* HeroUI fades it on hover */
+  }
 }
 
 body {
