@@ -61,13 +61,31 @@ describe('OpenInAppButton', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
-  it('skips the App Store fallback while Safari asks to open the app', () => {
+  it('waits for a Safari dialog to close before falling back to the App Store', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
-    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
 
     fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS * 3)
+    expect(assign).not.toHaveBeenCalled()
+
+    hasFocus.mockReturnValue(true)
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+    expect(assign).toHaveBeenCalledWith(APP_STORE_URL)
+  })
+
+  it('does not go to the App Store when the user comes back from the app', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    fireEvent(document, new Event('visibilitychange'))
+    visibility.mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
     vi.advanceTimersByTime(IOS_FALLBACK_MS)
 
     expect(assign).not.toHaveBeenCalled()

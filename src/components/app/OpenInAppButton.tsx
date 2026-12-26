@@ -16,17 +16,29 @@ export default function OpenInAppButton({
 }: { path: string, children: ReactNode, fallback?: ReactNode } & ButtonVariants) {
   const platform = useMobilePlatform()
   const fallbackTimer = useRef<number | undefined>(undefined)
-  // Leaving the page (e.g. client-side navigation) cancels a pending App Store fallback.
-  useEffect(() => () => window.clearTimeout(fallbackTimer.current), [])
+  // Leaving the page (the app opened, or client-side navigation) cancels a pending App Store fallback.
+  useEffect(() => {
+    const cancel = () => window.clearTimeout(fallbackTimer.current)
+    const cancelIfHidden = () => {
+      if (document.visibilityState === 'hidden') cancel()
+    }
+    document.addEventListener('visibilitychange', cancelIfHidden)
+    return () => {
+      document.removeEventListener('visibilitychange', cancelIfHidden)
+      cancel()
+    }
+  }, [])
 
   /**
-   * iOS has no store fallback for custom schemes: if nothing opened, send the user to the App Store. Safari's
-   * "Open in Rete?" prompt leaves the page visible but takes its focus, so an unfocused page means the app is there.
+   * iOS has no store fallback for custom schemes: if the page is still visible, send the user to the App Store.
+   * Safari's "Open in Rete?" prompt leaves the page visible but takes its focus, so wait until it is answered.
    */
   function fallBackToAppStore() {
     window.clearTimeout(fallbackTimer.current)
     fallbackTimer.current = window.setTimeout(() => {
-      if (document.visibilityState === 'visible' && document.hasFocus()) window.location.assign(APP_STORE_URL)
+      if (document.visibilityState !== 'visible') return
+      if (document.hasFocus()) window.location.assign(APP_STORE_URL)
+      else fallBackToAppStore()
     }, IOS_FALLBACK_MS)
   }
 
