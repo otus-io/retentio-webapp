@@ -19,11 +19,14 @@ export default function OpenInAppButton({
   // Leaving the page (e.g. client-side navigation) cancels a pending App Store fallback.
   useEffect(() => () => window.clearTimeout(fallbackTimer.current), [])
 
-  /** iOS has no store fallback for custom schemes: if the page is still visible, send the user to the App Store. */
+  /**
+   * iOS has no store fallback for custom schemes: if nothing opened, send the user to the App Store. Safari's
+   * "Open in Rete?" prompt leaves the page visible but takes its focus, so an unfocused page means the app is there.
+   */
   function fallBackToAppStore() {
     window.clearTimeout(fallbackTimer.current)
     fallbackTimer.current = window.setTimeout(() => {
-      if (document.visibilityState === 'visible') window.location.assign(APP_STORE_URL)
+      if (document.visibilityState === 'visible' && document.hasFocus()) window.location.assign(APP_STORE_URL)
     }, IOS_FALLBACK_MS)
   }
 

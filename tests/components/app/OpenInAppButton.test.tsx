@@ -17,6 +17,7 @@ describe('OpenInAppButton', () => {
   beforeEach(() => {
     assign.mockReset()
     vi.stubGlobal('location', { ...window.location, assign })
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -52,6 +53,18 @@ describe('OpenInAppButton', () => {
     vi.useFakeTimers()
     mockUserAgent(IPHONE)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    vi.advanceTimersByTime(IOS_FALLBACK_MS)
+
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('skips the App Store fallback while Safari asks to open the app', () => {
+    vi.useFakeTimers()
+    mockUserAgent(IPHONE)
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false)
     render(<OpenInAppButton path="/login">Open</OpenInAppButton>)
 
     fireEvent.click(screen.getByRole('link', { name: 'Open' }))
