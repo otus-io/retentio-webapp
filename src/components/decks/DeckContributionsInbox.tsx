@@ -281,7 +281,7 @@ export default function DeckContributionsInbox({ sourceDeckId }: { sourceDeckId:
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-muted">
-        <Inbox className="size-10 opacity-40" />
+        <Inbox className="size-10 opacity-70" />
         <p className="text-sm text-foreground">{t('empty')}</p>
       </div>
     )

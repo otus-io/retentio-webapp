@@ -15,13 +15,14 @@
   "theme": {
     "light": "Light",
     "dark": "Dark",
+    "forest": "Forest",
     "system": "System"
   },
   "home": {
     "hero": {
       "title": "A journey of a thousand miles begins with a single step",
       "titleHighlight": "",
-      "subtitle": "A learning app for building and improving decks — correct typos, contribute fixes, and publish each version the way a version control system does.",
+      "subtitle": "A learning app for building and improving decks — fix mistakes as you study, share your fixes, and help everyone learn from a better deck.",
       "cta": "Download on the App Store",
       "learnMore": "Learn More",
       "appPreview": "App Preview"
@@ -45,50 +46,52 @@
         "description": "An intuitive, clean, modern interface that makes studying a pleasure, not a chore."
       },
       "ai": {
-        "title": "AI-Assisted Quality",
+        "title": "Human in the Loop",
         "description": "AI reviews decks for accuracy and clarity — with human verification before any change goes live."
       }
     },
     "collaborate": {
-      "sectionTitle": "Decks that improve like code",
-      "subtitle": "Shared decks work like open-source projects: everyone studies their own copy, proposes fixes, and the author merges the good ones into the next published version.",
+      "sectionTitle": "Every learner makes the deck better",
+      "subtitle": "Think of a study guide the whole class helps to improve. Everyone learns from their own copy and can suggest fixes. The author adds the good ones, so the next version is better for everyone.",
       "import": {
-        "git": "fork",
         "title": "Import a deck",
         "description": "Get your own copy of any public deck and start studying right away."
       },
       "correct": {
-        "git": "commit",
         "title": "Correct as you study",
         "description": "Spot a mistake? Edit the card in your copy. Your change applies at once, just for you."
       },
       "propose": {
-        "git": "pull request",
         "title": "Propose the fix",
         "description": "Send your corrections to the author with a note — one at a time or as a batch."
       },
       "merge": {
-        "git": "merge",
         "title": "Author reviews and publishes",
         "description": "The author sees each change side by side, accepts or dismisses it, and publishes a new version."
       },
       "sync": {
-        "git": "pull",
         "title": "Update to the new version",
         "description": "Review what changed and choose, card by card, to take the update or keep your own edit."
       }
     },
     "howItWorks": {
       "sectionTitle": "How It Works",
-      "step1": {
-        "title": "Create or Import a Deck",
-        "description": "Build your own deck from scratch or import an existing one from the community."
+      "subtitle": "Start with a ready-made deck or make your own. Either way, Rete plans your daily reviews.",
+      "import": {
+        "title": "Import an existing deck",
+        "description": "Pick a deck shared by the community and start studying right away.",
+        "link": "Browse shared decks"
       },
-      "step2": {
+      "create": {
+        "title": "Create your own deck",
+        "description": "Add the words, phrases or facts you want to remember. Rete turns them into cards.",
+        "link": "See how to create one"
+      },
+      "habit": {
         "title": "Build a Learning Habit",
         "description": "Review a manageable daily queue and keep a steady rhythm — sustainable learning, not last-minute cramming."
       },
-      "step3": {
+      "progress": {
         "title": "Track Progress",
         "description": "Watch your knowledge grow over time with detailed statistics and progress tracking."
       },
@@ -395,8 +398,6 @@
     "preview-templates": "{count, plural, one {# card template change} other {# card template changes}}",
     "preview-meta": "Deck name, description, columns or rate changed",
     "description": "Browse and import public decks published by the community to jump-start your learning.",
-    "heading": "Shared deck catalog",
-    "subtitle": "Browse published decks from the community. Open a deck for details and import.",
     "search-placeholder": "Search by deck name, creator or tag",
     "import-count": "{count, plural, one {# import} other {# imports}}",
     "creator": "Creator",

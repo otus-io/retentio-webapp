@@ -40,10 +40,10 @@ describe('computeIntervalRange', () => {
 describe('interval scale colours', () => {
   const range = { min: 500, max: 4000, def: 2000 }
   const HARD = 'oklch(0.660 0.180 28.0)'
-  const EASY = 'oklch(0.660 0.160 255.0)'
-  const MIDDLE = 'oklch(0.660 0.170 141.5)'
+  const EASY = 'oklch(0.720 0.130 160.0)'
+  const MIDDLE = 'oklch(0.690 0.155 94.0)'
 
-  it('sweeps from red at min to blue at max, clamping outside the range', () => {
+  it('sweeps from red at min to green at max, clamping outside the range', () => {
     expect(intervalScaleColor(500, range)).toBe(HARD)
     expect(intervalScaleColor(2250, range)).toBe(MIDDLE)
     expect(intervalScaleColor(4000, range)).toBe(EASY)

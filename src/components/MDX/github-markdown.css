@@ -1131,267 +1131,303 @@
 /* =========================================
    Dark Mode Overrides (.dark .markdown-body)
    ========================================= */
-.dark .markdown-body {
+:is(.dark, .forest) .markdown-body {
   color-scheme: dark;
-  color: #f0f6fc;
+  color: var(--foreground);
 }
 
-.dark .markdown-body a {
+:is(.dark, .forest) .markdown-body a {
   color: #4493f8;
 }
 
-.dark .markdown-body h1 {
+:is(.dark, .forest) .markdown-body h1 {
   border-bottom: 1px solid #3d444db3;
 }
 
-.dark .markdown-body mark {
+:is(.dark, .forest) .markdown-body mark {
   background-color: #bb800926;
   color: #f0f6fc;
 }
 
-.dark .markdown-body hr {
+:is(.dark, .forest) .markdown-body hr {
   border-bottom: 1px solid #3d444db3;
   background-color: #3d444d;
 }
 
-.dark .markdown-body ::placeholder {
+:is(.dark, .forest) .markdown-body ::placeholder {
   color: #9198a1;
 }
 
-.dark .markdown-body kbd {
+:is(.dark, .forest) .markdown-body kbd {
   color: #f0f6fc;
   background-color: #151b23;
 }
 
-.dark .markdown-body h2 {
+:is(.dark, .forest) .markdown-body h2 {
   border-bottom: 1px solid #3d444db3;
 }
 
-.dark .markdown-body h6 {
+:is(.dark, .forest) .markdown-body h6 {
   color: #9198a1;
 }
 
-.dark .markdown-body blockquote {
+:is(.dark, .forest) .markdown-body blockquote {
   color: #9198a1;
   border-left: .25em solid #3d444d;
 }
 
-.dark .markdown-body table th,
-.dark .markdown-body table td {
+:is(.dark, .forest) .markdown-body table th,
+:is(.dark, .forest) .markdown-body table td {
   border: 1px solid #3d444d;
 }
 
-.dark .markdown-body table tr {
+:is(.dark, .forest) .markdown-body table tr {
   background-color: #0d1117;
   border-top: 1px solid #3d444db3;
 }
 
-.dark .markdown-body table tr:nth-child(2n) {
+:is(.dark, .forest) .markdown-body table tr:nth-child(2n) {
   background-color: #151b23;
 }
 
-.dark .markdown-body span.frame>span {
+:is(.dark, .forest) .markdown-body span.frame>span {
   border: 1px solid #3d444d;
 }
 
-.dark .markdown-body span.frame span span {
+:is(.dark, .forest) .markdown-body span.frame span span {
   color: #f0f6fc;
 }
 
-.dark .markdown-body code,
-.dark .markdown-body tt {
+:is(.dark, .forest) .markdown-body code,
+:is(.dark, .forest) .markdown-body tt {
   background-color: #656c7633;
 }
 
-.dark .markdown-body .highlight pre,
-.dark .markdown-body pre {
+:is(.dark, .forest) .markdown-body .highlight pre,
+:is(.dark, .forest) .markdown-body pre {
   color: #f0f6fc;
   background-color: #151b23;
 }
 
-.dark .markdown-body .csv-data .blob-num {
+:is(.dark, .forest) .markdown-body .csv-data .blob-num {
   background: #0d1117;
 }
 
-.dark .markdown-body .csv-data th {
+:is(.dark, .forest) .markdown-body .csv-data th {
   background: #151b23;
 }
 
-.dark .markdown-body .footnotes {
+:is(.dark, .forest) .markdown-body .footnotes {
   color: #9198a1;
   border-top: 1px solid #3d444d;
 }
 
-.dark .markdown-body .footnotes li:target::before {
+:is(.dark, .forest) .markdown-body .footnotes li:target::before {
   border: 2px solid #1f6feb;
 }
 
-.dark .markdown-body .footnotes li:target {
+:is(.dark, .forest) .markdown-body .footnotes li:target {
   color: #f0f6fc;
 }
 
-.dark .markdown-body .pl-c {
+:is(.dark, .forest) .markdown-body .pl-c {
   color: #9198a1;
 }
 
-.dark .markdown-body .pl-c1,
-.dark .markdown-body .pl-s .pl-v {
+:is(.dark, .forest) .markdown-body .pl-c1,
+:is(.dark, .forest) .markdown-body .pl-s .pl-v {
   color: #79c0ff;
 }
 
-.dark .markdown-body .pl-e,
-.dark .markdown-body .pl-en {
+:is(.dark, .forest) .markdown-body .pl-e,
+:is(.dark, .forest) .markdown-body .pl-en {
   color: #d2a8ff;
 }
 
-.dark .markdown-body .pl-smi,
-.dark .markdown-body .pl-s .pl-s1 {
+:is(.dark, .forest) .markdown-body .pl-smi,
+:is(.dark, .forest) .markdown-body .pl-s .pl-s1 {
   color: #f0f6fc;
 }
 
-.dark .markdown-body .pl-ent {
+:is(.dark, .forest) .markdown-body .pl-ent {
   color: #7ee787;
 }
 
-.dark .markdown-body .pl-k {
+:is(.dark, .forest) .markdown-body .pl-k {
   color: #ff7b72;
 }
 
-.dark .markdown-body .pl-s,
-.dark .markdown-body .pl-pds,
-.dark .markdown-body .pl-s .pl-pse .pl-s1,
-.dark .markdown-body .pl-sr,
-.dark .markdown-body .pl-sr .pl-cce,
-.dark .markdown-body .pl-sr .pl-sre,
-.dark .markdown-body .pl-sr .pl-sra {
+:is(.dark, .forest) .markdown-body .pl-s,
+:is(.dark, .forest) .markdown-body .pl-pds,
+:is(.dark, .forest) .markdown-body .pl-s .pl-pse .pl-s1,
+:is(.dark, .forest) .markdown-body .pl-sr,
+:is(.dark, .forest) .markdown-body .pl-sr .pl-cce,
+:is(.dark, .forest) .markdown-body .pl-sr .pl-sre,
+:is(.dark, .forest) .markdown-body .pl-sr .pl-sra {
   color: #a5d6ff;
 }
 
-.dark .markdown-body .pl-v,
-.dark .markdown-body .pl-smw {
+:is(.dark, .forest) .markdown-body .pl-v,
+:is(.dark, .forest) .markdown-body .pl-smw {
   color: #ffa657;
 }
 
-.dark .markdown-body .pl-bu {
+:is(.dark, .forest) .markdown-body .pl-bu {
   color: #f85149;
 }
 
-.dark .markdown-body .pl-c2 {
+:is(.dark, .forest) .markdown-body .pl-c2 {
   color: #f0f6fc;
   background-color: #b62324;
 }
 
-.dark .markdown-body .pl-sr .pl-cce {
+:is(.dark, .forest) .markdown-body .pl-sr .pl-cce {
   color: #7ee787;
 }
 
-.dark .markdown-body .pl-ml {
+:is(.dark, .forest) .markdown-body .pl-ml {
   color: #f2cc60;
 }
 
-.dark .markdown-body .pl-mh,
-.dark .markdown-body .pl-mh .pl-en,
-.dark .markdown-body .pl-ms {
+:is(.dark, .forest) .markdown-body .pl-mh,
+:is(.dark, .forest) .markdown-body .pl-mh .pl-en,
+:is(.dark, .forest) .markdown-body .pl-ms {
   color: #1f6feb;
 }
 
-.dark .markdown-body .pl-mi {
+:is(.dark, .forest) .markdown-body .pl-mi {
   color: #f0f6fc;
 }
 
-.dark .markdown-body .pl-mb {
+:is(.dark, .forest) .markdown-body .pl-mb {
   color: #f0f6fc;
 }
 
-.dark .markdown-body .pl-md {
+:is(.dark, .forest) .markdown-body .pl-md {
   color: #ffdcd7;
   background-color: #67060c;
 }
 
-.dark .markdown-body .pl-mi1 {
+:is(.dark, .forest) .markdown-body .pl-mi1 {
   color: #aff5b4;
   background-color: #033a16;
 }
 
-.dark .markdown-body .pl-mc {
+:is(.dark, .forest) .markdown-body .pl-mc {
   color: #ffdfb6;
   background-color: #5a1e02;
 }
 
-.dark .markdown-body .pl-mi2 {
+:is(.dark, .forest) .markdown-body .pl-mi2 {
   color: #f0f6fc;
   background-color: #1158c7;
 }
 
-.dark .markdown-body .pl-mdr {
+:is(.dark, .forest) .markdown-body .pl-mdr {
   color: #d2a8ff;
 }
 
-.dark .markdown-body .pl-ba {
+:is(.dark, .forest) .markdown-body .pl-ba {
   color: #9198a1;
 }
 
-.dark .markdown-body .pl-sg {
+:is(.dark, .forest) .markdown-body .pl-sg {
   color: #3d444d;
 }
 
-.dark .markdown-body .pl-corl {
+:is(.dark, .forest) .markdown-body .pl-corl {
   color: #a5d6ff;
 }
 
-.dark .markdown-body .absent {
+:is(.dark, .forest) .markdown-body .absent {
   color: #f85149;
 }
 
-.dark .markdown-body h1 .octicon-link,
-.dark .markdown-body h2 .octicon-link,
-.dark .markdown-body h3 .octicon-link,
-.dark .markdown-body h4 .octicon-link,
-.dark .markdown-body h5 .octicon-link,
-.dark .markdown-body h6 .octicon-link {
+:is(.dark, .forest) .markdown-body h1 .octicon-link,
+:is(.dark, .forest) .markdown-body h2 .octicon-link,
+:is(.dark, .forest) .markdown-body h3 .octicon-link,
+:is(.dark, .forest) .markdown-body h4 .octicon-link,
+:is(.dark, .forest) .markdown-body h5 .octicon-link,
+:is(.dark, .forest) .markdown-body h6 .octicon-link {
   color: #f0f6fc;
 }
 
-.dark .markdown-body .markdown-alert {
+:is(.dark, .forest) .markdown-body .markdown-alert {
   border-left: .25em solid #3d444d;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-note {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-note {
   border-left-color: #1f6feb;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-important {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-important {
   border-left-color: #8957e5;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-warning {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-warning {
   border-left-color: #9e6a03;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-tip {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-tip {
   border-left-color: #238636;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-caution {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-caution {
   border-left-color: #da3633;
 }
 
-.dark .markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
+:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
   color: #f85149;
+}
+
+/* Forest: green in place of the dark theme's greys and blues. */
+.forest .markdown-body a {
+  color: var(--accent);
+}
+
+.forest .markdown-body h6,
+.forest .markdown-body blockquote,
+.forest .markdown-body .footnotes {
+  color: var(--muted);
+}
+
+.forest .markdown-body h1,
+.forest .markdown-body h2,
+.forest .markdown-body hr,
+.forest .markdown-body blockquote,
+.forest .markdown-body table th,
+.forest .markdown-body table td,
+.forest .markdown-body table tr {
+  border-color: var(--border);
+}
+
+.forest .markdown-body hr {
+  background-color: var(--border);
+}
+
+.forest .markdown-body table tr,
+.forest .markdown-body kbd,
+.forest .markdown-body pre,
+.forest .markdown-body .highlight pre {
+  background-color: var(--surface);
+}
+
+.forest .markdown-body table tr:nth-child(2n) {
+  background-color: var(--surface-secondary);
 }

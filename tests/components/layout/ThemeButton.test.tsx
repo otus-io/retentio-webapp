@@ -1,74 +1,84 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
-import type { ComponentProps } from 'react'
-import type { LucideProps } from 'lucide-react'
-import type { UseThemeProps } from 'next-themes'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 
-const mockSetTheme = vi.fn()
+const setTheme = vi.fn()
+const theme = vi.hoisted(() => ({ current: 'forest' as string | undefined }))
+const Selected = createContext(false)
+const Menu = createContext<{ selected: Set<string>; select?: (keys: Set<string>) => void }>({ selected: new Set() })
 
-function setTheme(value: React.SetStateAction<string>) {
-  mockSetTheme(value)
-}
-
-vi.mock('next-themes', () => ({
-  useTheme: vi.fn(() => ({
-    resolvedTheme: 'light',
-    setTheme,
-  })),
-}))
-
-vi.mock('@/components/app/ClientOnly', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
-
-vi.mock('@heroui/react', () => ({
-  Button: ({ children, onClick, variant, ...props }: ComponentProps<'button'> & { variant?: string; isIconOnly?: boolean }) => (
-    <button onClick={onClick} data-variant={variant} {...props}>{children}</button>
-  ),
-}))
-
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: theme.current, setTheme }) }))
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('@/components/app/ClientOnly', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('lucide-react', () => ({
-  Sun: (_props: LucideProps) => <span data-testid="sun-icon">sun</span>,
-  Moon: (_props: LucideProps) => <span data-testid="moon-icon">moon</span>,
+  Check: () => <span data-testid="check" />,
+  Moon: () => <span data-testid="moon" />,
+  Sun: () => <span data-testid="sun" />,
+  TreePine: () => <span data-testid="tree" />,
+}))
+vi.mock('@heroui/react', () => ({
+  Button: ({ children, 'aria-label': label }: ComponentProps<'button'>) => <button aria-label={label}>{children}</button>,
+  Label: ({ children, className }: ComponentProps<'span'>) => <span className={className}>{children}</span>,
+  Dropdown: Object.assign(({ children }: { children: ReactNode }) => <div>{children}</div>, {
+    Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    Menu: ({ children, selectedKeys, onSelectionChange }: {
+      children: ReactNode; selectedKeys: Set<string>; onSelectionChange: (keys: Set<string>) => void
+    }) => (
+      <Menu.Provider value={{ selected: selectedKeys, select: onSelectionChange }}>
+        <button onClick={() => onSelectionChange(new Set())}>clear</button>
+        {children}
+      </Menu.Provider>
+    ),
+    Section: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    Item: function Item({ id, children }: { id: string; children: ReactNode }) {
+      const { selected, select } = useContext(Menu)
+      return (
+        <Selected.Provider value={selected.has(id)}>
+          <div role="menuitemradio" aria-checked={selected.has(id)} onClick={() => select?.(new Set([id]))}>{children}</div>
+        </Selected.Provider>
+      )
+    },
+    ItemIndicator: function ItemIndicator({ children }: { children: (p: { isSelected: boolean }) => ReactNode }) {
+      return <>{children({ isSelected: useContext(Selected) })}</>
+    },
+  }),
 }))
 
-import { useTheme } from 'next-themes'
 import ThemeButton from '@/components/layout/ThemeButton'
 
-
-
-const lightTheme: UseThemeProps = {
-  themes: ['light', 'dark'],
-  setTheme,
-  resolvedTheme: 'light',
-}
-
-const darkTheme: UseThemeProps = {
-  themes: ['light', 'dark'],
-  setTheme,
-  resolvedTheme: 'dark',
-}
-
 describe('ThemeButton', () => {
-  it('亮色主题时渲染 Sun 图标', () => {
-    vi.mocked(useTheme).mockReturnValue(lightTheme)
-    render(<ThemeButton />)
-    expect(screen.getByTestId('sun-icon')).toBeDefined()
+  beforeEach(() => {
+    vi.clearAllMocks()
+    theme.current = 'forest'
   })
 
-  it('点击按钮切换主题', () => {
-    vi.mocked(useTheme).mockReturnValue(lightTheme)
+  it.each([['forest', 'tree'], ['light', 'sun'], ['dark', 'moon']])('shows and checks the %s theme', (value, icon) => {
+    theme.current = value
     render(<ThemeButton />)
-    fireEvent.click(screen.getByRole('button'))
-    expect(mockSetTheme).toHaveBeenCalled()
-    const updater = mockSetTheme.mock.calls[0][0]
-    expect(updater('light')).toBe('dark')
-    expect(updater('dark')).toBe('light')
+    expect(within(screen.getByRole('button', { name: 'guide-sidebar.change-theme' })).getByTestId(icon)).toBeDefined()
+    const checked = screen.getAllByRole('menuitemradio', { checked: true })
+    expect(checked).toHaveLength(1)
+    expect(checked[0].textContent).toBe(`theme.${value}`)
+    expect(within(checked[0]).getByTestId('check')).toBeDefined()
+    expect(screen.getAllByTestId('check')).toHaveLength(1)
   })
 
-  it('暗色主题时渲染 Moon 图标', () => {
-    vi.mocked(useTheme).mockReturnValue(darkTheme)
+  it('switches to the chosen theme', () => {
     render(<ThemeButton />)
-    expect(screen.getByTestId('moon-icon')).toBeDefined()
+    fireEvent.click(screen.getByText('theme.dark'))
+    expect(setTheme).toHaveBeenCalledExactlyOnceWith('dark')
+  })
+
+  it('ignores an empty selection', () => {
+    render(<ThemeButton />)
+    fireEvent.click(screen.getByText('clear'))
+    expect(setTheme).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the Forest icon before a theme is known', () => {
+    theme.current = undefined
+    render(<ThemeButton />)
+    expect(within(screen.getByRole('button', { name: 'guide-sidebar.change-theme' })).getByTestId('tree')).toBeDefined()
+    expect(screen.queryByRole('menuitemradio', { checked: true })).toBeNull()
   })
 })

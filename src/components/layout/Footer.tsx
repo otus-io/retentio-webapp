@@ -10,7 +10,7 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="mt-auto pt-12 pb-8 border-t border-divider">
+    <footer className="mt-auto pt-12 pb-8 border-t border-border">
       <div className="max-w-content mx-auto px-3.5">
         <div className="flex flex-col md:flex-row justify-between items-center md:items-start gap-6">
           <div className="text-center md:text-left">

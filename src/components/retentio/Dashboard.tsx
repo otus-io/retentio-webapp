@@ -1,4 +1,5 @@
 import { Card, Chip } from '@heroui/react'
+import clsx from 'clsx'
 import { Clock, Flame, Layers, SquareStack } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import type { ProfileResponseDTO } from '@/modules/auth/auth.schema'
@@ -9,10 +10,10 @@ interface DashboardProps {
 }
 
 const stats = [
-  { key: 'totalDecks' as const, value: 12, icon: Layers, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
-  { key: 'totalCards' as const, value: 348, icon: SquareStack, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-  { key: 'dueToday' as const, value: 24, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-  { key: 'streak' as const, value: 7, icon: Flame, color: 'text-red-500', bg: 'bg-red-500/10' },
+  { key: 'totalDecks' as const, value: 12, icon: Layers, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10' },
+  { key: 'totalCards' as const, value: 348, icon: SquareStack, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
+  { key: 'dueToday' as const, value: 24, icon: Clock, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10' },
+  { key: 'streak' as const, value: 7, icon: Flame, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10' },
 ]
 
 const recentDecks = [
@@ -47,8 +48,8 @@ export default async function Dashboard({ user }: DashboardProps) {
           <Card key={stat.key}>
             <Card.Content>
               <div className="flex items-center gap-3 py-1">
-                <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 ${stat.bg}`}>
-                  <stat.icon className={`size-6 ${stat.color}`} />
+                <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 ${stat.bg} forest:bg-accent/10`}>
+                  <stat.icon className={`size-6 ${stat.color} forest:text-accent`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold leading-tight">{stat.value}</p>
@@ -66,8 +67,14 @@ export default async function Dashboard({ user }: DashboardProps) {
         {recentDecks.map((deck, idx) => (
           <Card key={idx} className="cursor-pointer transition-transform hover:-translate-y-1">
             <Card.Content>
-              <div className={`w-full aspect-video rounded-xl mb-3 bg-linear-to-br ${gradients[idx]} flex items-center justify-center`}>
-                <Layers className="size-10 opacity-15" />
+              <div
+                className={clsx(
+                  'w-full aspect-video rounded-xl mb-3 bg-linear-to-br flex items-center justify-center',
+                  'forest:from-surface-secondary forest:to-surface-tertiary forest:text-accent',
+                  gradients[idx],
+                )}
+              >
+                <Layers className="size-10 opacity-60" />
               </div>
               <p className="font-semibold truncate">{deck.name}</p>
               <div className="flex gap-1.5 mt-2">
