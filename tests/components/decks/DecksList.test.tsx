@@ -98,6 +98,20 @@ describe('DecksList', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1)
   })
 
+  it('stops reloading when the server and device never agree on the day', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T12:00:00Z'))
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    render(<DecksList data={decks} day="2026-12-25" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(600_000) })
+    expect(router.refresh).toHaveBeenCalledTimes(3)
+    expect(canLoadDecksAction).toHaveBeenCalledTimes(3)
+    // A new day gets its own tries.
+    vi.setSystemTime(new Date('2026-12-27T12:00:00Z'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(router.refresh).toHaveBeenCalledTimes(4)
+  })
+
   it('does not reload another page after leaving', async () => {
     let resolve!: (v: boolean) => void
     getDeckSharingStatusesAction.mockResolvedValue({})
