@@ -7,9 +7,15 @@ import { crateOrUpdateDeckSchema, dropUnchangedFieldTags, updateImportedDeckSche
 import {
   createDeckService,
   deleteDeckService,
+  getAllDecksService,
   updateDeckService,
   updateImportedDeckService,
 } from '@/modules/decks/decks.service'
+
+/** 卡组列表当前能否加载（自动刷新前的检查） */
+export async function canLoadDecksAction() {
+  return (await getAllDecksService()).success
+}
 
 /**
  * 创建卡组的action

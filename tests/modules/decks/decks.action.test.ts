@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const service = vi.hoisted(() => ({
   createDeckService: vi.fn(),
   deleteDeckService: vi.fn(),
+  getAllDecksService: vi.fn(),
   updateDeckService: vi.fn(),
   updateImportedDeckService: vi.fn(),
 }))
@@ -10,7 +11,7 @@ vi.mock('@/modules/decks/decks.service', () => service)
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
-import { updateDeckAction } from '@/modules/decks/decks.action'
+import { canLoadDecksAction, updateDeckAction } from '@/modules/decks/decks.action'
 
 function form(entries: [string, string][]) {
   const f = new FormData()
@@ -19,6 +20,14 @@ function form(entries: [string, string][]) {
 }
 
 const base: [string, string][] = [['name', 'Spanish'], ['fields', 'Word'], ['fields', 'Meaning'], ['rate', '20']]
+
+describe('canLoadDecksAction', () => {
+  it('says whether the decks load', async () => {
+    service.getAllDecksService.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false })
+    expect(await canLoadDecksAction()).toBe(true)
+    expect(await canLoadDecksAction()).toBe(false)
+  })
+})
 
 describe('updateDeckAction field tags', () => {
   beforeEach(() => {

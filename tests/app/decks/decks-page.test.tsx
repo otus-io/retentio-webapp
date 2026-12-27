@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const list = vi.fn()
 const getAllDecksService = vi.hoisted(() => vi.fn())
@@ -24,6 +24,10 @@ describe('My Decks page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getCookie.mockReturnValue(undefined)
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T20:00:00Z') })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it("counts today's reviews in the time zone from the cookie", async () => {
@@ -32,17 +36,17 @@ describe('My Decks page', () => {
     render(await Page())
     expect(getCookie).toHaveBeenCalledWith('utc_offset')
     expect(getAllDecksService).toHaveBeenCalledWith(480)
-    expect(list).toHaveBeenLastCalledWith({ data: [], utcOffset: 480 })
+    expect(list).toHaveBeenLastCalledWith({ data: [], utcOffset: 480, day: '2026-12-27' })
   })
 
   it('renders the decks without waiting for sharing badges', async () => {
     getAllDecksService.mockResolvedValueOnce({ success: true, data: { decks: [{ id: 'd1' }] } })
     render(await Page())
-    expect(list).toHaveBeenLastCalledWith({ data: [{ id: 'd1' }], utcOffset: 0 })
+    expect(list).toHaveBeenLastCalledWith({ data: [{ id: 'd1' }], utcOffset: 0, day: '2026-12-26' })
 
     getAllDecksService.mockResolvedValueOnce({ success: true, data: {} })
     render(await Page())
-    expect(list).toHaveBeenLastCalledWith({ data: [], utcOffset: 0 })
+    expect(list).toHaveBeenLastCalledWith({ data: [], utcOffset: 0, day: '2026-12-26' })
   })
 
   it('shows load errors', async () => {

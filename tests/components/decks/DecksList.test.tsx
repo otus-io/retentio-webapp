@@ -3,11 +3,13 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getDeckSharingStatusesAction = vi.hoisted(() => vi.fn())
+const canLoadDecksAction = vi.hoisted(() => vi.fn())
 const router = vi.hoisted(() => ({ refresh: vi.fn() }))
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('@/modules/decks/decks.action', () => ({ canLoadDecksAction }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusesAction }))
 const { Pass } = vi.hoisted(() => ({ Pass: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: Pass }))
@@ -24,11 +26,12 @@ vi.mock('@/components/decks/DecksCard', () => ({
 
 import DecksListBase from '@/components/decks/DecksList'
 import type { Deck } from '@/modules/decks/decks.schema'
+import { dayAtOffset } from '@/utils/utc-offset'
 
 const decks = [{ id: 'd1', name: 'Spanish' }, { id: 'd2', name: 'French' }] as unknown as Deck[]
 
-const DecksList = ({ data, utcOffset = 0 }: { data: Deck[], utcOffset?: number }) => (
-  <DecksListBase data={data} utcOffset={utcOffset} />
+const DecksList = ({ data, utcOffset = 0, day }: { data: Deck[], utcOffset?: number, day?: string }) => (
+  <DecksListBase data={data} utcOffset={utcOffset} day={day ?? dayAtOffset(utcOffset)} />
 )
 
 function setVisibility(state: DocumentVisibilityState) {
@@ -39,6 +42,7 @@ describe('DecksList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     setVisibility('visible')
+    canLoadDecksAction.mockResolvedValue(true)
     vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(0)
   })
   afterEach(() => {
@@ -47,47 +51,61 @@ describe('DecksList', () => {
     document.cookie = 'utc_offset=; path=/; max-age=0'
   })
 
-  it('reloads once with the browser time zone', () => {
+  it('reloads once with the browser time zone', async () => {
     vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480)
     getDeckSharingStatusesAction.mockResolvedValue({})
     const { rerender } = render(<DecksList data={decks} />)
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
     expect(document.cookie).toContain('utc_offset=480')
-    expect(router.refresh).toHaveBeenCalledTimes(1)
     rerender(<DecksList data={decks} utcOffset={480} />)
-    expect(router.refresh).toHaveBeenCalledTimes(1)
+    expect(canLoadDecksAction).toHaveBeenCalledTimes(1)
   })
 
-  it('reloads when the tab comes back on a new day', () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 11, 26, 12))
+  it('reloads counts from an earlier day, once the tab is visible', async () => {
     getDeckSharingStatusesAction.mockResolvedValue({})
-    const { unmount } = render(<DecksList data={decks} />)
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(router.refresh).not.toHaveBeenCalled()
-
-    vi.setSystemTime(new Date(2026, 11, 27, 12))
     setVisibility('hidden')
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(router.refresh).not.toHaveBeenCalled()
+    render(<DecksList data={decks} day="2026-01-01" />)
+    expect(canLoadDecksAction).not.toHaveBeenCalled()
     setVisibility('visible')
     document.dispatchEvent(new Event('visibilitychange'))
-    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(router.refresh).toHaveBeenCalledTimes(1))
+  })
+
+  it('reloads after midnight while the list stays open', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T23:58:30Z'))
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    const { rerender, unmount } = render(<DecksList data={decks} day="2026-12-26" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(router.refresh).not.toHaveBeenCalled()
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+    rerender(<DecksList data={decks} day="2026-12-27" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(120_000) })
     expect(router.refresh).toHaveBeenCalledTimes(1)
     unmount()
   })
 
-  it('reloads after midnight while the list stays open', () => {
+  it('keeps the list and tries again while decks cannot load', async () => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date(2026, 11, 26, 23, 58, 30))
     getDeckSharingStatusesAction.mockResolvedValue({})
-    const { unmount } = render(<DecksList data={decks} />)
-    vi.advanceTimersByTime(60_000)
+    canLoadDecksAction.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('offline'))
+    render(<DecksList data={decks} day="2026-01-01" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(canLoadDecksAction).toHaveBeenCalledTimes(2)
     expect(router.refresh).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(120_000)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
     expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload another page after leaving', async () => {
+    let resolve!: (v: boolean) => void
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    canLoadDecksAction.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    const { unmount } = render(<DecksList data={decks} day="2026-01-01" />)
     unmount()
-    vi.advanceTimersByTime(86_400_000)
-    expect(router.refresh).toHaveBeenCalledTimes(1)
+    await act(async () => resolve(true))
+    expect(router.refresh).not.toHaveBeenCalled()
   })
 
   it('renders the cards first, then gives each its sharing badges', async () => {

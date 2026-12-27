@@ -15,7 +15,8 @@ import DeckImportButton from '@/components/decks/DeckImportButton'
 import LayoutPage from '@/components/layout/LayoutPage'
 import AppTooltip from '@/components/app/AppTooltip'
 import { useRouter } from 'next/navigation'
-import { browserUtcOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
+import { canLoadDecksAction } from '@/modules/decks/decks.action'
+import { browserUtcOffset, dayAtOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 
 /** How often the sharing badges are re-checked, as in the mobile app */
 const SHARING_POLL_MS = 60_000
@@ -25,10 +26,13 @@ const DAY_CHECK_MS = 60_000
 export default function DecksList({
   data,
   utcOffset,
+  day,
 }: {
   data: Deck[]
   /** Offset the server used for today's reviews */
   utcOffset: number
+  /** Day the server counted as today, `YYYY-MM-DD` */
+  day: string
 }) {
   const t = useTranslations()
   const router = useRouter()
@@ -63,24 +67,29 @@ export default function DecksList({
 
   // Reload when today's counts are for another time zone, or for a day that has ended.
   useEffect(() => {
-    let day = new Date().toDateString()
+    let cancelled = false
     const refreshToday = () => {
       if (document.visibilityState === 'hidden') return
       const offset = browserUtcOffset()
-      const today = new Date().toDateString()
-      if (offset === utcOffset && today === day) return
-      day = today
-      document.cookie = `${UTC_OFFSET_COOKIE}=${offset}; path=/; max-age=31536000; samesite=lax`
-      router.refresh()
+      if (offset === utcOffset && dayAtOffset(offset) === day) return
+      // A failed refresh would replace the list with an error page, so keep the list and try again later.
+      canLoadDecksAction()
+        .then((canLoad) => {
+          if (cancelled || !canLoad) return
+          document.cookie = `${UTC_OFFSET_COOKIE}=${offset}; path=/; max-age=31536000; samesite=lax`
+          router.refresh()
+        })
+        .catch(() => {})
     }
     refreshToday()
     const timer = window.setInterval(refreshToday, DAY_CHECK_MS)
     document.addEventListener('visibilitychange', refreshToday)
     return () => {
+      cancelled = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshToday)
     }
-  }, [router, utcOffset])
+  }, [router, utcOffset, day])
 
   const [keywords, setKeywords] = useState('')
   const deferredQuery = useDeferredValue(keywords)
