@@ -45,9 +45,9 @@ export async function getCardStatsService(deckId: string, tagId?: string) {
   }
 }
 
-export async function getReviewsByDayService(deckId: string, days: number) {
+export async function getReviewsByDayService(deckId: string, days: number, utcOffset: number) {
   try {
-    return ServiceResponse.success(await cardsApi.getReviewsByDay(deckId, days))
+    return ServiceResponse.success(await cardsApi.getReviewsByDay(deckId, days, utcOffset))
   } catch (e) {
     return ServiceResponse.error('getReviewsByDayService failed', e)
   }

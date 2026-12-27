@@ -48,9 +48,9 @@ export default function LocaleSwitcher() {
                   key={item.value}
                 >
                   <Dropdown.ItemIndicator>
-                    {({ isSelected }) => (isSelected ? <Check className="text-primary" /> : null)}
+                    {({ isSelected }) => (isSelected ? <Check className="text-accent" /> : null)}
                   </Dropdown.ItemIndicator>
-                  <Label className={clsx(locale === item.value ? 'text-primary' : '')}>{item.name}</Label>
+                  <Label className={clsx(locale === item.value ? 'text-accent' : '')}>{item.name}</Label>
                 </Dropdown.Item>
               )
             })}

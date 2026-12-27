@@ -12,6 +12,8 @@ const RULER_MAJOR_EVERY = 5
 const HOLD_REVEAL_MS = 300
 // 表情嘴角在两端的最大弯曲（SVG 单位）：难端皱眉，易端微笑
 const FACE_MAX_MOUTH_BEND = 4.5
+/** 眼睛和嘴的深绿色：在整条刻度的颜色上对比度都高于 4.5:1（白色在绿色端只有 2.3:1）。 */
+const FACE_INK = '#14261e'
 
 /** Renders children only after `active` has stayed true for HOLD_REVEAL_MS. */
 function HoldReveal({ active, children }: { active: boolean, children: ReactNode }) {
@@ -132,7 +134,7 @@ export default function StudyIntervalSlider({
                   <span
                     className={clsx(
                       'whitespace-nowrap rounded-full px-2 py-0.5 shadow',
-                      'text-xs font-medium text-white tabular-nums',
+                      'text-xs font-medium text-black tabular-nums',
                     )}
                     style={{ backgroundColor: intervalScaleColor(value, range) }}
                   >
@@ -163,13 +165,13 @@ export default function StudyIntervalSlider({
                           stroke="white"
                           strokeWidth="2"
                         />
-                        <circle cx="10" cy="12" r="1.6" fill="white" />
-                        <circle cx="18" cy="12" r="1.6" fill="white" />
+                        <circle cx="10" cy="12" r="1.6" fill={FACE_INK} />
+                        <circle cx="18" cy="12" r="1.6" fill={FACE_INK} />
                         <path
                           data-testid="scale-face-mouth"
                           d={`M9 18.5 Q14 ${18.5 + (position - 0.5) * 2 * FACE_MAX_MOUTH_BEND} 19 18.5`}
                           fill="none"
-                          stroke="white"
+                          stroke={FACE_INK}
                           strokeWidth="1.8"
                           strokeLinecap="round"
                         />

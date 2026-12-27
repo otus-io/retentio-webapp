@@ -12,7 +12,7 @@ export default async function Page() {
         <h1 className="text-3xl font-bold mb-4">{t('title')}</h1>
         <p className="text-default-500 mb-8 leading-relaxed">{t('description')}</p>
 
-        <div className="rounded-xl border border-divider bg-content1 p-6 flex items-start gap-4">
+        <div className="rounded-xl border border-border bg-surface p-6 flex items-start gap-4">
           <div className="rounded-lg bg-accent/10 p-3 text-accent shrink-0">
             <Mail className="size-6" aria-hidden />
           </div>

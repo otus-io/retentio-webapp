@@ -3,9 +3,11 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getDeckSharingStatusesAction = vi.hoisted(() => vi.fn())
+const getNewDayDecksAction = vi.hoisted(() => vi.fn())
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('@/modules/decks/decks.action', () => ({ getNewDayDecksAction }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusesAction }))
 const { Pass } = vi.hoisted(() => ({ Pass: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: Pass }))
@@ -20,10 +22,15 @@ vi.mock('@/components/decks/DecksCard', () => ({
   ),
 }))
 
-import DecksList from '@/components/decks/DecksList'
+import DecksListBase from '@/components/decks/DecksList'
 import type { Deck } from '@/modules/decks/decks.schema'
+import { dayAtOffset } from '@/utils/utc-offset'
 
 const decks = [{ id: 'd1', name: 'Spanish' }, { id: 'd2', name: 'French' }] as unknown as Deck[]
+
+const DecksList = ({ data, utcOffset = 0, day }: { data: Deck[], utcOffset?: number, day?: string }) => (
+  <DecksListBase data={data} utcOffset={utcOffset} day={day ?? dayAtOffset(utcOffset)} />
+)
 
 function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
@@ -33,9 +40,67 @@ describe('DecksList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     setVisibility('visible')
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    getNewDayDecksAction.mockResolvedValue(null)
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(0)
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
+    document.cookie = 'utc_offset=; path=/; max-age=0'
+  })
+
+  it('loads once more in the browser time zone', async () => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480)
+    getNewDayDecksAction.mockResolvedValue({ data: [decks[1]], utcOffset: 480, day: dayAtOffset(480) })
+    render(<DecksList data={decks} />)
+    await waitFor(() => expect(screen.queryByTestId('card-d1')).toBeNull())
+    expect(screen.getByTestId('card-d2')).toBeTruthy()
+    expect(document.cookie).toContain('utc_offset=480')
+    expect(getNewDayDecksAction).toHaveBeenCalledExactlyOnceWith(480, undefined)
+  })
+
+  it('replaces decks from an earlier day once the tab is visible, until the page sends newer ones', async () => {
+    getNewDayDecksAction.mockResolvedValue({ data: [decks[1]], utcOffset: 0, day: dayAtOffset(0) })
+    setVisibility('hidden')
+    const { rerender } = render(<DecksList data={decks} day="2026-01-01" />)
+    expect(getNewDayDecksAction).not.toHaveBeenCalled()
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(screen.queryByTestId('card-d1')).toBeNull())
+    rerender(<DecksList data={[decks[0]]} />)
+    expect(screen.getByTestId('card-d1')).toBeTruthy()
+    expect(screen.queryByTestId('card-d2')).toBeNull()
+  })
+
+  it('checks every minute, and keeps the list until the server has a new day', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T23:58:30Z'))
+    render(<DecksList data={decks} day="2026-12-26" />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(getNewDayDecksAction).not.toHaveBeenCalled()
+
+    // The server is still on the old day or cannot load decks, then the device is offline.
+    getNewDayDecksAction.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('offline'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(120_000) })
+    expect(getNewDayDecksAction).toHaveBeenCalledTimes(2)
+    expect(getNewDayDecksAction).toHaveBeenLastCalledWith(0, '2026-12-26')
+    expect(screen.getByTestId('card-d1')).toBeTruthy()
+
+    getNewDayDecksAction.mockResolvedValue({ data: [decks[1]], utcOffset: 0, day: '2026-12-27' })
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(screen.queryByTestId('card-d1')).toBeNull()
+    await act(async () => { await vi.advanceTimersByTimeAsync(180_000) })
+    expect(getNewDayDecksAction).toHaveBeenCalledTimes(3)
+  })
+
+  it('ignores decks that arrive after leaving the page', async () => {
+    let resolve!: (v: unknown) => void
+    getNewDayDecksAction.mockReturnValueOnce(new Promise((r) => { resolve = r }))
+    const { unmount } = render(<DecksList data={decks} day="2026-01-01" />)
+    unmount()
+    await act(async () => resolve({ data: [], utcOffset: 0, day: '2026-01-02' }))
+    expect(document.cookie).not.toContain('utc_offset')
   })
 
   it('renders the cards first, then gives each its sharing badges', async () => {

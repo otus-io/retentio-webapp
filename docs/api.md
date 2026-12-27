@@ -216,6 +216,11 @@ Optional `"client": "app"` (case-insensitive) marks a request from the mobile ap
 the app when it is installed. Without it, the link is `{APP_BASE_URL}/verify-email?token=…` and stays on the
 web. `POST /auth/resend-verification` and `PATCH /api/profile/email` accept the same field.
 
+Optional `"language"` sets the language of the email: `en`, `zh` or `ja`, with or without a region (`zh-CN`). It is
+saved with the account. `POST /auth/forgot-password`, `POST /auth/resend-verification` and
+`PATCH /api/profile/email` accept the same field, for that email only. Without it, or with another language, emails
+use the saved language, then English. The account-exists email uses its owner's saved language first.
+
 ### Login
 
 **Endpoint:** `POST /auth/login`
@@ -276,9 +281,12 @@ Requires the `Authorization: Bearer <token>` header. Invalidates the token so it
 
 ```json
 {
-  "email": "swagger@example.com"
+  "email": "swagger@example.com",
+  "language": "zh"
 }
 ```
+
+`language` is optional; see [Create a User](#create-a-user).
 
 **Response (production / Resend configured):**
 
@@ -372,11 +380,12 @@ first, it returns **409** `Username already exists; sign up again with another u
 ```json
 {
   "email": "swagger@example.com",
-  "client": "app"
+  "client": "app",
+  "language": "zh"
 }
 ```
 
-`client` is optional; see [Create a User](#create-a-user).
+`client` and `language` are optional; see [Create a User](#create-a-user).
 
 **Response:**
 
@@ -401,11 +410,12 @@ Requires the `Authorization: Bearer <token>` header. Lets a user fix a mistyped 
 {
   "email": "new@example.com",
   "password": "123456",
-  "client": "app"
+  "client": "app",
+  "language": "zh"
 }
 ```
 
-`client` is optional; see [Create a User](#create-a-user).
+`client` and `language` are optional; see [Create a User](#create-a-user).
 
 **Response:**
 

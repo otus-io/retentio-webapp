@@ -25,7 +25,7 @@ export default function AppLogo({
                 src="/logo.svg"
                 alt=""
                 aria-hidden="true"
-                className="block h-10 w-auto shrink-0"
+                className="block h-10 w-auto shrink-0 dark:content-[url(/logo-dark.svg)] forest:content-[url(/logo-forest.svg)]"
                 unoptimized
                 width={473}
                 height={344}
@@ -40,7 +40,7 @@ export default function AppLogo({
               alt={APP_NAME}
               width={473}
               height={344}
-              className="block h-10 w-auto shrink-0"
+              className="block h-10 w-auto shrink-0 dark:content-[url(/logo-dark.svg)] forest:content-[url(/logo-forest.svg)]"
             />
           )
       }

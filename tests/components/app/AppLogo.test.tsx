@@ -27,6 +27,7 @@ describe('AppLogo', () => {
     expect(img).toBeTruthy()
     expect(img?.className).toContain('h-10')
     expect(img?.className).not.toContain('translate-y')
+    expect(img?.className).toContain('forest:content-[url(/logo-forest.svg)]')
     expect(screen.getByText('Rete')).toBeDefined()
   })
 

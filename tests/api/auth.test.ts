@@ -6,6 +6,10 @@ vi.mock('@/utils/request', () => ({
   request: (...args: unknown[]) => requestMock(...args),
 }))
 
+const chosenLocale = vi.fn()
+
+vi.mock('@/lib/locale.server', () => ({ getChosenLocale: () => chosenLocale() }))
+
 import {
   changeEmail,
   deleteAccount,
@@ -22,6 +26,7 @@ import {
 describe('auth API clients', () => {
   beforeEach(() => {
     requestMock.mockReset()
+    chosenLocale.mockResolvedValue('ja')
     requestMock.mockResolvedValue({ data: { msg: 'ok' }, meta: null })
   })
 
@@ -29,8 +34,20 @@ describe('auth API clients', () => {
     await forgotPassword({ email: 'a@b.com' })
     expect(requestMock).toHaveBeenCalledWith('/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.com' }),
+      body: JSON.stringify({ email: 'a@b.com', language: 'ja' }),
     })
+  })
+
+  it('leaves the language out when none was chosen, so the account language is used', async () => {
+    chosenLocale.mockResolvedValue(undefined)
+    await register({ username: 'ada', password: 'secret', email: 'a@b.com' })
+    await forgotPassword({ email: 'a@b.com' })
+    await resendVerification('a@b.com')
+    await changeEmail({ email: 'new@b.com', password: 'secret123' })
+    expect(requestMock).toHaveBeenCalledTimes(4)
+    for (const [, options] of requestMock.mock.calls) {
+      expect(JSON.parse(options.body)).not.toHaveProperty('language')
+    }
   })
 
   it('resetPassword maps password to new_password', async () => {
@@ -65,7 +82,7 @@ describe('auth API clients', () => {
     await register({ username: 'ada', password: 'secret', email: 'a@b.com' })
     expect(requestMock).toHaveBeenCalledWith('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ username: 'ada', password: 'secret', email: 'a@b.com' }),
+      body: JSON.stringify({ username: 'ada', password: 'secret', email: 'a@b.com', language: 'ja' }),
     })
   })
 
@@ -83,7 +100,7 @@ describe('auth API clients', () => {
     await resendVerification('a@b.com')
     expect(requestMock).toHaveBeenCalledWith('/auth/resend-verification', {
       method: 'POST',
-      body: JSON.stringify({ email: 'a@b.com' }),
+      body: JSON.stringify({ email: 'a@b.com', language: 'ja' }),
     })
   })
 
@@ -91,7 +108,7 @@ describe('auth API clients', () => {
     await changeEmail({ email: 'new@b.com', password: 'secret123' })
     expect(requestMock).toHaveBeenCalledWith('/api/profile/email', {
       method: 'PATCH',
-      body: JSON.stringify({ email: 'new@b.com', password: 'secret123' }),
+      body: JSON.stringify({ email: 'new@b.com', password: 'secret123', language: 'ja' }),
     })
   })
 

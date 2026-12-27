@@ -63,13 +63,13 @@ vi.mock('lucide-react', () => ({
   Bot: () => <span data-testid="icon-bot" />,
   ArrowDown: () => <span data-testid="icon-arrow-down" />,
   ArrowRight: () => <span data-testid="icon-arrow-right" />,
-  Clock: () => <span data-testid="icon-clock" />,
   BookOpen: () => <span data-testid="icon-book-open" />,
   TrendingUp: () => <span data-testid="icon-trending-up" />,
-  GitFork: () => <span data-testid="icon-git-fork" />,
-  GitCommitHorizontal: () => <span data-testid="icon-git-commit" />,
-  GitPullRequest: () => <span data-testid="icon-git-pull-request" />,
-  GitMerge: () => <span data-testid="icon-git-merge" />,
+  Download: () => <span data-testid="icon-download" />,
+  Pencil: () => <span data-testid="icon-pencil" />,
+  Send: () => <span data-testid="icon-send" />,
+  CircleCheck: () => <span data-testid="icon-circle-check" />,
+  SquarePlus: () => <span data-testid="icon-square-plus" />,
   RefreshCw: () => <span data-testid="icon-refresh" />,
 }))
 
@@ -130,24 +130,31 @@ describe('HomePage', () => {
     expect(screen.getByText('home.features.ai.title')).toBeDefined()
   })
 
-  it('渲染像 Git 一样协作改进卡组的区域', () => {
+  it('渲染共同改进卡组的区域', () => {
     render(<HomePage />)
     expect(screen.getByText('home.collaborate.sectionTitle')).toBeDefined()
     expect(screen.getByText('home.collaborate.subtitle')).toBeDefined()
     for (const [i, key] of ['import', 'correct', 'propose', 'merge', 'sync'].entries()) {
       expect(screen.getByText(`${i + 1}. home.collaborate.${key}.title`)).toBeDefined()
-      expect(screen.getByText(`home.collaborate.${key}.git`)).toBeDefined()
       expect(screen.getByText(`home.collaborate.${key}.description`)).toBeDefined()
     }
-    expect(screen.getByTestId('icon-git-pull-request')).toBeDefined()
+    expect(screen.getByTestId('icon-send')).toBeDefined()
   })
 
   it('渲染如何使用区域', () => {
     render(<HomePage />)
     expect(screen.getByText('home.howItWorks.sectionTitle')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step1.title')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step2.title')).toBeDefined()
-    expect(screen.getByText('home.howItWorks.step3.title')).toBeDefined()
+    expect(screen.getByText('home.howItWorks.subtitle')).toBeDefined()
+    for (const [key, href] of [['import', '/decks/shared'], ['create', '/guide/get-started/create-your-deck']]) {
+      const link = screen.getByText(`home.howItWorks.${key}.title`).closest('a')
+      expect(link?.getAttribute('href')).toBe(href)
+      expect(link?.textContent).toContain(`home.howItWorks.${key}.description`)
+      expect(link?.textContent).toContain(`home.howItWorks.${key}.link`)
+    }
+    for (const key of ['habit', 'progress']) {
+      expect(screen.getByText(`home.howItWorks.${key}.title`)).toBeDefined()
+      expect(screen.getByText(`home.howItWorks.${key}.description`)).toBeDefined()
+    }
     expect(screen.getByText('home.howItWorks.readMore')).toBeDefined()
   })
 

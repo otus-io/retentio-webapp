@@ -59,7 +59,7 @@ export interface CardStats {
 export type CardStatsResponseDTO = BaseApiResult<{ stats: CardStats }>
 
 export interface ReviewDay {
-  /** UTC `YYYYMMDD` */
+  /** 响应 `timezone` 时区下的 `YYYYMMDD` */
   day: string
   count: number
 }
@@ -96,15 +96,15 @@ export function computeIntervalRange(nowSec: number, lastReview: number, dueDate
 
 type Oklch = [lightness: number, chroma: number, hue: number]
 
-// 难（红）→ 易（蓝）一次连续扫过色相，经过琥珀、绿、青；在 OKLCH 中插值，亮度恒定，过渡在视觉上均匀平滑。
+// 难（红）→ 易（绿）一次连续扫过色相，经过琥珀、黄绿；在 OKLCH 中插值，过渡在视觉上均匀平滑。
 const HARD_OKLCH: Oklch = [0.66, 0.18, 28]
-const EASY_OKLCH: Oklch = [0.66, 0.16, 255]
+const EASY_OKLCH: Oklch = [0.72, 0.13, 160]
 const GRADIENT_STOPS = 20
 
 const oklch = ([l, c, h]: Oklch) => `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`
 const mixOklch = (a: Oklch, b: Oklch, t: number): Oklch => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as Oklch
 
-/** 间隔刻度上某个值的颜色：从 min（红）到 max（蓝）按位置线性过渡；范围收缩时取中间色。 */
+/** 间隔刻度上某个值的颜色：从 min（红）到 max（绿）按位置线性过渡；范围收缩时取中间色。 */
 export function intervalScaleColor(seconds: number, range: IntervalRange): string {
   const { min, max } = range
   if (max <= min) return oklch(mixOklch(HARD_OKLCH, EASY_OKLCH, 0.5))
@@ -153,19 +153,25 @@ export function parseMediaUrl(url: string): { id: string, version?: number } {
 
 export const REVIEW_RANGES = [7, 30, 90, 365] as const
 
+/** 解析 `utc_offset` 查询参数（分钟）；无效时返回 0，超出范围后端会返回 400 */
+export function parseUtcOffset(value: unknown): number {
+  const offset = typeof value === 'string' ? Number(value) : 0
+  return Number.isInteger(offset) && offset >= -720 && offset <= 840 ? offset : 0
+}
+
 export interface ReviewSummary {
   days: ReviewDay[]
   total: number
   today: number
   activeDays: number
   average: number
-  /** 按 UTC 星期（0 = 周日）汇总 */
+  /** 按星期（0 = 周日）汇总 */
   weekdays: number[]
 }
 
 /**
  * 合并多个卡组的按天序列（按 day 求和）并计算汇总指标。
- * 传入 `limit` 时只保留最近 `limit` 天（并发请求跨越 UTC 零点时并集会多出一天）。
+ * 传入 `limit` 时只保留最近 `limit` 天（并发请求跨越零点时并集会多出一天）。
  */
 export function summarizeReviewDays(series: ReviewDay[][], limit?: number): ReviewSummary {
   const byDay = new Map<string, number>()

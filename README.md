@@ -89,7 +89,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## CI and pre-commit
 
-- **GitHub Actions** (`.github/workflows/build-test-deploy-webapp.yml`): on pushes and pull requests to `main`, runs lint, unit tests, build, and e2e; deploys to production after CI passes on push to `main` (or manual **Run workflow**). Deploy secrets: `SERVER_HOST`, `SERVER_USERNAME`, `SERVER_SSH_KEY`. See workflow file comments for server prerequisites.
+- **GitHub Actions** (`.github/workflows/build-test-deploy-webapp.yml`): on pushes and pull requests to `main`, runs lint, unit tests, build, and e2e; deploys to both production servers (Canada and China) after CI passes on push to `main` (or manual **Run workflow**). Deploy secrets: `SERVER_HOST`, `SERVER_USERNAME`, `SERVER_SSH_KEY` (Canada) and the same names with a `_CN` suffix (China). See workflow file comments for server prerequisites.
 - **PR assistant** (`.github/workflows/pr-review.yml`): on non-draft PR **opened**, auto-fills the PR description; on **opened** / **synchronize**, runs Claude Code review via `anthropics/claude-code-action`. Set repository secret **`ANTHROPIC_API_KEY`** and install the [Claude GitHub App](https://github.com/apps/claude).
 - **Pre-commit**: Husky runs [lint-staged](https://github.com/lint-staged/lint-staged) on staged `*.{ts,tsx,js,jsx,mjs,cjs,md,mdx,json,jsonc,yml,yaml}` files (`eslint --fix`), then `pnpm test` (Vitest). E2E tests run in CI only. Hooks are installed when you run `pnpm install` (`prepare` script). If `.husky/pre-commit` does not run after cloning, run `pnpm install` again from the repo root.
 

@@ -32,7 +32,7 @@ function DeckStat({ value, label, emphasis = false }: { value: number, label: st
       <span
         className={clsx(
           'text-base font-bold tabular-nums',
-          value === 0 ? 'text-muted/50' : emphasis ? 'text-danger' : 'text-foreground',
+          value === 0 ? 'text-muted' : emphasis ? 'text-danger' : 'text-foreground',
         )}
       >
         {format.number(value, { notation: 'compact' })}
@@ -82,9 +82,9 @@ export default function DecksCard({
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <DeckStat value={stats.total_reviews ?? 0} label={t('common.total-reviews')} />
+        <DeckStat value={stats.total_reviews_today ?? 0} label={t('common.reviewed-today')} />
         <DeckStat value={stats.due_cards} label={t('term.due')} emphasis />
-        <DeckStat value={stats.cards_count} label={t('term.cards')} />
+        <DeckStat value={stats.remembered_cards ?? 0} label={t('statistics.remembered-cards')} />
       </div>
 
       <div className="flex flex-col gap-1.5">
