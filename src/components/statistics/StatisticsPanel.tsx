@@ -5,15 +5,15 @@ import AppSelect from '@/components/app/AppSelect'
 import LayoutPage from '@/components/layout/LayoutPage'
 import { REVIEW_RANGES, type ReviewSummary, reviewDayToDate } from '@/modules/cards/cards.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
-import { Card, Tooltip } from '@heroui/react'
+import { browserUtcOffset } from '@/utils/utc-offset'
+import { Card, Tabs, Tooltip } from '@heroui/react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const ALL_DECKS = '__all__'
-
-/** Browser time zone in minutes east of UTC, as the API's `utc_offset` */
-const browserUtcOffset = () => 0 - new Date().getTimezoneOffset()
+/** Monday first, as indexes into `ReviewSummary.weekdays` */
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0]
 
 interface StatisticsPanelProps {
   decks: { id: string, name: string }[]
@@ -35,6 +35,8 @@ export default function StatisticsPanel({
   const t = useTranslations('statistics')
   const format = useFormatter()
   const router = useRouter()
+  // Kept here so the choice survives a range or deck change.
+  const [chart, setChart] = useState('weekday')
 
   // Filter changes made before the previous navigation lands, so consecutive changes keep each other.
   const pending = useRef<{ deck?: string | null, days?: number }>({})
@@ -100,7 +102,7 @@ export default function StatisticsPanel({
 
         {stats && (
           <Card className="gap-3 p-4">
-            <Card.Title>{t('card-counts')}</Card.Title>
+            <Card.Title className="truncate">{t('card-counts', { deck: decks.find((d) => d.id === deckId)?.name ?? '' })}</Card.Title>
             <dl className="grid grid-cols-3 gap-3 sm:grid-cols-5">
               {([
                 ['total-cards', stats.cards_count],
@@ -139,41 +141,49 @@ export default function StatisticsPanel({
             </div>
 
             <Card className="gap-3 p-4">
-              <Card.Title>{t('daily-activity')}</Card.Title>
               {summary.total === 0
                 ? <p className="py-8 text-center text-sm text-muted">{t('no-activity')}</p>
                 : (
-                  <div className="flex h-40 items-end gap-px" role="img" aria-label={t('daily-activity')}>
-                    {summary.days.map((d) => (
-                      <Tooltip key={d.day} delay={0}>
-                        <Tooltip.Trigger className="flex h-full flex-1 items-end">
-                          <div
-                            className="w-full rounded-t-sm bg-accent"
-                            style={{ height: `${(d.count / maxDay) * 100}%`, minHeight: d.count ? 2 : 0 }}
-                          />
-                        </Tooltip.Trigger>
-                        <Tooltip.Content>
-                          {formatDay(d.day)}: {t('reviews-count', { count: d.count })}
-                        </Tooltip.Content>
-                      </Tooltip>
-                    ))}
-                  </div>
+                  <Tabs selectedKey={chart} onSelectionChange={(key) => setChart(String(key))}>
+                    <Tabs.ListContainer>
+                      <Tabs.List aria-label={t('title')}>
+                        <Tabs.Tab id="weekday">{t('weekday-distribution')}<Tabs.Indicator /></Tabs.Tab>
+                        <Tabs.Tab id="date">{t('daily-activity')}<Tabs.Indicator /></Tabs.Tab>
+                      </Tabs.List>
+                    </Tabs.ListContainer>
+                    <Tabs.Panel id="weekday" className="flex flex-col gap-2 pt-3">
+                      {WEEKDAYS.map((index) => (
+                        <div key={index} className="flex items-center gap-3 text-sm">
+                          <span className="w-10 text-muted">{weekdayLabel(index)}</span>
+                          <div className="h-3 flex-1 overflow-hidden rounded-full bg-border/50">
+                            <div
+                              className="h-full rounded-full bg-accent"
+                              style={{ width: `${(summary.weekdays[index] / maxWeekday) * 100}%` }}
+                            />
+                          </div>
+                          <span className="w-12 text-right tabular-nums">{format.number(summary.weekdays[index])}</span>
+                        </div>
+                      ))}
+                    </Tabs.Panel>
+                    <Tabs.Panel id="date" className="pt-3">
+                      <div className="flex h-40 items-end gap-px" role="img" aria-label={t('daily-activity')}>
+                        {summary.days.map((d) => (
+                          <Tooltip key={d.day} delay={0}>
+                            <Tooltip.Trigger className="flex h-full flex-1 items-end">
+                              <div
+                                className="w-full rounded-t-sm bg-accent"
+                                style={{ height: `${(d.count / maxDay) * 100}%`, minHeight: d.count ? 2 : 0 }}
+                              />
+                            </Tooltip.Trigger>
+                            <Tooltip.Content>
+                              {formatDay(d.day)}: {t('reviews-count', { count: d.count })}
+                            </Tooltip.Content>
+                          </Tooltip>
+                        ))}
+                      </div>
+                    </Tabs.Panel>
+                  </Tabs>
                 )}
-            </Card>
-
-            <Card className="gap-3 p-4">
-              <Card.Title>{t('weekday-distribution')}</Card.Title>
-              <div className="flex flex-col gap-2">
-                {summary.weekdays.map((count, index) => (
-                  <div key={index} className="flex items-center gap-3 text-sm">
-                    <span className="w-10 text-muted">{weekdayLabel(index)}</span>
-                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-border/50">
-                      <div className="h-full rounded-full bg-accent" style={{ width: `${(count / maxWeekday) * 100}%` }} />
-                    </div>
-                    <span className="w-12 text-right tabular-nums">{format.number(count)}</span>
-                  </div>
-                ))}
-              </div>
             </Card>
 
             <p className="text-xs text-muted">{t('timezone-note', { timezone })}</p>

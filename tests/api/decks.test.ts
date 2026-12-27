@@ -26,6 +26,8 @@ describe('decks api', () => {
 
     await expect(getAllDecks()).resolves.toBe(decks)
     expect(request).toHaveBeenCalledWith('/api/decks')
+    await getAllDecks(-300)
+    expect(request).toHaveBeenLastCalledWith('/api/decks?utc_offset=-300')
   })
 
   it('loads one deck by id', () => {

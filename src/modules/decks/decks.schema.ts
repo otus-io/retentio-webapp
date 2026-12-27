@@ -122,6 +122,8 @@ interface Stats {
   last_reviewed_at: number;
   /** 累计复习次数 */
   total_reviews?: number;
+  /** 今日复习次数（按请求的 utc_offset 划分日期） */
+  total_reviews_today?: number;
 }
 
 interface Meta {

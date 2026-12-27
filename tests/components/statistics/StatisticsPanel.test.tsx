@@ -5,7 +5,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const push = vi.fn()
 const replace = vi.fn()
 
-vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
+// Tabs show only the selected panel, unlike the shared mock.
+vi.mock('@heroui/react', async () => {
+  const { createContext, use } = await import('react')
+  const base = (await import('../../helpers/heroui')).herouiMock()
+  interface TabsValue { selectedKey: string, onSelectionChange: (key: string) => void }
+  const TabsContext = createContext<TabsValue>({ selectedKey: '', onSelectionChange: () => {} })
+  const Pass = ({ children }: { children: ReactNode }) => <div>{children}</div>
+  const Tabs = Object.assign(
+    ({ children, ...value }: TabsValue & { children: ReactNode }) => <TabsContext value={value}>{children}</TabsContext>,
+    {
+      ListContainer: Pass,
+      List: Pass,
+      Indicator: () => null,
+      Tab: function Tab({ id, children }: { id: string, children: ReactNode }) {
+        const { onSelectionChange } = use(TabsContext)
+        return <button type="button" onClick={() => onSelectionChange(id)}>{children}</button>
+      },
+      Panel: function Panel({ id, children }: { id: string, children: ReactNode }) {
+        return use(TabsContext).selectedKey === id ? <div>{children}</div> : null
+      },
+    },
+  )
+  return new Proxy(base, { get: (target, key) => (key === 'Tabs' ? Tabs : Reflect.get(target, key)) })
+})
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key,
   useFormatter: () => ({
@@ -76,8 +99,9 @@ describe('StatisticsPanel', () => {
     ]) {
       expect(screen.getByText(key).nextElementSibling?.textContent).toBe(value)
     }
+    expect(screen.getByText('card-counts:{"deck":"Spanish"}')).toBeTruthy()
     rerender(<StatisticsPanel decks={decks} deckId={null} days={30} summary={empty} />)
-    expect(screen.queryByText('card-counts')).toBeNull()
+    expect(screen.queryByText('total-cards')).toBeNull()
   })
 
   it('counts nothing as remembered when the server does not report it', () => {
@@ -87,12 +111,17 @@ describe('StatisticsPanel', () => {
     expect(screen.getByText('remembered-cards').nextElementSibling?.textContent).toBe('0')
   })
 
-  it('renders tiles, daily bars and weekdays', () => {
+  it('opens on weekdays from Monday and switches to dates', () => {
     const summary = summarizeReviewDays([[{ day: '20260906', count: 4 }, { day: '20260907', count: 0 }]])
-    const { container } = render(<StatisticsPanel decks={decks} deckId={null} days={7} summary={summary} />)
+    const { container, rerender } = render(<StatisticsPanel decks={decks} deckId={null} days={7} summary={summary} />)
     expect(screen.getByText('period-reviews')).toBeTruthy()
+    expect(screen.getAllByText(/^wd/).map((el) => el.textContent)).toEqual(['wd1', 'wd2', 'wd3', 'wd4', 'wd5', 'wd6', 'wd0'])
+    expect(screen.queryByRole('img')).toBeNull()
+
+    fireEvent.click(screen.getByText('daily-activity'))
+    rerender(<StatisticsPanel decks={decks} deckId="d1" days={7} summary={summary} />)
     expect(screen.getByText('2026-09-06: reviews-count:{"count":4}')).toBeTruthy()
-    expect(screen.getByText('wd0')).toBeTruthy()
+    expect(screen.queryByText('wd0')).toBeNull()
     expect(screen.getByText('timezone-note:{"timezone":"UTC"}')).toBeTruthy()
     expect(container.querySelectorAll('[style*="height"]')).toHaveLength(2)
   })
@@ -100,6 +129,7 @@ describe('StatisticsPanel', () => {
   it('says when there is no activity', () => {
     render(<StatisticsPanel decks={decks} deckId="d1" days={30} summary={summarizeReviewDays([])} />)
     expect(screen.getByText('no-activity')).toBeTruthy()
+    expect(screen.queryByText('weekday-distribution')).toBeNull()
   })
 
   it('navigates when the deck or range changes', () => {

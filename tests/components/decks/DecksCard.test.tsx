@@ -42,7 +42,10 @@ vi.mock('@/components/decks/DeckSharingSheet', () => ({
 import DecksCard from '@/components/decks/DecksCard'
 import type { Deck } from '@/modules/decks/decks.schema'
 
-const stats = { cards_count: 400, unseen_cards: 399, due_cards: 12, facts_count: 200, total_reviews: 1500 }
+const stats = {
+  cards_count: 400, unseen_cards: 399, due_cards: 12, facts_count: 200,
+  total_reviews: 1500, total_reviews_today: 25, remembered_cards: 7,
+}
 const makeDeck = (over: Record<string, unknown> = {}) =>
   ({ id: 'd1', name: 'Spanish', visibility: 'private', stats, ...over }) as unknown as Deck
 
@@ -56,13 +59,13 @@ describe('DecksCard', () => {
     expect(screen.getByText('Spanish').closest('a')?.getAttribute('href')).toBe('/decks/d1')
     fireEvent.click(screen.getByText('Spanish'))
     expect(push).toHaveBeenCalledTimes(0)
-    fireEvent.click(screen.getByText('common.total-reviews'))
+    fireEvent.click(screen.getByText('common.reviewed-today'))
     expect(push).toHaveBeenCalledWith('/decks/d1')
   })
 
   it('keeps menu clicks from starting a study session', () => {
     render(<DecksCard deck={makeDeck()} />)
-    fireEvent.click(screen.getByText('facts,edit,publish,inbox,qa,delete'))
+    fireEvent.click(screen.getByText('facts,edit,statistics,publish,inbox,qa,delete'))
     fireEvent.click(screen.getByText('open-outbox'))
     expect(screen.getByTestId('sheet').textContent).toContain('outbox')
     fireEvent.click(screen.getByText('close-sheet'))
@@ -72,10 +75,10 @@ describe('DecksCard', () => {
 
   it('gives each kind of deck the mobile app menu', () => {
     const { unmount } = render(<DecksCard deck={makeDeck({ source_deck_id: 'src' })} />)
-    expect(screen.getByText('facts,edit,outbox,updates,qa,delete')).toBeTruthy()
+    expect(screen.getByText('facts,edit,statistics,outbox,updates,qa,delete')).toBeTruthy()
     unmount()
     render(<DecksCard deck={makeDeck({ published_version: 2 })} />)
-    expect(screen.getByText('facts,edit,publish,inbox,qa,delete')).toBeTruthy()
+    expect(screen.getByText('facts,edit,statistics,publish,inbox,qa,delete')).toBeTruthy()
   })
 
   it('shows sharing badges only when there is something to act on, and opens their sheets', () => {
@@ -104,12 +107,12 @@ describe('DecksCard', () => {
     expect(screen.getByTestId('sheet').textContent).toContain('inbox')
   })
 
-  it('shows stats and learned progress like the mobile app', () => {
+  it('shows today, due, mastered and studied cards like the mobile app', () => {
     render(<DecksCard deck={makeDeck()} />)
-    expect(screen.getByText('n1500')).toBeTruthy()
+    expect(screen.getByText('common.reviewed-today').previousElementSibling?.textContent).toBe('n25')
     expect(screen.getByText('n12').className).toContain('text-danger')
-    expect(screen.getByText('n400')).toBeTruthy()
-    expect(screen.getByText('term.cards')).toBeTruthy()
+    expect(screen.getByText('statistics.remembered-cards').previousElementSibling?.textContent).toBe('n7')
+    expect(screen.queryByText('term.cards')).toBeNull()
     expect(screen.getByText('1/400 (0.25%)')).toBeTruthy()
     expect(screen.queryByText('term.public')).toBeNull()
   })

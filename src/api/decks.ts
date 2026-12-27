@@ -9,10 +9,10 @@ import type {
 } from '@/modules/decks/decks.schema'
 
 /**
- * 获取所有卡组
+ * 获取所有卡组；`utcOffset`（相对 UTC 向东的分钟数）决定 `total_reviews_today` 的“今天”
  */
-export function getAllDecks() {
-  return request<DecksListResponseDTO>('/api/decks')
+export function getAllDecks(utcOffset = 0) {
+  return request<DecksListResponseDTO>(`/api/decks${utcOffset ? `?utc_offset=${utcOffset}` : ''}`)
 }
 
 /**

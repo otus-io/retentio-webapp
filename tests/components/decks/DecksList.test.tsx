@@ -3,9 +3,11 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const getDeckSharingStatusesAction = vi.hoisted(() => vi.fn())
+const router = vi.hoisted(() => ({ refresh: vi.fn() }))
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusesAction }))
 const { Pass } = vi.hoisted(() => ({ Pass: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: Pass }))
@@ -20,10 +22,14 @@ vi.mock('@/components/decks/DecksCard', () => ({
   ),
 }))
 
-import DecksList from '@/components/decks/DecksList'
+import DecksListBase from '@/components/decks/DecksList'
 import type { Deck } from '@/modules/decks/decks.schema'
 
 const decks = [{ id: 'd1', name: 'Spanish' }, { id: 'd2', name: 'French' }] as unknown as Deck[]
+
+const DecksList = ({ data, utcOffset = 0 }: { data: Deck[], utcOffset?: number }) => (
+  <DecksListBase data={data} utcOffset={utcOffset} />
+)
 
 function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
@@ -33,9 +39,41 @@ describe('DecksList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     setVisibility('visible')
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(0)
   })
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
+    document.cookie = 'utc_offset=; path=/; max-age=0'
+  })
+
+  it('reloads once with the browser time zone', () => {
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480)
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    const { rerender } = render(<DecksList data={decks} />)
+    expect(document.cookie).toContain('utc_offset=480')
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+    rerender(<DecksList data={decks} utcOffset={480} />)
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads when the tab comes back on a new day', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 26, 12))
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    const { unmount } = render(<DecksList data={decks} />)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(router.refresh).not.toHaveBeenCalled()
+
+    vi.setSystemTime(new Date(2026, 11, 27, 12))
+    setVisibility('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(router.refresh).not.toHaveBeenCalled()
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+    unmount()
   })
 
   it('renders the cards first, then gives each its sharing badges', async () => {

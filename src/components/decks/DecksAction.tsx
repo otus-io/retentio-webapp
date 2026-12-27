@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import {
-  BookA, EllipsisVertical, Inbox, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
+  BookA, ChartNoAxesColumnIncreasing, EllipsisVertical, Inbox, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DeleteModal from '@/components/common/DeleteModal'
 import { deleteDeckAction } from '@/modules/decks/decks.action'
 import type { DeckSheetKind } from '@/components/decks/DeckSharingSheet'
 
-export type DecksActionItem = 'edit' | 'facts' | 'qa' | 'delete' | DeckSheetKind
+export type DecksActionItem = 'edit' | 'facts' | 'statistics' | 'qa' | 'delete' | DeckSheetKind
 
 const sheetItems = [
   { id: 'add-fact', label: 'deck-menu.add-fact', Icon: Plus },
@@ -44,6 +44,9 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
         break
       case 'facts':
         router.push(`/decks/${deck.id}/facts`)
+        break
+      case 'statistics':
+        router.push(`/statistics?deck=${deck.id}`)
         break
       case 'qa':
         router.push(`/decks/${deck.id}/qa`)
@@ -89,6 +92,14 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
                 </Dropdown.Item>
               )
             }
+            {actions.includes('statistics') && (
+              <Dropdown.Item id="statistics" textValue="statistics">
+                <div className="flex items-center gap-1">
+                  <ChartNoAxesColumnIncreasing className="size-3.5 text-muted-foreground" />
+                  <Label>{t('statistics.title')}</Label>
+                </div>
+              </Dropdown.Item>
+            )}
             {sheetItems.filter((item) => actions.includes(item.id)).map(({ id, label, Icon }) => (
               <Dropdown.Item key={id} id={id} textValue={id}>
                 <div className="flex items-center gap-1">

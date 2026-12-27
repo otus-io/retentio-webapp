@@ -14,16 +14,22 @@ import DeckCreateButton from '@/components/decks/DeckCreateButton'
 import DeckImportButton from '@/components/decks/DeckImportButton'
 import LayoutPage from '@/components/layout/LayoutPage'
 import AppTooltip from '@/components/app/AppTooltip'
+import { useRouter } from 'next/navigation'
+import { browserUtcOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 
 /** How often the sharing badges are re-checked, as in the mobile app */
 const SHARING_POLL_MS = 60_000
 
 export default function DecksList({
   data,
+  utcOffset,
 }: {
   data: Deck[]
+  /** Offset the server used for today's reviews */
+  utcOffset: number
 }) {
   const t = useTranslations()
+  const router = useRouter()
   const [sharing, setSharing] = useState<Record<string, DeckSharingStatus>>({})
   const latestCheck = useRef(0)
   // Re-check when decks change (added, removed, published, synced), not on every identical refresh.
@@ -52,6 +58,24 @@ export default function DecksList({
       document.removeEventListener('visibilitychange', check)
     }
   }, [deckKey])
+
+  // Reload when today's counts are for another time zone, or for a day that has ended.
+  useEffect(() => {
+    let day = new Date().toDateString()
+    const refreshToday = () => {
+      if (document.visibilityState === 'hidden') return
+      const offset = browserUtcOffset()
+      const today = new Date().toDateString()
+      if (offset === utcOffset && today === day) return
+      day = today
+      document.cookie = `${UTC_OFFSET_COOKIE}=${offset}; path=/; max-age=31536000; samesite=lax`
+      router.refresh()
+    }
+    refreshToday()
+    document.addEventListener('visibilitychange', refreshToday)
+    return () => document.removeEventListener('visibilitychange', refreshToday)
+  }, [router, utcOffset])
+
   const [keywords, setKeywords] = useState('')
   const deferredQuery = useDeferredValue(keywords)
 

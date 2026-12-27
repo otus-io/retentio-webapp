@@ -12,9 +12,9 @@ import type { TagsResponseDTO } from '@/modules/tags/tags.schema'
 /**
  * 获取所有卡组的服务函数
  */
-export async function getAllDecksService() {
+export async function getAllDecksService(utcOffset?: number) {
   try {
-    return ServiceResponse.success(await decksApi.getAllDecks())
+    return ServiceResponse.success(await decksApi.getAllDecks(utcOffset))
   } catch (e) {
     return ServiceResponse.error('getAllDecksService failed', e)
   }
