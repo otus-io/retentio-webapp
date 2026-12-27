@@ -59,7 +59,7 @@ export interface CardStats {
 export type CardStatsResponseDTO = BaseApiResult<{ stats: CardStats }>
 
 export interface ReviewDay {
-  /** UTC `YYYYMMDD` */
+  /** 响应 `timezone` 时区下的 `YYYYMMDD` */
   day: string
   count: number
 }
@@ -153,19 +153,25 @@ export function parseMediaUrl(url: string): { id: string, version?: number } {
 
 export const REVIEW_RANGES = [7, 30, 90, 365] as const
 
+/** 解析 `utc_offset` 查询参数（分钟）；无效时返回 0，超出范围后端会返回 400 */
+export function parseUtcOffset(value: unknown): number {
+  const offset = typeof value === 'string' ? Number(value) : 0
+  return Number.isInteger(offset) && offset >= -720 && offset <= 840 ? offset : 0
+}
+
 export interface ReviewSummary {
   days: ReviewDay[]
   total: number
   today: number
   activeDays: number
   average: number
-  /** 按 UTC 星期（0 = 周日）汇总 */
+  /** 按星期（0 = 周日）汇总 */
   weekdays: number[]
 }
 
 /**
  * 合并多个卡组的按天序列（按 day 求和）并计算汇总指标。
- * 传入 `limit` 时只保留最近 `limit` 天（并发请求跨越 UTC 零点时并集会多出一天）。
+ * 传入 `limit` 时只保留最近 `limit` 天（并发请求跨越零点时并集会多出一天）。
  */
 export function summarizeReviewDays(series: ReviewDay[][], limit?: number): ReviewSummary {
   const byDay = new Map<string, number>()

@@ -3,13 +3,25 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import z from 'zod'
 import { formatErrorMessage, formDataToObject } from '@/utils/format'
+import { dayAtOffset } from '@/utils/utc-offset'
+import { parseUtcOffset } from '@/modules/cards/cards.schema'
 import { crateOrUpdateDeckSchema, dropUnchangedFieldTags, updateImportedDeckSchema } from '@/modules/decks/decks.schema'
 import {
   createDeckService,
   deleteDeckService,
+  getAllDecksService,
   updateDeckService,
   updateImportedDeckService,
 } from '@/modules/decks/decks.service'
+
+/** 服务器上的日期不同于 `shownDay` 时重新加载卡组列表；日期未变或加载失败时返回 null */
+export async function getNewDayDecksAction(utcOffset: number, shownDay?: string) {
+  const offset = parseUtcOffset(String(utcOffset))
+  const day = dayAtOffset(offset)
+  if (day === shownDay) return null
+  const res = await getAllDecksService(offset)
+  return res.success ? { data: res.data.decks ?? [], utcOffset: offset, day } : null
+}
 
 /**
  * 创建卡组的action

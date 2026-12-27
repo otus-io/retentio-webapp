@@ -101,6 +101,10 @@ interface Stats {
    */
   reviewed_cards: number;
   /**
+   * 已记住卡片 - 已隐藏或间隔不少于 28 天的卡片数量
+   */
+  remembered_cards?: number;
+  /**
    * 待复习卡片 - 当前待复习的卡片数量（due_date <= 当前时间）
    */
   due_cards: number;
@@ -118,6 +122,8 @@ interface Stats {
   last_reviewed_at: number;
   /** 累计复习次数 */
   total_reviews?: number;
+  /** 今日复习次数（按请求的 utc_offset 划分日期） */
+  total_reviews_today?: number;
 }
 
 interface Meta {

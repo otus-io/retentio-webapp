@@ -34,7 +34,7 @@ describe('cards service', () => {
     ['hideCardService', () => hideCardService('d1', 'c1'), cardsApi.hideCard, ['d1', 'c1']],
     ['deleteCardService', () => deleteCardService('d1', 'c1'), cardsApi.deleteCard, ['d1', 'c1']],
     ['getCardStatsService', () => getCardStatsService('d1', 't1'), cardsApi.getCardStats, ['d1', 't1']],
-    ['getReviewsByDayService', () => getReviewsByDayService('d1', 7), cardsApi.getReviewsByDay, ['d1', 7]],
+    ['getReviewsByDayService', () => getReviewsByDayService('d1', 7, 480), cardsApi.getReviewsByDay, ['d1', 7, 480]],
     ['getStudyTagsService', () => getStudyTagsService('d1'), cardsApi.getStudyTags, ['d1']],
   ] as const)('%s wraps success and failure', async (_, call, api, args) => {
     vi.mocked(api).mockResolvedValueOnce(ok as never)

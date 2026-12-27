@@ -14,16 +14,27 @@ import DeckCreateButton from '@/components/decks/DeckCreateButton'
 import DeckImportButton from '@/components/decks/DeckImportButton'
 import LayoutPage from '@/components/layout/LayoutPage'
 import AppTooltip from '@/components/app/AppTooltip'
+import { getNewDayDecksAction } from '@/modules/decks/decks.action'
+import { browserUtcOffset, dayAtOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 
 /** How often the sharing badges are re-checked, as in the mobile app */
 const SHARING_POLL_MS = 60_000
+/** How often an open list checks whether the day has changed */
+const DAY_CHECK_MS = 60_000
 
-export default function DecksList({
-  data,
-}: {
+interface DecksListProps {
   data: Deck[]
-}) {
+  /** Offset the server used for today's reviews */
+  utcOffset: number
+  /** Day the server counted as today, `YYYY-MM-DD` */
+  day: string
+}
+
+export default function DecksList(props: DecksListProps) {
   const t = useTranslations()
+  // Decks reloaded for a new day or time zone, until the page itself sends newer ones.
+  const [reloaded, setReloaded] = useState<DecksListProps & { replaces: Deck[] } | null>(null)
+  const { data, utcOffset, day } = reloaded?.replaces === props.data ? reloaded : props
   const [sharing, setSharing] = useState<Record<string, DeckSharingStatus>>({})
   const latestCheck = useRef(0)
   // Re-check when decks change (added, removed, published, synced), not on every identical refresh.
@@ -52,6 +63,34 @@ export default function DecksList({
       document.removeEventListener('visibilitychange', check)
     }
   }, [deckKey])
+
+  // Reload when today's counts are for another time zone, or for a day that has ended.
+  useEffect(() => {
+    let cancelled = false
+    const refreshToday = () => {
+      if (document.visibilityState === 'hidden') return
+      const offset = browserUtcOffset()
+      const sameOffset = offset === utcOffset
+      if (sameOffset && dayAtOffset(offset) === day) return
+      // The server decides, as the device clock may be wrong. If decks cannot load, the list stays as it is.
+      getNewDayDecksAction(offset, sameOffset ? day : undefined)
+        .then((next) => {
+          if (cancelled || !next) return
+          document.cookie = `${UTC_OFFSET_COOKIE}=${offset}; path=/; max-age=31536000; samesite=lax`
+          setReloaded({ ...next, replaces: props.data })
+        })
+        .catch(() => {})
+    }
+    refreshToday()
+    const timer = window.setInterval(refreshToday, DAY_CHECK_MS)
+    document.addEventListener('visibilitychange', refreshToday)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshToday)
+    }
+  }, [props.data, utcOffset, day])
+
   const [keywords, setKeywords] = useState('')
   const deferredQuery = useDeferredValue(keywords)
 

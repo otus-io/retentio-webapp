@@ -31,6 +31,12 @@ describe('DecksAction', () => {
     expect(push).toHaveBeenLastCalledWith('/decks/d1/facts')
   })
 
+  it("opens this deck's statistics", () => {
+    render(<DecksAction deck={deck} actions={['statistics']} />)
+    fireEvent.click(screen.getByText('statistics.title'))
+    expect(push).toHaveBeenCalledWith('/statistics?deck=d1')
+  })
+
   it('opens sharing sheets through the callback', () => {
     const onOpenSheet = vi.fn()
     const actions = ['add-fact', 'publish', 'inbox', 'outbox', 'updates'] as const
