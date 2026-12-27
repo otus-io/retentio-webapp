@@ -131,6 +131,11 @@ describe('StatisticsPanel', () => {
     expect(container.querySelectorAll('[style*="height"]')).toHaveLength(2)
   })
 
+  it('names no time zone when no reviews were loaded', () => {
+    render(<StatisticsPanel decks={[]} deckId={null} days={30} timezone={undefined} summary={summarizeReviewDays([])} />)
+    expect(screen.queryByText(/timezone-note/)).toBeNull()
+  })
+
   it('says when there is no activity', () => {
     render(<StatisticsPanel decks={decks} deckId="d1" days={30} summary={summarizeReviewDays([])} />)
     expect(screen.getByText('no-activity')).toBeTruthy()

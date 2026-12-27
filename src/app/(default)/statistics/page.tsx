@@ -31,7 +31,7 @@ export default async function Page(props: PageProps<'/statistics'>) {
       deckId={deckId}
       days={days}
       utcOffset={utcOffset}
-      timezone={loaded[0]?.timezone ?? 'UTC'}
+      timezone={loaded[0]?.timezone}
       stats={deck?.stats}
       summary={loadFailed ? null : summarizeReviewDays(loaded.map((r) => r.days), days)}
       partial={!loadFailed && loaded.length < targets.length}

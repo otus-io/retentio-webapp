@@ -14,10 +14,13 @@ import {
   updateImportedDeckService,
 } from '@/modules/decks/decks.service'
 
-/** 自动刷新前的检查：服务器上的日期已不同于 `shownDay`，且卡组列表能加载 */
-export async function shouldRefreshDecksAction(utcOffset: number, shownDay?: string) {
-  if (dayAtOffset(parseUtcOffset(String(utcOffset))) === shownDay) return false
-  return (await getAllDecksService()).success
+/** 服务器上的日期不同于 `shownDay` 时重新加载卡组列表；日期未变或加载失败时返回 null */
+export async function getNewDayDecksAction(utcOffset: number, shownDay?: string) {
+  const offset = parseUtcOffset(String(utcOffset))
+  const day = dayAtOffset(offset)
+  if (day === shownDay) return null
+  const res = await getAllDecksService(offset)
+  return res.success ? { data: res.data.decks ?? [], utcOffset: offset, day } : null
 }
 
 /**

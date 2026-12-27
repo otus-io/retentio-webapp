@@ -21,7 +21,8 @@ interface StatisticsPanelProps {
   days: number
   /** Offset the server used for calendar days */
   utcOffset: number
-  timezone: string
+  /** Missing when no reviews were loaded */
+  timezone?: string
   /** Card counts of the selected deck */
   stats?: Deck['stats']
   summary: ReviewSummary | null
@@ -186,7 +187,7 @@ export default function StatisticsPanel({
                 )}
             </Card>
 
-            <p className="text-xs text-muted">{t('timezone-note', { timezone })}</p>
+            {timezone && <p className="text-xs text-muted">{t('timezone-note', { timezone })}</p>}
           </>
         )}
       </div>

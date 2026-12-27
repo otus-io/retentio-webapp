@@ -81,7 +81,7 @@ describe('statistics page', () => {
   it('shows an empty summary without decks', async () => {
     getAllDecksService.mockResolvedValue({ success: true, data: {} })
     render(await Page(props({})))
-    expect(panel.mock.calls[0][0]).toMatchObject({ decks: [], timezone: 'UTC', summary: { total: 0 } })
+    expect(panel.mock.calls[0][0]).toMatchObject({ decks: [], timezone: undefined, summary: { total: 0 } })
   })
 
   it('shows an error when decks cannot be listed', async () => {
