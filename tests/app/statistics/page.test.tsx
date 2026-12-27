@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const panel = vi.fn()
 const getAllDecksService = vi.fn()
 const getReviewsByDayService = vi.fn()
+const getCookie = vi.fn()
 
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (name: string) => getCookie(name) }) }))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('@/components/statistics/StatisticsPanel', () => ({
   default: (props: unknown) => {
@@ -32,6 +34,7 @@ const series = (count: number) => ({ success: true, data: { days: [{ day: '20260
 describe('statistics page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    getCookie.mockReturnValue(undefined)
     getAllDecksService.mockResolvedValue({ success: true, data: { decks } })
   })
 
@@ -51,6 +54,16 @@ describe('statistics page', () => {
     expect(panel.mock.calls[0][0]).toMatchObject({
       deckId: 'd2', days: 7, utcOffset: 480, timezone: 'UTC+08:00', stats, summary: { total: 4 },
     })
+  })
+
+  it('uses the time zone cookie unless the link has an offset', async () => {
+    getCookie.mockReturnValue({ value: '480' })
+    getReviewsByDayService.mockResolvedValue(series(1))
+    render(await Page(props({ deck: 'd2' })))
+    expect(getCookie).toHaveBeenCalledWith('utc_offset')
+    expect(getReviewsByDayService).toHaveBeenLastCalledWith('d2', 30, 480)
+    render(await Page(props({ deck: 'd2', utc_offset: '0' })))
+    expect(getReviewsByDayService).toHaveBeenLastCalledWith('d2', 30, 0)
   })
 
   it('flags partial data when some decks fail', async () => {

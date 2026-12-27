@@ -19,6 +19,8 @@ import { browserUtcOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 
 /** How often the sharing badges are re-checked, as in the mobile app */
 const SHARING_POLL_MS = 60_000
+/** How often an open list checks whether the day has changed */
+const DAY_CHECK_MS = 60_000
 
 export default function DecksList({
   data,
@@ -72,8 +74,12 @@ export default function DecksList({
       router.refresh()
     }
     refreshToday()
+    const timer = window.setInterval(refreshToday, DAY_CHECK_MS)
     document.addEventListener('visibilitychange', refreshToday)
-    return () => document.removeEventListener('visibilitychange', refreshToday)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshToday)
+    }
   }, [router, utcOffset])
 
   const [keywords, setKeywords] = useState('')

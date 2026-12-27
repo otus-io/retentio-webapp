@@ -79,6 +79,11 @@ describe('StatisticsPanel', () => {
     expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90&utc_offset=480')
   })
 
+  it('replaces an outdated offset with UTC', () => {
+    render(<StatisticsPanel decks={decks} deckId={null} days={30} utcOffset={480} summary={summarizeReviewDays([])} />)
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/statistics?days=30&utc_offset=0')
+  })
+
   it('does not reload when the server already used the browser time zone', () => {
     render(<StatisticsPanel decks={decks} deckId={null} days={30} summary={summarizeReviewDays([])} />)
     expect(replace).not.toHaveBeenCalled()
@@ -136,11 +141,11 @@ describe('StatisticsPanel', () => {
     render(<StatisticsPanel decks={decks} deckId="d1" days={30} summary={summarizeReviewDays([])} />)
     const [deckSelect, rangeSelect] = screen.getAllByRole('combobox')
     fireEvent.change(rangeSelect, { target: { value: '90' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90')
+    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90&utc_offset=0')
     fireEvent.change(deckSelect, { target: { value: '__all__' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?days=90')
+    expect(push).toHaveBeenLastCalledWith('/statistics?days=90&utc_offset=0')
     fireEvent.change(deckSelect, { target: { value: 'd1' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90')
+    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90&utc_offset=0')
   })
 
   it('keeps both filters when they change before navigation lands', () => {
@@ -149,16 +154,16 @@ describe('StatisticsPanel', () => {
     const [deckSelect, rangeSelect] = screen.getAllByRole('combobox')
     fireEvent.change(rangeSelect, { target: { value: '90' } })
     fireEvent.change(deckSelect, { target: { value: 'd1' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90')
+    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=90&utc_offset=0')
 
     // The days change lands first; picking 7 days before the deck lands must keep deck d1.
     rerender(<StatisticsPanel decks={decks} deckId={null} days={90} summary={empty} />)
     fireEvent.change(screen.getAllByRole('combobox')[1], { target: { value: '7' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=7')
+    expect(push).toHaveBeenLastCalledWith('/statistics?deck=d1&days=7&utc_offset=0')
 
     rerender(<StatisticsPanel decks={decks} deckId="d1" days={7} summary={empty} />)
     fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: '__all__' } })
-    expect(push).toHaveBeenLastCalledWith('/statistics?days=7')
+    expect(push).toHaveBeenLastCalledWith('/statistics?days=7&utc_offset=0')
   })
 
   it('warns about partial data', () => {

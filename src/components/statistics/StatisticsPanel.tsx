@@ -50,8 +50,8 @@ export default function StatisticsPanel({
     const params = new URLSearchParams()
     if (deck) params.set('deck', deck)
     params.set('days', String(range))
-    const offset = browserUtcOffset()
-    if (offset) params.set('utc_offset', String(offset))
+    // Always sent, even 0, so it wins over an older cookie.
+    params.set('utc_offset', String(browserUtcOffset()))
     return `/statistics?${params}`
   }
 

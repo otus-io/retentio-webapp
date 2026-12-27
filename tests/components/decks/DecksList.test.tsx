@@ -76,6 +76,20 @@ describe('DecksList', () => {
     unmount()
   })
 
+  it('reloads after midnight while the list stays open', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 26, 23, 58, 30))
+    getDeckSharingStatusesAction.mockResolvedValue({})
+    const { unmount } = render(<DecksList data={decks} />)
+    vi.advanceTimersByTime(60_000)
+    expect(router.refresh).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(120_000)
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+    unmount()
+    vi.advanceTimersByTime(86_400_000)
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('renders the cards first, then gives each its sharing badges', async () => {
     getDeckSharingStatusesAction.mockResolvedValue({ d1: { flash: true, openContributions: false } })
     render(<DecksList data={decks} />)

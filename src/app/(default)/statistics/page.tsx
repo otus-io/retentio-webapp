@@ -3,8 +3,10 @@ import StatisticsPanel from '@/components/statistics/StatisticsPanel'
 import { getReviewsByDayService } from '@/modules/cards/cards.service'
 import { parseUtcOffset, REVIEW_RANGES, summarizeReviewDays } from '@/modules/cards/cards.schema'
 import { getAllDecksService } from '@/modules/decks/decks.service'
+import { UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { cookies } from 'next/headers'
 
 export default async function Page(props: PageProps<'/statistics'>) {
   const searchParams = await props.searchParams
@@ -15,7 +17,7 @@ export default async function Page(props: PageProps<'/statistics'>) {
   const decks = decksResponse.data.decks ?? []
   const requestedDays = Number(searchParams.days)
   const days = (REVIEW_RANGES as readonly number[]).includes(requestedDays) ? requestedDays : 30
-  const utcOffset = parseUtcOffset(searchParams.utc_offset)
+  const utcOffset = parseUtcOffset(searchParams.utc_offset ?? (await cookies()).get(UTC_OFFSET_COOKIE)?.value)
   const deck = decks.find((d) => d.id === searchParams.deck)
   const deckId = deck?.id ?? null
   const targets = deckId ? [deckId] : decks.map((d) => d.id)
