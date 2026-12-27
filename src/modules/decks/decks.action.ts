@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import z from 'zod'
 import { formatErrorMessage, formDataToObject } from '@/utils/format'
+import { dayAtOffset } from '@/utils/utc-offset'
+import { parseUtcOffset } from '@/modules/cards/cards.schema'
 import { crateOrUpdateDeckSchema, dropUnchangedFieldTags, updateImportedDeckSchema } from '@/modules/decks/decks.schema'
 import {
   createDeckService,
@@ -12,8 +14,9 @@ import {
   updateImportedDeckService,
 } from '@/modules/decks/decks.service'
 
-/** 卡组列表当前能否加载（自动刷新前的检查） */
-export async function canLoadDecksAction() {
+/** 自动刷新前的检查：服务器上的日期已不同于 `shownDay`，且卡组列表能加载 */
+export async function shouldRefreshDecksAction(utcOffset: number, shownDay?: string) {
+  if (dayAtOffset(parseUtcOffset(String(utcOffset))) === shownDay) return false
   return (await getAllDecksService()).success
 }
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const service = vi.hoisted(() => ({
   createDeckService: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock('@/modules/decks/decks.service', () => service)
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }))
 
-import { canLoadDecksAction, updateDeckAction } from '@/modules/decks/decks.action'
+import { shouldRefreshDecksAction, updateDeckAction } from '@/modules/decks/decks.action'
 
 function form(entries: [string, string][]) {
   const f = new FormData()
@@ -21,11 +21,26 @@ function form(entries: [string, string][]) {
 
 const base: [string, string][] = [['name', 'Spanish'], ['fields', 'Word'], ['fields', 'Meaning'], ['rate', '20']]
 
-describe('canLoadDecksAction', () => {
-  it('says whether the decks load', async () => {
-    service.getAllDecksService.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false })
-    expect(await canLoadDecksAction()).toBe(true)
-    expect(await canLoadDecksAction()).toBe(false)
+describe('shouldRefreshDecksAction', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T20:00:00Z') })
+    service.getAllDecksService.mockReset().mockResolvedValue({ success: true })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('refreshes only once the day has changed on the server', async () => {
+    expect(await shouldRefreshDecksAction(0, '2026-12-26')).toBe(false)
+    expect(service.getAllDecksService).not.toHaveBeenCalled()
+    expect(await shouldRefreshDecksAction(480, '2026-12-26')).toBe(true)
+    expect(await shouldRefreshDecksAction(0)).toBe(true)
+  })
+
+  it('does not refresh while decks cannot load, and tolerates a bad offset', async () => {
+    service.getAllDecksService.mockResolvedValue({ success: false })
+    expect(await shouldRefreshDecksAction(480, '2026-12-26')).toBe(false)
+    expect(await shouldRefreshDecksAction(1e20, '2026-12-26')).toBe(false)
   })
 })
 

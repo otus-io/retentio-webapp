@@ -15,15 +15,13 @@ import DeckImportButton from '@/components/decks/DeckImportButton'
 import LayoutPage from '@/components/layout/LayoutPage'
 import AppTooltip from '@/components/app/AppTooltip'
 import { useRouter } from 'next/navigation'
-import { canLoadDecksAction } from '@/modules/decks/decks.action'
+import { shouldRefreshDecksAction } from '@/modules/decks/decks.action'
 import { browserUtcOffset, dayAtOffset, UTC_OFFSET_COOKIE } from '@/utils/utc-offset'
 
 /** How often the sharing badges are re-checked, as in the mobile app */
 const SHARING_POLL_MS = 60_000
 /** How often an open list checks whether the day has changed */
 const DAY_CHECK_MS = 60_000
-/** Refreshes per day and time zone, so a wrong device clock does not reload the list forever */
-const MAX_DAY_REFRESHES = 3
 
 export default function DecksList({
   data,
@@ -67,23 +65,19 @@ export default function DecksList({
     }
   }, [deckKey])
 
-  const refreshes = useRef({ key: '', count: 0 })
   // Reload when today's counts are for another time zone, or for a day that has ended.
   useEffect(() => {
     let cancelled = false
     const refreshToday = () => {
       if (document.visibilityState === 'hidden') return
       const offset = browserUtcOffset()
-      const today = dayAtOffset(offset)
-      if (offset === utcOffset && today === day) return
-      const key = `${today} ${offset}`
-      if (refreshes.current.key !== key) refreshes.current = { key, count: 0 }
-      if (refreshes.current.count >= MAX_DAY_REFRESHES) return
-      // A failed refresh would replace the list with an error page, so keep the list and try again later.
-      canLoadDecksAction()
-        .then((canLoad) => {
-          if (cancelled || !canLoad) return
-          refreshes.current.count += 1
+      const sameOffset = offset === utcOffset
+      if (sameOffset && dayAtOffset(offset) === day) return
+      // The server decides, as the device clock may be wrong. It also checks that decks load: a failed refresh
+      // would replace the list with an error page.
+      shouldRefreshDecksAction(offset, sameOffset ? day : undefined)
+        .then((shouldRefresh) => {
+          if (cancelled || !shouldRefresh) return
           document.cookie = `${UTC_OFFSET_COOKIE}=${offset}; path=/; max-age=31536000; samesite=lax`
           router.refresh()
         })
