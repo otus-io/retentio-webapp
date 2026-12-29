@@ -429,11 +429,17 @@ describe('StudySession', () => {
     flagFact.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false, error: 'offline' })
     render(<StudySession deck={deck} tags={tags} />)
     await screen.findByText('hola')
+    const statusLoads = getDeckSharingStatusAction.mock.calls.length
     fireEvent.click(screen.getByText('flag-recheck'))
     await waitFor(() => expect(toast).toHaveBeenCalledWith('qa.flag-recheck-done'))
     expect(flagFact).toHaveBeenCalledWith('d1', 'f1')
     fireEvent.click(screen.getByText('flag-recheck'))
     await waitFor(() => expect(failToast).toHaveBeenCalledWith('offline'))
+    expect(getDeckSharingStatusAction.mock.calls.length).toBe(statusLoads + 1)
+    const lost = new Error('no connection')
+    flagFact.mockRejectedValueOnce(lost)
+    fireEvent.click(screen.getByText('flag-recheck'))
+    await waitFor(() => expect(failToast).toHaveBeenCalledWith(lost))
     expect(actions.getNextCardAction).toHaveBeenCalledTimes(1)
   })
 

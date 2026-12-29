@@ -150,9 +150,15 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   }
 
   const flagForRecheck = async (factId: string) => {
-    const res = await flagFactForRecheckAction(deck.id, factId)
-    if (res.success) showSuccessToast(tRoot('qa.flag-recheck-done'))
-    else showFailToast(res.error)
+    try {
+      const res = await flagFactForRecheckAction(deck.id, factId)
+      if (!res.success) return showFailToast(res.error)
+      showSuccessToast(tRoot('qa.flag-recheck-done'))
+      // Flagging can close the last open QA request.
+      setSharingStale((n) => n + 1)
+    } catch (e) {
+      showFailToast(e)
+    }
   }
 
   const handleMenu = (cardId: string, factId: string) => (key: Key) => {

@@ -678,7 +678,7 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
       flagFactForRecheckAction(deck.id, fact.id).then((res) => {
         if (res.success) showSuccessToast(tRef.current('qa.flag-recheck-done'))
         else showFailToast(res.error)
-      })
+      }).catch(showFailToast)
       return
     }
     actionChosenRef.current = true

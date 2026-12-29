@@ -1296,6 +1296,10 @@ describe('FactsGridPage', () => {
       expect(showSuccessToast).toHaveBeenCalledWith('qa.flag-recheck-done')
       await act(async () => h.modals.menu.onAction('flag'))
       expect(showFailToast).toHaveBeenCalledWith('offline')
+      const lost = new Error('no connection')
+      vi.mocked(flagFactForRecheckAction).mockRejectedValueOnce(lost)
+      await act(async () => h.modals.menu.onAction('flag'))
+      expect(vi.mocked(showFailToast).mock.lastCall?.[0]).toBe(lost)
     })
 
     it('copies the selection', () => {
