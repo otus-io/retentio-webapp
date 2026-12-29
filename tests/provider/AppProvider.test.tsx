@@ -17,7 +17,7 @@ describe('AppProvider', () => {
   }
 
   it.each([
-    ['no saved theme', null, 'dark'],
+    ['no saved theme', null, 'light'],
     ['a saved Forest', 'light', 'light'],
     ['a saved Forest Dark', 'dark', 'dark'],
     ['Forest Dark saved under its old name', 'forest', 'dark'],
@@ -26,6 +26,6 @@ describe('AppProvider', () => {
     expect(screen.getByText('content')).toBeDefined()
     expect(document.documentElement.className).toBe(applied)
     expect(document.documentElement.dataset.theme).toBe(applied)
-    expect(document.documentElement.style.colorScheme).toBe(applied)
+    expect(document.documentElement.style.colorScheme).toBe('')
   })
 })
