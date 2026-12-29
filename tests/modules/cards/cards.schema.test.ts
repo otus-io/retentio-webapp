@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeIntervalRange,
+  countdownToUnit,
   intervalScaleColor,
   intervalScaleGradient,
   intervalToUnit,
@@ -32,9 +33,23 @@ describe('computeIntervalRange', () => {
     expect(computeIntervalRange(0, 0, 1000)).toEqual({ min: 1000, max: 1000, def: 1000 })
   })
 
-  it('treats a future last_review (overflow unseen card) as urgency 0', () => {
+  it('gives an unseen card the full range before its queue slot, too', () => {
     // served 2h before its queue slot: last = due - 1 → interval floored to 300
-    expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 300, max: 300, def: 300 })
+    expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 150, max: 1200, def: 600 })
+  })
+})
+
+describe('countdownToUnit', () => {
+  it.each([
+    [59, 59, 'second'],
+    [61, 2, 'minute'],
+    [3540, 59, 'minute'],
+    [3541, 1, 'hour'],
+    [5 * 3600 + 60, 5, 'hour'],
+    [23.6 * 3600, 1, 'day'],
+    [3 * 86400, 3, 'day'],
+  ])('%s seconds is %s %s', (seconds, value, unit) => {
+    expect(countdownToUnit(seconds)).toEqual({ value, unit })
   })
 })
 

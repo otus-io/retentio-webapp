@@ -8,14 +8,19 @@ import DecksAction from '@/components/decks/DecksAction'
 import { deckMenuActions } from '@/components/decks/deckMenuActions'
 import DeckSharingSheet, { type DeckSheetKind } from '@/components/decks/DeckSharingSheet'
 import LayoutPage from '@/components/layout/LayoutPage'
+import PostponePrompt from '@/components/study/PostponePrompt'
 import StudyAnswerControls from '@/components/study/StudyAnswerControls'
 import StudyCardMenu from '@/components/study/StudyCardMenu'
 import StudyCardSide from '@/components/study/StudyCardSide'
 import StudyDeleteCardDialog from '@/components/study/StudyDeleteCardDialog'
+import StudyDoneScreen, { type StudyDone } from '@/components/study/StudyDoneScreen'
 import StudyDueProgress from '@/components/study/StudyDueProgress'
 import StudyFlipCard from '@/components/study/StudyFlipCard'
 import StudyEditFactModal from '@/components/study/StudyEditFactModal'
+import StudyMoreHeader from '@/components/study/StudyMoreHeader'
 import StudyReportModal from '@/components/study/StudyReportModal'
+import { usePostponeOffer } from '@/hooks/usePostponeOffer'
+import { isLoggedToday, logToday } from '@/lib/daily-log'
 import { showFailToast, showSuccessToast } from '@/lib/ui'
 import {
   deleteCardAction,
@@ -26,18 +31,32 @@ import {
 } from '@/modules/cards/cards.action'
 import { getDeckSharingStatusAction } from '@/modules/deck-sharing/deck-sharing.action'
 import type { DeckSharingStatus } from '@/modules/deck-sharing/deck-sharing.schema'
-import { computeIntervalRange, type IntervalRange, type StudyCard } from '@/modules/cards/cards.schema'
+import {
+  computeIntervalRange,
+  type IntervalRange,
+  type StudyCard,
+  type StudyMode,
+  type StudyMore,
+} from '@/modules/cards/cards.schema'
+import type { PostponePreview } from '@/modules/cards/postpone'
 import type { Deck } from '@/modules/decks/decks.schema'
 import { flagFactForRecheckAction } from '@/modules/quality/quality.action'
 import type { Tag } from '@/modules/tags/tags.schema'
+import { formatErrorMessage } from '@/utils/format'
 import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
-import { useCallback, useEffect, useState, useTransition } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 
 const ALL_TAGS = '__all__'
+/** Being away this long ends studying more, so that overdue cards do not wait behind it. */
+const STUDY_MORE_AWAY_MS = 12 * 3600 * 1000
+
+/** When the next card falls due, in this device's time (ms). */
+const dueAt = (more: StudyMore) => Date.now() + more.next_due_in * 1000
 
 interface StudySessionProps {
   deck: Deck
@@ -49,7 +68,19 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const t = useTranslations('study')
   const tRoot = useTranslations()
   const imported = !!deck.source_deck_id
+  const router = useRouter()
+  const postpone = usePostponeOffer(deck.id)
   const [tagId, setTagId] = useState<string>(ALL_TAGS)
+  const [isTagOpen, setIsTagOpen] = useState(false)
+  const [mode, setMode] = useState<StudyMode>('due')
+  /** Unseen cards the user chose to learn, and how many of them are reviewed. */
+  const [batch, setBatch] = useState({ size: 0, reviewed: 0 })
+  const [done, setDone] = useState<StudyDone | null>(null)
+  const [postponePreview, setPostponePreview] = useState<PostponePreview | null>(null)
+  /** Bumped by every load and answer; a response that belongs to an earlier one is dropped. */
+  const loadSeq = useRef(0)
+  /** A due card was reviewed since the user last went to the due cards. */
+  const hasReviewedDue = useRef(false)
   const [result, setResult] = useState<NextCardResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState(false)
@@ -75,7 +106,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [sharingStale, setSharingStale] = useState(0)
 
   const [range, setRange] = useState<IntervalRange | null>(null)
-  const card = result?.card?.card ?? null
+  // The postpone prompt comes before the card.
+  const card = postponePreview ? null : result?.card?.card ?? null
+  const isLastOfBatch = mode === 'unseen' && batch.reviewed + 1 >= batch.size
   const upcoming = result?.card?.next_card ?? null
   // 复习请求进行中、当前卡正在飞出（或已被清空）时，露出垫底的下一张；隐藏/删除不复用上次的预览
   const showPreview = !!preview && isPending && !!reviewedId && (!card || card.id === reviewedId)
@@ -83,11 +116,25 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const [hadCard, setHadCard] = useState(false)
   if (card && !hadCard) setHadCard(true)
   const reloading = hadCard && isPending && !result
-  const showStage = !!card || !!leaving || showPreview || reloading
+  const showStage = !postponePreview && (!!card || !!leaving || showPreview || reloading)
 
-  const load = useCallback((filter: string) => {
+  const fetchCard = (filter: string, nextMode: StudyMode) =>
+    getNextCardAction(deck.id, nextMode, filter === ALL_TAGS ? undefined : filter)
+      .catch((e): ActionState<NextCardResult> => ({ success: false, error: formatErrorMessage(e) }))
+
+  /** True once per local day for each deck and tag, when the last due card was just reviewed. */
+  const celebrate = (filter: string) => {
+    const id = filter === ALL_TAGS ? deck.id : `${deck.id}/${filter}`
+    if (!hasReviewedDue.current || isLoggedToday('study-celebrated', id)) return false
+    logToday('study-celebrated', id)
+    return true
+  }
+
+  function load(filter: string, nextMode: StudyMode) {
+    const seq = ++loadSeq.current
     startTransition(async () => {
-      const res = await getNextCardAction(deck.id, filter === ALL_TAGS ? undefined : filter)
+      const res = await fetchCard(filter, nextMode)
+      if (seq !== loadSeq.current) return
       if (!res.success || !res.data) {
         setError(String(res.error ?? ''))
         setLeaving(null)
@@ -95,27 +142,110 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         setReviewedId(null)
         return
       }
+      const next = res.data.card?.card
+      if (!next && nextMode !== 'due') {
+        startStudy(filter)
+        return
+      }
+      const more = res.data.meta.more
+      const nextDueAt = more ? dueAt(more) : 0
+      const offered = await postpone.handleLoaded(res.data.meta)
+      if (seq !== loadSeq.current) return
       setError(null)
       setRevealed(false)
       setReviewedId(null)
       setResult(res.data)
+      setPostponePreview(offered)
+      setDone(next || !more
+        ? null
+        : { more, nextDueAt, isCardDue: false, isCelebrated: !offered && celebrate(filter) })
       const liveDue = res.data.stats?.due_cards
       if (liveDue != null) {
         setDue(liveDue)
         setDueTarget((prev) => prev ?? liveDue)
       }
-      const next = res.data.card?.card
       const nextRange = next
         ? computeIntervalRange(Math.floor(Date.now() / 1000), next.last_review, next.due_date)
         : null
       setRange(nextRange)
       setIntervalSec(nextRange?.def ?? 0)
     })
+  }
+
+  /** Every change of mode or tag drops the cards on hand and starts new counts. */
+  function startStudy(filter: string, nextMode: StudyMode = 'due', size = 0) {
+    hasReviewedDue.current = false
+    postpone.requestOffer()
+    setMode(nextMode)
+    setBatch({ size, reviewed: 0 })
+    setResult(null)
+    setDone(null)
+    setPostponePreview(null)
+    setError(null)
+    setDue(null)
+    setDueTarget(null)
+    setStudied(0)
+    load(filter, nextMode)
+  }
+
+  const changeTag = (filter: string) => {
+    if (filter === tagId) return
+    setTagId(filter)
+    startStudy(filter)
+  }
+
+  const start = useEffectEvent(() => load(tagId, mode))
+  useEffect(() => {
+    start()
   }, [deck.id])
 
+  /** Updates the done screen in the background; its choices stay usable, and a failure changes nothing. */
+  const refreshDone = async () => {
+    const seq = ++loadSeq.current
+    const res = await fetchCard(tagId, 'due')
+    if (seq !== loadSeq.current || !res.success || !res.data) return
+    const { card: served, meta } = res.data
+    const { more } = meta
+    const nextDueAt = more ? dueAt(more) : 0
+    postpone.requestOffer()
+    const offered = await postpone.handleLoaded(meta)
+    if (seq !== loadSeq.current) return
+    setPostponePreview(offered)
+    setDone((prev) => {
+      if (!prev || (!served?.card && !more)) return null
+      return served?.card || !more ? { ...prev, isCardDue: true } : { ...prev, more, nextDueAt, isCardDue: false }
+    })
+  }
+
+  const offerAgain = async () => {
+    const seq = loadSeq.current
+    const offered = await postpone.loadPreview()
+    if (seq === loadSeq.current) setPostponePreview(offered)
+  }
+
+  const handleReturn = useEffectEvent((awayMs: number) => {
+    if (mode !== 'due') {
+      if (awayMs >= STUDY_MORE_AWAY_MS) startStudy(tagId)
+      return
+    }
+    if (done && !postponePreview) {
+      refreshDone()
+      return
+    }
+    // Answering an old card would end the break before the prompt appears, so it is loaded again first.
+    const next = postpone.checkReturn()
+    if (next === 'reload') startStudy(tagId)
+    if (next === 'offer') offerAgain()
+  })
   useEffect(() => {
-    load(tagId)
-  }, [load, tagId])
+    let leftAt = Date.now()
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') leftAt = Date.now()
+      else handleReturn(Date.now() - leftAt)
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
 
   // What is new on this deck, as on the mobile deck screen; refreshed whenever a sheet closes or a fact is saved.
   useEffect(() => {
@@ -125,9 +255,11 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     return () => { live = false }
   }, [deck.id, sheet, sharingStale])
 
-  const submit = useCallback((mutate: () => Promise<ActionState>, countAsStudied: boolean) => {
+  const submit = (mutate: () => Promise<ActionState>, countAsStudied: boolean) => {
+    const seq = ++loadSeq.current
     startTransition(async () => {
       const res = await mutate()
+      if (seq !== loadSeq.current) return
       if (!res.success) {
         setError(String(res.error ?? ''))
         setLeaving(null)
@@ -135,17 +267,40 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         setReviewedId(null)
         return
       }
-      if (countAsStudied) setStudied((n) => n + 1)
+      if (countAsStudied) {
+        postpone.handleReviewed()
+        setStudied((n) => n + 1)
+        if (mode === 'due') hasReviewedDue.current = true
+        if (isLastOfBatch) {
+          startStudy(tagId)
+          return
+        }
+        setBatch({ ...batch, reviewed: batch.reviewed + 1 })
+      }
       // Drop the reviewed card so a failed reload cannot submit it again.
       setResult(null)
-      load(tagId)
+      load(tagId, mode)
     })
-  }, [load, tagId])
+  }
+
+  const applyPostpone = (preview: PostponePreview, steps: number) => {
+    setError(null)
+    startTransition(async () => {
+      if (await postpone.apply(preview, steps) === 'failed') setError(t('postpone-failed'))
+      else startStudy(tagId)
+    })
+  }
+
+  const declinePostpone = () => {
+    // The done screen behind the prompt may be out of date, too.
+    if (postpone.decline() || done) startStudy(tagId)
+    else setPostponePreview(null)
+  }
 
   const handleNext = (reviewed: StudyCard, reviewedRange: IntervalRange, seconds: number) => {
     setLeaving({ card: reviewed, dir: seconds < reviewedRange.def ? 'left' : 'right' })
     setReviewedId(reviewed.id)
-    setPreview(upcoming)
+    setPreview(isLastOfBatch ? null : upcoming)
     submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), true)
   }
 
@@ -182,6 +337,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   }
 
   const tagItems = [{ id: ALL_TAGS, name: t('all-tags') }, ...tags.map((e) => ({ id: e.id, name: e.name }))]
+  const tagName = tagId === ALL_TAGS ? undefined : tags.find((e) => e.id === tagId)?.name
   const target = dueTarget ?? 0
   // Live progress toward the frozen target, with this session's reviews as a floor when new cards fall due.
   const liveCleared = due != null && due < target ? target - due : 0
@@ -202,13 +358,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               items={tagItems}
               value={tagId}
               isDisabled={isPending}
-              onChange={(key) => {
-                // Due counts are narrowed by the tag, so a new filter starts a new progress target.
-                setDue(null)
-                setDueTarget(null)
-                setStudied(0)
-                setTagId(String(key ?? ALL_TAGS))
-              }}
+              isOpen={isTagOpen}
+              onOpenChange={setIsTagOpen}
+              onChange={(key) => changeTag(String(key ?? ALL_TAGS))}
             />
           )}
           {/* Badges and the deck menu, lined up above the card menu in the card's top-right corner. */}
@@ -218,7 +370,18 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           </span>
         </div>
 
-        {dueTarget !== null && <StudyDueProgress cleared={cleared} target={target} />}
+        {mode !== 'due' && !postponePreview && (
+          <StudyMoreHeader
+            mode={mode}
+            reviewed={batch.reviewed}
+            size={batch.size}
+            isPending={isPending}
+            onStop={() => startStudy(tagId)}
+          />
+        )}
+        {mode === 'due' && dueTarget !== null && !done && !postponePreview && (
+          <StudyDueProgress cleared={cleared} target={target} />
+        )}
 
         <AppError error={error} />
 
@@ -227,17 +390,47 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         )}
 
         {!result && !isPending && error && (
-          <AppButton variant="secondary" className="self-center" onPress={() => load(tagId)}>
+          <AppButton variant="secondary" className="self-center" onPress={() => load(tagId, mode)}>
             {tRoot('common.retry')}
           </AppButton>
         )}
 
-        {result && !card && (
+        {postponePreview && (
+          <PostponePrompt
+            // A new preview starts at its own position.
+            key={`${postponePreview.latest_review}/${postponePreview.queue_start}`}
+            preview={postponePreview}
+            tagName={tagName}
+            isPending={isPending}
+            onApply={(steps) => applyPostpone(postponePreview, steps)}
+            onDecline={declinePostpone}
+          />
+        )}
+
+        {done && !postponePreview && (
+          <StudyDoneScreen
+            done={done}
+            name={tagName ?? deck.name}
+            rate={deck.rate}
+            hasTag={tagId !== ALL_TAGS}
+            onContinue={() => startStudy(tagId)}
+            onReview={(next) => startStudy(tagId, next)}
+            onLearn={(count) => startStudy(tagId, 'unseen', count)}
+            onChooseTag={() => {
+              // The list opens at once; tags added since the page loaded follow.
+              setIsTagOpen(true)
+              router.refresh()
+            }}
+            onStudyDeck={() => changeTag(ALL_TAGS)}
+          />
+        )}
+
+        {result && !card && !done && !postponePreview && (
           <Card className="items-center gap-3 py-16 text-center">
             <PartyPopper className="size-10 text-accent" />
             <Card.Title>{t('caught-up-title')}</Card.Title>
             <Card.Description>{t('caught-up-description')}</Card.Description>
-            <AppButton variant="secondary" isPending={isPending} onPress={() => load(tagId)}>
+            <AppButton variant="secondary" isPending={isPending} onPress={() => load(tagId, mode)}>
               {t('reload')}
             </AppButton>
           </Card>
@@ -353,7 +546,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
           isOpen={isEditOpen}
           setIsOpen={setIsEditOpen}
           onSaved={() => {
-            load(tagId)
+            load(tagId, mode)
             setSharingStale((n) => n + 1)
           }}
           imported={imported}

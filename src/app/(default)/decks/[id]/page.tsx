@@ -12,7 +12,10 @@ export default async function Page(props: PageProps<'/decks/[id]'>) {
     notFound()
   }
   // The filter is optional; without tags the session still studies every card.
-  return <StudySession deck={data.data} tags={tags.success ? tags.data.tags ?? [] : []} />
+  const studyTags = tags.success ? [...tags.data.tags ?? []] : []
+  // Natural order, so "Chapter 2" comes before "Chapter 10".
+  studyTags.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  return <StudySession deck={data.data} tags={studyTags} />
 }
 
 export async function generateMetadata() {

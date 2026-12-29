@@ -1,5 +1,6 @@
 import { request } from '@/utils/request'
 import type { TagsListResponseDTO } from '@/modules/tags/tags.schema'
+import type { PostponePreviewResponseDTO, PostponeReviewsDTO, PostponeReviewsResponseDTO } from '@/modules/cards/postpone'
 import type {
   CardStatsResponseDTO,
   DeleteCardResponseDTO,
@@ -8,14 +9,38 @@ import type {
   ReviewCardDTO,
   ReviewCardResponseDTO,
   ReviewsByDayResponseDTO,
+  StudyMode,
 } from '@/modules/cards/cards.schema'
 
 /**
- * 获取下一张最紧急的卡片（可按标签过滤）
+ * 按学习模式获取下一张卡片（可按标签过滤）
  */
-export function getNextCard(deckId: string, tagId?: string) {
-  const qs = tagId ? `?${new URLSearchParams({ tag_id: tagId })}` : ''
-  return request<NextCardResponseDTO>(`/api/decks/${deckId}/card${qs}`)
+export function getNextCard(deckId: string, mode: StudyMode, tagId?: string) {
+  const search = new URLSearchParams({ mode })
+  if (tagId) search.set('tag_id', tagId)
+  return request<NextCardResponseDTO>(`/api/decks/${deckId}/card?${search}`)
+}
+
+/** The first card waits at most this long for the postpone preview. */
+const POSTPONE_PREVIEW_TIMEOUT_MS = 10_000
+
+/**
+ * 预览推迟复习后的到期卡片数
+ */
+export function getPostponePreview(deckId: string) {
+  return request<PostponePreviewResponseDTO>(`/api/decks/${deckId}/postpone`, {
+    signal: AbortSignal.timeout(POSTPONE_PREVIEW_TIMEOUT_MS),
+  })
+}
+
+/**
+ * 推迟整个卡组的复习
+ */
+export function postponeReviews(deckId: string, data: PostponeReviewsDTO) {
+  return request<PostponeReviewsResponseDTO>(`/api/decks/${deckId}/postpone`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
 }
 
 /**

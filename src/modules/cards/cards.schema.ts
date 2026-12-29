@@ -23,11 +23,35 @@ export interface StudyCard {
   back: CardEntry[]
 }
 
+/**
+ * Which cards to study: due ones, seen ones ahead of schedule, every seen one again, or unseen ones early.
+ */
+export type StudyMode = 'due' | 'ahead' | 'again' | 'unseen'
+
+/** What can be studied next when no card is due; everything but `deck_*` is within the tag filter. */
+export interface StudyMore {
+  unseen: number
+  ahead: number
+  seen: number
+  deck_due: number
+  deck_unseen: number
+  /** Seconds from the response until the next card is due */
+  next_due_in: number
+}
+
+export interface NextCardMeta {
+  /** Unix seconds; missing for a deck never reviewed */
+  latest_review?: number
+  postpone_suggested?: boolean
+  /** Only with `mode=due` and nothing due; missing when there is nothing to study at all */
+  more?: StudyMore
+}
+
 export type NextCardResponseDTO = BaseApiResult<{
   card?: StudyCard
   urgency?: number
   next_card?: StudyCard & { urgency: number }
-}>
+}, NextCardMeta>
 
 export interface ReviewCardDTO {
   card_id: string
@@ -83,8 +107,9 @@ const DEF_FACTOR = 2
  */
 export function computeIntervalRange(nowSec: number, lastReview: number, dueDate: number): IntervalRange {
   const interval = Math.max(MIN_INTERVAL_SEC, dueDate - lastReview)
-  // 溢出的未学卡片 last_review 是未来的占位值；提前出现时视为刚复习过（urgency 0），避免负 urgency。
-  const urgency = Math.max(0, nowSec - lastReview) / interval
+  // 未学卡片（due - last == 1）的 last_review 只是队列占位值，首次复习不存在"提前"，始终使用完整刻度。
+  const isUnseen = dueDate - lastReview === 1
+  const urgency = isUnseen ? 1 : Math.max(0, nowSec - lastReview) / interval
   const scale = (factor: number) => urgency >= 1
     ? interval * factor
     : interval * ((factor - 1) * urgency + 1)
@@ -139,6 +164,16 @@ export function intervalToUnit(seconds: number): { value: number, unit: Interval
     if (seconds >= size) return { value: Math.round((seconds / size) * 10) / 10, unit }
   }
   return { value: Math.round(seconds), unit: 'second' }
+}
+
+/** Time left in the largest fitting unit: minutes round up, hours and days to the nearest, as in the mobile app. */
+export function countdownToUnit(seconds: number): { value: number, unit: IntervalUnit } {
+  if (seconds < 60) return { value: seconds, unit: 'second' }
+  const minutes = Math.ceil(seconds / 60)
+  if (minutes < 60) return { value: minutes, unit: 'minute' }
+  const hours = Math.round(seconds / 3600)
+  if (hours < 24) return { value: hours, unit: 'hour' }
+  return { value: Math.round(seconds / 86400), unit: 'day' }
 }
 
 /**

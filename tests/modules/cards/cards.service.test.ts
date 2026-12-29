@@ -4,9 +4,11 @@ import {
   deleteCardService,
   getCardStatsService,
   getNextCardService,
+  getPostponePreviewService,
   getReviewsByDayService,
   getStudyTagsService,
   hideCardService,
+  postponeReviewsService,
   reviewCardService,
 } from '@/modules/cards/cards.service'
 import { RequestError } from '@/utils/request'
@@ -19,6 +21,8 @@ vi.mock('@/api/cards', () => ({
   getCardStats: vi.fn(),
   getReviewsByDay: vi.fn(),
   getStudyTags: vi.fn(),
+  getPostponePreview: vi.fn(),
+  postponeReviews: vi.fn(),
 }))
 
 const ok = { data: {}, meta: { msg: 'ok' } }
@@ -30,7 +34,14 @@ describe('cards service', () => {
   })
 
   it.each([
-    ['getNextCardService', () => getNextCardService('d1', 't1'), cardsApi.getNextCard, ['d1', 't1']],
+    ['getNextCardService', () => getNextCardService('d1', 'due', 't1'), cardsApi.getNextCard, ['d1', 'due', 't1']],
+    ['getPostponePreviewService', () => getPostponePreviewService('d1'), cardsApi.getPostponePreview, ['d1']],
+    [
+      'postponeReviewsService',
+      () => postponeReviewsService('d1', { steps: 1 }),
+      cardsApi.postponeReviews,
+      ['d1', { steps: 1 }],
+    ],
     ['hideCardService', () => hideCardService('d1', 'c1'), cardsApi.hideCard, ['d1', 'c1']],
     ['deleteCardService', () => deleteCardService('d1', 'c1'), cardsApi.deleteCard, ['d1', 'c1']],
     ['getCardStatsService', () => getCardStatsService('d1', 't1'), cardsApi.getCardStats, ['d1', 't1']],
