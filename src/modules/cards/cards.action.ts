@@ -1,13 +1,16 @@
 'use server'
 
-import type { CardStats, NextCardResponseDTO } from '@/modules/cards/cards.schema'
+import type { CardStats, NextCardMeta, NextCardResponseDTO, StudyMode } from '@/modules/cards/cards.schema'
 import {
   deleteCardService,
   getCardStatsService,
   getNextCardService,
+  getPostponePreviewService,
   hideCardService,
+  postponeReviewsService,
   reviewCardService,
 } from '@/modules/cards/cards.service'
+import type { PostponePreview, PostponeReviewsDTO } from '@/modules/cards/postpone'
 
 interface CardPayload {
   deckId: string
@@ -17,18 +20,39 @@ interface CardPayload {
 export interface NextCardResult {
   card: NextCardResponseDTO['data'] | null
   stats: CardStats | null
+  meta: NextCardMeta
 }
 
 /** 获取下一张卡片与（同一过滤条件下的）统计 */
-export async function getNextCardAction(deckId: string, tagId?: string): Promise<ActionState<NextCardResult>> {
+export async function getNextCardAction(
+  deckId: string,
+  mode: StudyMode,
+  tagId?: string,
+): Promise<ActionState<NextCardResult>> {
   const [card, stats] = await Promise.all([
-    getNextCardService(deckId, tagId),
+    getNextCardService(deckId, mode, tagId),
     getCardStatsService(deckId, tagId),
   ])
   if (!card.success) return { success: false, error: card.message }
   // With nothing to serve, the API sends `card: []` rather than leaving it out.
   const served = Array.isArray(card.data.card) ? { ...card.data, card: undefined } : card.data
-  return { success: true, data: { card: served, stats: stats.success ? stats.data.stats : null } }
+  return { success: true, data: { card: served, stats: stats.success ? stats.data.stats : null, meta: card.meta } }
+}
+
+/** 推迟复习的预览；请求失败时返回 null（只是不显示提示） */
+export async function getPostponePreviewAction(deckId: string): Promise<PostponePreview | null> {
+  const res = await getPostponePreviewService(deckId)
+  return res.success ? res.data : null
+}
+
+/** `conflict`: the preview no longer fits the deck. `failed`: the server may still have applied the request. */
+export type PostponeOutcome = 'applied' | 'conflict' | 'failed'
+
+/** 推迟复习 */
+export async function postponeReviewsAction(deckId: string, data: PostponeReviewsDTO): Promise<PostponeOutcome> {
+  const res = await postponeReviewsService(deckId, data)
+  if (res.success) return 'applied'
+  return res.status === 400 || res.status === 409 ? 'conflict' : 'failed'
 }
 
 /** 提交复习 */

@@ -7,8 +7,11 @@ const actions = vi.hoisted(() => ({
   reviewCardAction: vi.fn(),
   hideCardAction: vi.fn(),
   deleteCardAction: vi.fn(),
+  getPostponePreviewAction: vi.fn(),
+  postponeReviewsAction: vi.fn(),
 }))
 const push = vi.fn()
+const refresh = vi.fn()
 const getDeckSharingStatusAction = vi.hoisted(() => vi.fn(async () => null as unknown))
 const submitReport = vi.fn()
 const toast = vi.fn()
@@ -20,7 +23,7 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key,
   useFormatter: () => ({ number: (v: number, o: { unit: string }) => `${v} ${o.unit}` }),
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 vi.mock('@/modules/cards/cards.action', () => actions)
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction }))
 vi.mock('@/modules/contributions/contributions.action', () => ({
@@ -97,7 +100,7 @@ const card = {
 }
 
 function withCard(c: unknown = card, stats: unknown = { due_cards: 5 }) {
-  return { success: true, data: { card: c ? { card: c } : {}, stats } }
+  return { success: true, data: { card: c ? { card: c } : {}, stats, meta: {} } }
 }
 
 
@@ -177,13 +180,13 @@ describe('StudySession', () => {
     actions.getNextCardAction.mockResolvedValue(withCard(null, null))
     render(<StudySession deck={deck} tags={tags} />)
     expect(await screen.findByText('caught-up-title')).toBeTruthy()
-    expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', undefined)
+    expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', 'due', undefined)
     expect(screen.queryByText('todays-due')).toBeNull()
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 't1' } })
-    await waitFor(() => expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', 't1'))
+    await waitFor(() => expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', 'due', 't1'))
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } })
-    await waitFor(() => expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', undefined))
+    await waitFor(() => expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', 'due', undefined))
 
     await waitFor(() => expect((screen.getByText('reload') as HTMLButtonElement).disabled).toBe(false))
     const calls = actions.getNextCardAction.mock.calls.length
@@ -487,7 +490,7 @@ describe('StudySession', () => {
 
   it('flies a hard pick off to the left and shows the next card underneath until it loads', async () => {
     const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
-    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null } }
+    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null, meta: {} } }
     const review = deferred<unknown>()
     const reload = deferred<unknown>()
     actions.getNextCardAction.mockResolvedValueOnce(first).mockReturnValueOnce(reload.promise)
@@ -564,7 +567,7 @@ describe('StudySession', () => {
 
   it('does not show the last review preview while a hide reloads', async () => {
     const second = { ...card, id: 'c2', front: [{ text: 'adiós' }] }
-    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null } }
+    const first = { success: true, data: { card: { card, next_card: { ...second, urgency: 1 } }, stats: null, meta: {} } }
     const reload = deferred<unknown>()
     actions.getNextCardAction
       .mockResolvedValueOnce(first)

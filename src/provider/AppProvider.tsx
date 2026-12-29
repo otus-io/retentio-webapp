@@ -14,7 +14,9 @@ export function AppProvider({ children }: AppProviderProps) {
       themes={['light', 'dark']}
       // Forest Dark was saved as `forest` when it was the only Forest theme.
       value={{ light: 'light', dark: 'dark', forest: 'dark' }}
-      defaultTheme="dark"
+      defaultTheme="light"
+      // globals.css sets it by class; next-themes would take an old saved `forest` for light.
+      enableColorScheme={false}
     >
       <BreakpointProvider>
         <ToastProvider placement="top" />

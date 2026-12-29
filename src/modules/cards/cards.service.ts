@@ -1,11 +1,29 @@
 import * as cardsApi from '@/api/cards'
 import { ServiceResponse } from '@/lib/response'
+import type { StudyMode } from '@/modules/cards/cards.schema'
+import type { PostponeReviewsDTO } from '@/modules/cards/postpone'
 
-export async function getNextCardService(deckId: string, tagId?: string) {
+export async function getNextCardService(deckId: string, mode: StudyMode, tagId?: string) {
   try {
-    return ServiceResponse.success(await cardsApi.getNextCard(deckId, tagId))
+    return ServiceResponse.success(await cardsApi.getNextCard(deckId, mode, tagId))
   } catch (e) {
     return ServiceResponse.error('getNextCardService failed', e)
+  }
+}
+
+export async function getPostponePreviewService(deckId: string) {
+  try {
+    return ServiceResponse.success(await cardsApi.getPostponePreview(deckId))
+  } catch (e) {
+    return ServiceResponse.error('getPostponePreviewService failed', e)
+  }
+}
+
+export async function postponeReviewsService(deckId: string, data: PostponeReviewsDTO) {
+  try {
+    return ServiceResponse.success(await cardsApi.postponeReviews(deckId, data))
+  } catch (e) {
+    return ServiceResponse.error('postponeReviewsService failed', e)
   }
 }
 

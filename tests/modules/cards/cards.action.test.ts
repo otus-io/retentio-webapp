@@ -6,13 +6,23 @@ const services = vi.hoisted(() => ({
   reviewCardService: vi.fn(),
   hideCardService: vi.fn(),
   deleteCardService: vi.fn(),
+  getPostponePreviewService: vi.fn(),
+  postponeReviewsService: vi.fn(),
 }))
 
 vi.mock('@/modules/cards/cards.service', () => services)
 
-import { deleteCardAction, getNextCardAction, hideCardAction, reviewCardAction } from '@/modules/cards/cards.action'
+import {
+  deleteCardAction,
+  getNextCardAction,
+  getPostponePreviewAction,
+  hideCardAction,
+  postponeReviewsAction,
+  reviewCardAction,
+} from '@/modules/cards/cards.action'
 
 const stats = { due_cards: 3 }
+const meta = { msg: 'ok', latest_review: 100 }
 
 describe('cards actions', () => {
   beforeEach(() => {
@@ -20,33 +30,52 @@ describe('cards actions', () => {
   })
 
   it('getNextCardAction returns the card and stats', async () => {
-    services.getNextCardService.mockResolvedValue({ success: true, data: { card: { id: 'c1' } } })
+    services.getNextCardService.mockResolvedValue({ success: true, data: { card: { id: 'c1' } }, meta })
     services.getCardStatsService.mockResolvedValue({ success: true, data: { stats } })
-    expect(await getNextCardAction('d1', 't1')).toEqual({
+    expect(await getNextCardAction('d1', 'due', 't1')).toEqual({
       success: true,
-      data: { card: { card: { id: 'c1' } }, stats },
+      data: { card: { card: { id: 'c1' } }, stats, meta },
     })
-    expect(services.getNextCardService).toHaveBeenCalledWith('d1', 't1')
+    expect(services.getNextCardService).toHaveBeenCalledWith('d1', 'due', 't1')
     expect(services.getCardStatsService).toHaveBeenCalledWith('d1', 't1')
   })
 
   it('getNextCardAction tolerates missing stats', async () => {
-    services.getNextCardService.mockResolvedValue({ success: true, data: {} })
+    services.getNextCardService.mockResolvedValue({ success: true, data: {}, meta })
     services.getCardStatsService.mockResolvedValue({ success: false, message: 'x' })
-    expect(await getNextCardAction('d1')).toEqual({ success: true, data: { card: {}, stats: null } })
+    expect(await getNextCardAction('d1', 'due')).toEqual({ success: true, data: { card: {}, stats: null, meta } })
   })
 
   it('getNextCardAction treats the empty card array as no card', async () => {
-    services.getNextCardService.mockResolvedValue({ success: true, data: { card: [] } })
+    services.getNextCardService.mockResolvedValue({ success: true, data: { card: [] }, meta })
     services.getCardStatsService.mockResolvedValue({ success: true, data: { stats } })
-    const state = await getNextCardAction('d1')
-    expect(state).toEqual({ success: true, data: { card: { card: undefined }, stats } })
+    const state = await getNextCardAction('d1', 'due')
+    expect(state).toEqual({ success: true, data: { card: { card: undefined }, stats, meta } })
   })
 
   it('getNextCardAction fails when the card request fails', async () => {
     services.getNextCardService.mockResolvedValue({ success: false, message: 'Deck not found' })
     services.getCardStatsService.mockResolvedValue({ success: true, data: { stats } })
-    expect(await getNextCardAction('d1')).toEqual({ success: false, error: 'Deck not found' })
+    expect(await getNextCardAction('d1', 'due')).toEqual({ success: false, error: 'Deck not found' })
+  })
+
+  it('getPostponePreviewAction returns the preview, or null after an error', async () => {
+    const option = (due: number) => ({ due_reviews: due, due_new: 0, oldest_due_days: 1 })
+    const preview = { break_steps: 1, options: [option(9), option(3)] }
+    services.getPostponePreviewService.mockResolvedValueOnce({ success: true, data: preview })
+    expect(await getPostponePreviewAction('d1')).toEqual(preview)
+    services.getPostponePreviewService.mockResolvedValueOnce({ success: false, message: 'x' })
+    expect(await getPostponePreviewAction('d1')).toBeNull()
+  })
+
+  it.each([
+    [{ success: true }, 'applied'],
+    [{ success: false, status: 400 }, 'conflict'],
+    [{ success: false, status: 409 }, 'conflict'],
+    [{ success: false, status: 500 }, 'failed'],
+  ])('postponeReviewsAction maps %o to %s', async (res, outcome) => {
+    services.postponeReviewsService.mockResolvedValueOnce(res)
+    expect(await postponeReviewsAction('d1', { steps: 1 })).toBe(outcome)
   })
 
   it.each([

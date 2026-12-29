@@ -1,6 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '@/utils/request'
-import { deleteCard, getCardStats, getNextCard, getReviewsByDay, getStudyTags, hideCard, reviewCard } from '@/api/cards'
+import {
+  deleteCard,
+  getCardStats,
+  getNextCard,
+  getPostponePreview,
+  getReviewsByDay,
+  getStudyTags,
+  hideCard,
+  postponeReviews,
+  reviewCard,
+} from '@/api/cards'
 
 vi.mock('@/utils/request', () => ({
   request: vi.fn(),
@@ -11,11 +21,21 @@ describe('cards api', () => {
     vi.mocked(request).mockReset()
   })
 
-  it('gets the next card with and without a tag filter', () => {
-    getNextCard('d1')
-    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/card')
-    getNextCard('d1', 'tag 1')
-    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/card?tag_id=tag+1')
+  it('previews and applies a postpone', () => {
+    getPostponePreview('d1')
+    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/postpone', { signal: expect.any(AbortSignal) })
+    postponeReviews('d1', { steps: 2, latest_review: 100 })
+    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/postpone', {
+      method: 'POST',
+      body: JSON.stringify({ steps: 2, latest_review: 100 }),
+    })
+  })
+
+  it('gets the next card of a mode with and without a tag filter', () => {
+    getNextCard('d1', 'due')
+    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/card?mode=due')
+    getNextCard('d1', 'ahead', 'tag 1')
+    expect(request).toHaveBeenLastCalledWith('/api/decks/d1/card?mode=ahead&tag_id=tag+1')
   })
 
   it('reviews a card', () => {
