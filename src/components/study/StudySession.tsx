@@ -220,7 +220,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const offerAgain = async () => {
     const seq = loadSeq.current
     const offered = await postpone.loadPreview()
-    if (seq === loadSeq.current) setPostponePreview(offered)
+    if (offered && seq === loadSeq.current) setPostponePreview(offered)
   }
 
   const isDialogOpen = isEditOpen || isReportOpen

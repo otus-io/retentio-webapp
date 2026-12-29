@@ -18,6 +18,8 @@ export function usePostponeOffer(deckId: string) {
   const offerOnLoad = useRef(true)
   /** Suggested, but the preview could not be loaded, so the next return tries again. */
   const offerPending = useRef(false)
+  /** Previews requested so far; one that is no longer the latest changes nothing. */
+  const previewSeq = useRef(0)
   /** The postpone refused last, which may have been applied before, e.g. when its response was lost. */
   const refused = useRef<{ preview: PostponePreview, steps: number } | null>(null)
   /** A request failed without telling whether it was applied. */
@@ -32,7 +34,9 @@ export function usePostponeOffer(deckId: string) {
   async function loadPreview(): Promise<PostponePreview | null> {
     offerPending.current = false
     if (isLoggedToday('postpone-answered', deckId)) return null
+    const seq = ++previewSeq.current
     const preview = await getPostponePreviewAction(deckId).catch(() => null)
+    if (seq !== previewSeq.current) return null
     offerPending.current = preview === null
     const last = refused.current
     if (!preview || !last) return preview

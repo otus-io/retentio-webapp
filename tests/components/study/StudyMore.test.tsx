@@ -463,6 +463,22 @@ describe('postpone prompt', () => {
     expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps trying a failed preview when an older one finishes after it', async () => {
+    let resolve!: (v: unknown) => void
+    actions.getPostponePreviewAction
+      .mockReturnValueOnce(new Promise((r) => { resolve = r }))
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(preview)
+    await open([nothingDue(), nothingDue({}, suggested), served('b', suggested)])
+    await leaveFor(1000)
+    await pickTag('t1')
+    await act(async () => resolve(preview))
+    expect(screen.getByText('front b')).toBeTruthy()
+    await leaveFor(1000)
+    expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('postpone-heading')).toBeTruthy()
+  })
+
   it('loads the card again after three days away, with the prompt or a retry', async () => {
     await open([served('a')])
     await leaveFor(2 * DAY * 1000)
