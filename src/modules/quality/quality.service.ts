@@ -50,6 +50,14 @@ export async function putFactQualityService(deckId: string, factId: string, entr
   }
 }
 
+export async function flagFactForRecheckService(deckId: string, factId: string) {
+  try {
+    return ServiceResponse.success(await qualityApi.deleteFactSignOffs(deckId, factId))
+  } catch (e) {
+    return ServiceResponse.error('flagFactForRecheckService failed', e)
+  }
+}
+
 export async function submitQaReviewService(importDeckId: string) {
   try {
     return ServiceResponse.success(await qualityApi.submitQaReview(importDeckId))

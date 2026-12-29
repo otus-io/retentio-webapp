@@ -42,6 +42,15 @@ export function putFactQuality(deckId: string, factId: string, data: PutFactQual
 }
 
 /**
+ * 作者把已确认的词条退回 QA（移除全部人工确认）
+ */
+export function deleteFactSignOffs(deckId: string, factId: string) {
+  return request<BaseApiResult<{ fact_id: string }>>(`/api/decks/${deckId}/facts/${factId}/quality/sign-offs`, {
+    method: 'DELETE',
+  })
+}
+
+/**
  * 导入者请求作者采纳自己的 QA 确认
  */
 export function submitQaReview(importDeckId: string) {

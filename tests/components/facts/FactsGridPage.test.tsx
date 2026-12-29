@@ -71,6 +71,7 @@ vi.mock('next-intl', () => ({ useTranslations: () => h.t }))
 vi.mock('@/api/facts', () => ({ getFactsPage: vi.fn(), updateFact: vi.fn() }))
 vi.mock('@/api/decks', () => ({ updateDeck: vi.fn() }))
 vi.mock('@/modules/facts/facts.action', () => ({ addFactsAction: vi.fn(), deleteFactAction: vi.fn() }))
+vi.mock('@/modules/quality/quality.action', () => ({ flagFactForRecheckAction: vi.fn() }))
 vi.mock('@/modules/contributions/auto-send', () => ({
   sendFactEdits: vi.fn(),
   sendToAuthor: vi.fn(),
@@ -122,6 +123,7 @@ vi.mock('@/components/facts/FactsCellContextMenu', async () => {
 
 import FactsGridPage from '@/components/facts/FactsGridPage'
 import { addFactsAction, deleteFactAction } from '@/modules/facts/facts.action'
+import { flagFactForRecheckAction } from '@/modules/quality/quality.action'
 import { sendFactEdits, sendToAuthor } from '@/modules/contributions/auto-send'
 import { showFailToast, showSuccessToast } from '@/lib/ui'
 
@@ -1279,6 +1281,21 @@ describe('FactsGridPage', () => {
       expect(h.modals.menu).toMatchObject({ position: { x: 40, y: 60 }, factActions: false })
       rightClick(0)
       expect(h.modals.menu.factActions).toBe(true)
+    })
+
+    it('flags the fact for a recheck', async () => {
+      vi.mocked(flagFactForRecheckAction)
+        .mockResolvedValueOnce({ success: true })
+        .mockResolvedValueOnce({ success: false, error: 'offline' })
+      renderGrid()
+      ready()
+      rightClick(0)
+      expect(h.modals.menu.canFlag).toBe(true)
+      await act(async () => h.modals.menu.onAction('flag'))
+      expect(flagFactForRecheckAction).toHaveBeenCalledWith('d1', 'f0')
+      expect(showSuccessToast).toHaveBeenCalledWith('qa.flag-recheck-done')
+      await act(async () => h.modals.menu.onAction('flag'))
+      expect(showFailToast).toHaveBeenCalledWith('offline')
     })
 
     it('copies the selection', () => {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { request } from '@/utils/request'
-import { getFactIds, getFactQuality, getQualityStats, putFactQuality, submitQaReview } from '@/api/quality'
+import { deleteFactSignOffs, getFactIds, getFactQuality, getQualityStats, putFactQuality, submitQaReview } from '@/api/quality'
 
 vi.mock('@/utils/request', () => ({
   request: vi.fn(),
@@ -34,6 +34,11 @@ describe('quality api', () => {
       method: 'PUT',
       body: JSON.stringify({ entries }),
     })
+  })
+
+  it('sends a fact back to QA', () => {
+    deleteFactSignOffs('d1', 'f1')
+    expect(request).toHaveBeenCalledWith('/api/decks/d1/facts/f1/quality/sign-offs', { method: 'DELETE' })
   })
 
   it('submits a qa review request', () => {

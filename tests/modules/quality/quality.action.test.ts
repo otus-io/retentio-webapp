@@ -5,12 +5,14 @@ const services = vi.hoisted(() => ({
   getQualityStatsService: vi.fn(),
   getQaFactService: vi.fn(),
   putFactQualityService: vi.fn(),
+  flagFactForRecheckService: vi.fn(),
   submitQaReviewService: vi.fn(),
 }))
 
 vi.mock('@/modules/quality/quality.service', () => services)
 
 import {
+  flagFactForRecheckAction,
   getQaFactAction,
   getQualityStatsAction,
   putFactQualityAction,
@@ -65,6 +67,14 @@ describe('quality actions', () => {
     expect(services.putFactQualityService).toHaveBeenCalledWith('d1', 'f1', {})
     services.putFactQualityService.mockResolvedValueOnce({ success: false, message: 'x' })
     expect(await putFactQualityAction('d1', 'f1', {})).toEqual({ success: false, error: 'x' })
+  })
+
+  it('flagFactForRecheckAction', async () => {
+    services.flagFactForRecheckService.mockResolvedValueOnce({ success: true })
+    expect(await flagFactForRecheckAction('d1', 'f1')).toEqual({ success: true })
+    expect(services.flagFactForRecheckService).toHaveBeenCalledWith('d1', 'f1')
+    services.flagFactForRecheckService.mockResolvedValueOnce({ success: false, message: 'x' })
+    expect(await flagFactForRecheckAction('d1', 'f1')).toEqual({ success: false, error: 'x' })
   })
 
   it('submitQaReviewAction returns the shared aspect count', async () => {

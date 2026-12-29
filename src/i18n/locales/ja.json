@@ -516,7 +516,9 @@
     "skip": "スキップ",
     "edit": "カードを編集",
     "verify-next": "確認して次へ",
-    "verify-finish": "確認して完了"
+    "verify-finish": "確認して完了",
+    "flag-recheck": "再確認に回す",
+    "flag-recheck-done": "カードを品質チェックに戻しました"
   },
   "deck-menu": {
     "delete-deck": "デッキを削除",

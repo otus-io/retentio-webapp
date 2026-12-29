@@ -24,6 +24,15 @@ describe('FactsCellContextMenu', () => {
     ])
   })
 
+  it('offers the recheck flag on a cell of an own deck, not on a row menu', () => {
+    const props = { position: { x: 0, y: 0 }, canFlag: true, onAction: vi.fn(), onClose: vi.fn() }
+    const { rerender } = render(<FactsCellContextMenu {...props} />)
+    fireEvent.click(screen.getByText('qa.flag-recheck'))
+    expect(props.onAction).toHaveBeenCalledWith('flag')
+    rerender(<FactsCellContextMenu {...props} rowMenu />)
+    expect(screen.queryByText('qa.flag-recheck')).toBeNull()
+  })
+
   it('lists copy, paste and delete for a row menu', () => {
     render(<FactsCellContextMenu position={{ x: 0, y: 0 }} rowMenu onAction={vi.fn()} onClose={vi.fn()} />)
     expect(screen.getAllByRole('menuitem').map((el) => el.textContent))
