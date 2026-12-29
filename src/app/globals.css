@@ -2,28 +2,52 @@
 
 @import "@heroui/styles"; 
 
-@custom-variant dark (&:is(.dark *));
-
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=forest], [data-theme=forest] *));
-
-@custom-variant forest (&:where([data-theme=forest], [data-theme=forest] *));
+/* By class: until React runs, an old saved `forest` has the `dark` class but keeps `forest` as data-theme. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ======================== Custom Theme start ======================== */
 
 /* ======================== Custom Theme end   ======================== */
 
+/* Forest, from the mobile app (lib/theme/theme_color_scheme.dart), and Forest Dark below.
+   Text and fill colours: at least 4.5:1 (WCAG AA) on the page, on cards and under their own foreground. */
 :root {
-  --background: #f5f5f5;
-  --foreground: #171717;
+  --background: #cfe3d6;
+  --foreground: #0e1f17;
+  --surface: #ffffff;
+  --surface-secondary: #e4f1e8;
+  --surface-tertiary: #d9fcd9;
+  --overlay: #ffffff;
+  --default: #e4f1e8;
+  --default-foreground: var(--foreground);
+  --muted: #34473d;
 
-  /* Text and fill colours: at least 4.5:1 (WCAG AA) on the page, on cards and under their own foreground. */
-  --muted: oklch(0.49 0.0138 285.94);
-  --accent: #1d4ed8;
-  --danger: #b91c1c;
-  --warning: #92510a;
-  --warning-foreground: var(--snow);
+  --accent: #1a5441;
+  --accent-foreground: #ffffff;
+  --danger: #9f2a14;
+  --danger-foreground: #ffffff;
+  --warning: #664c00;
+  --warning-foreground: #ffffff;
   --success: #166534;
-  --success-foreground: var(--snow);
+  --success-foreground: #ffffff;
+
+  --field-background: #e4f1e8;
+  --field-foreground: var(--foreground);
+  --field-border: #5e7468;
+  --field-border-width: 1px;
+  --segment: #ffffff;
+  --segment-foreground: var(--foreground);
+  --border: #b3c9bc;
+  --separator: #b3c9bc;
+
+  /* Home page hero */
+  --hero: #e4f1e8;
+
+  /* Tailwind's greys, in green. */
+  --color-gray-100: #c0d6c8;
+  --color-gray-200: #b3c9bc;
+  --color-gray-600: #34473d;
+  --color-gray-700: #263a30;
 }
 
 
@@ -36,28 +60,6 @@
 }
 
 :root.dark {
-  /* Off-black and off-white: pure extremes glare on dark screens. */
-  --background: #121214;
-  --foreground: #d9d9de;
-  --default-foreground: var(--foreground);
-
-  /* Lighter fills with dark text on them, so the same colour also reads as text on dark. */
-  --muted: oklch(0.705 0.015 286.067);
-  --accent: #60a5fa;
-  --accent-foreground: var(--eclipse);
-  --danger: #f87171;
-  --danger-foreground: var(--eclipse);
-  --warning: oklch(0.8203 0.1388 76.34);
-  --warning-foreground: var(--eclipse);
-  --success: oklch(0.7329 0.1935 150.81);
-  --success-foreground: var(--eclipse);
-
-  /* Home page hero */
-  --hero: #152a4d;
-}
-
-/* Forest: the mobile app's default theme (lib/theme/theme_color_scheme.dart). Deep green, so it takes `dark:` styles. */
-:root.forest {
   color-scheme: dark;
 
   --background: #2c5545;
@@ -75,13 +77,17 @@
   --accent-soft-foreground: #cfe8d9;
   --danger: #ffb09c;
   --danger-foreground: #4a1206;
+  --danger-soft-foreground: #ffdacf;
   --warning: #e3d08a;
   --warning-foreground: #2b2408;
+  --warning-soft-foreground: #f0e3b0;
   --success: #8fd9b6;
   --success-foreground: #0b2a1c;
+  --success-soft-foreground: #c4f0d9;
 
   --field-background: #1e4032;
   --field-foreground: var(--foreground);
+  --field-border: #86a392;
   --segment: #3a6654;
   --segment-foreground: var(--foreground);
   --border: #4f7a68;
@@ -95,6 +101,7 @@
   --hero: #1e4032;
 
   /* The greys that `dark:` styles use, in green. */
+  --color-gray-200: #faf9f5;
   --color-gray-400: #d3e0d8;
   --color-gray-700: #4f7a68;
   --color-gray-800: #3a6654;

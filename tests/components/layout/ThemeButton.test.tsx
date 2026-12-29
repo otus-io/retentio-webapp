@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
 
 const setTheme = vi.fn()
-const theme = vi.hoisted(() => ({ current: 'forest' as string | undefined }))
+const theme = vi.hoisted(() => ({ current: 'light' as string | undefined }))
 const Selected = createContext(false)
 const Menu = createContext<{ selected: Set<string>; select?: (keys: Set<string>) => void }>({ selected: new Set() })
 
@@ -13,7 +13,6 @@ vi.mock('@/components/app/ClientOnly', () => ({ default: ({ children }: { childr
 vi.mock('lucide-react', () => ({
   Check: () => <span data-testid="check" />,
   Moon: () => <span data-testid="moon" />,
-  Sun: () => <span data-testid="sun" />,
   TreePine: () => <span data-testid="tree" />,
 }))
 vi.mock('@heroui/react', () => ({
@@ -49,10 +48,10 @@ import ThemeButton from '@/components/layout/ThemeButton'
 describe('ThemeButton', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    theme.current = 'forest'
+    theme.current = 'light'
   })
 
-  it.each([['forest', 'tree'], ['light', 'sun'], ['dark', 'moon']])('shows and checks the %s theme', (value, icon) => {
+  it.each([['light', 'tree'], ['dark', 'moon']])('shows and checks the %s theme', (value, icon) => {
     theme.current = value
     render(<ThemeButton />)
     expect(within(screen.getByRole('button', { name: 'guide-sidebar.change-theme' })).getByTestId(icon)).toBeDefined()
@@ -75,10 +74,10 @@ describe('ThemeButton', () => {
     expect(setTheme).not.toHaveBeenCalled()
   })
 
-  it('falls back to the Forest icon before a theme is known', () => {
-    theme.current = undefined
+  it.each([undefined, 'forest'])('shows Forest Dark for %s', (saved) => {
+    theme.current = saved
     render(<ThemeButton />)
-    expect(within(screen.getByRole('button', { name: 'guide-sidebar.change-theme' })).getByTestId('tree')).toBeDefined()
-    expect(screen.queryByRole('menuitemradio', { checked: true })).toBeNull()
+    expect(within(screen.getByRole('button', { name: 'guide-sidebar.change-theme' })).getByTestId('moon')).toBeDefined()
+    expect(screen.getByRole('menuitemradio', { checked: true }).textContent).toBe('theme.dark')
   })
 })

@@ -1,5 +1,5 @@
 'use client'
-import { Check, Moon, Sun, TreePine } from 'lucide-react'
+import { Check, Moon, TreePine } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
 import clsx from 'clsx'
@@ -8,15 +8,14 @@ import { Button, Dropdown, Label } from '@heroui/react'
 import type { Selection } from '@heroui/react'
 
 const themes = [
-  { value: 'forest', icon: TreePine },
-  { value: 'light', icon: Sun },
+  { value: 'light', icon: TreePine },
   { value: 'dark', icon: Moon },
 ] as const
 
 function ThemeButtonInner() {
   const t = useTranslations()
   const { resolvedTheme, setTheme } = useTheme()
-  const CurrentIcon = themes.find((item) => item.value === resolvedTheme)?.icon ?? TreePine
+  const current = themes.find((item) => item.value === resolvedTheme) ?? themes[1]
 
   const handleSelect = (keys: Selection) => {
     const [theme] = keys
@@ -26,13 +25,13 @@ function ThemeButtonInner() {
   return (
     <Dropdown>
       <Button aria-label={t('guide-sidebar.change-theme')} variant="ghost" isIconOnly>
-        <CurrentIcon size={16} />
+        <current.icon size={16} />
       </Button>
       <Dropdown.Popover isNonModal>
         <Dropdown.Menu
           selectionMode="single"
           disallowEmptySelection
-          selectedKeys={new Set([resolvedTheme ?? ''])}
+          selectedKeys={new Set([current.value])}
           onSelectionChange={handleSelect}
         >
           <Dropdown.Section>
@@ -42,7 +41,7 @@ function ThemeButtonInner() {
                   {({ isSelected }) => (isSelected ? <Check className="text-accent" /> : null)}
                 </Dropdown.ItemIndicator>
                 <Icon size={16} />
-                <Label className={clsx(resolvedTheme === value && 'text-accent')}>{t(`theme.${value}`)}</Label>
+                <Label className={clsx(current.value === value && 'text-accent')}>{t(`theme.${value}`)}</Label>
               </Dropdown.Item>
             ))}
           </Dropdown.Section>

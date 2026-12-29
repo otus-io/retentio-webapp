@@ -1131,303 +1131,307 @@
 /* =========================================
    Dark Mode Overrides (.dark .markdown-body)
    ========================================= */
-:is(.dark, .forest) .markdown-body {
+.dark .markdown-body {
   color-scheme: dark;
   color: var(--foreground);
 }
 
-:is(.dark, .forest) .markdown-body a {
+.dark .markdown-body a {
   color: #4493f8;
 }
 
-:is(.dark, .forest) .markdown-body h1 {
+.dark .markdown-body h1 {
   border-bottom: 1px solid #3d444db3;
 }
 
-:is(.dark, .forest) .markdown-body mark {
+.dark .markdown-body mark {
   background-color: #bb800926;
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body hr {
+.dark .markdown-body hr {
   border-bottom: 1px solid #3d444db3;
   background-color: #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body ::placeholder {
+.dark .markdown-body ::placeholder {
   color: #9198a1;
 }
 
-:is(.dark, .forest) .markdown-body kbd {
+.dark .markdown-body kbd {
   color: #f0f6fc;
   background-color: #151b23;
 }
 
-:is(.dark, .forest) .markdown-body h2 {
+.dark .markdown-body h2 {
   border-bottom: 1px solid #3d444db3;
 }
 
-:is(.dark, .forest) .markdown-body h6 {
+.dark .markdown-body h6 {
   color: #9198a1;
 }
 
-:is(.dark, .forest) .markdown-body blockquote {
+.dark .markdown-body blockquote {
   color: #9198a1;
   border-left: .25em solid #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body table th,
-:is(.dark, .forest) .markdown-body table td {
+.dark .markdown-body table th,
+.dark .markdown-body table td {
   border: 1px solid #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body table tr {
+.dark .markdown-body table tr {
   background-color: #0d1117;
   border-top: 1px solid #3d444db3;
 }
 
-:is(.dark, .forest) .markdown-body table tr:nth-child(2n) {
+.dark .markdown-body table tr:nth-child(2n) {
   background-color: #151b23;
 }
 
-:is(.dark, .forest) .markdown-body span.frame>span {
+.dark .markdown-body span.frame>span {
   border: 1px solid #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body span.frame span span {
+.dark .markdown-body span.frame span span {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body code,
-:is(.dark, .forest) .markdown-body tt {
+.dark .markdown-body code,
+.dark .markdown-body tt {
   background-color: #656c7633;
 }
 
-:is(.dark, .forest) .markdown-body .highlight pre,
-:is(.dark, .forest) .markdown-body pre {
+.dark .markdown-body .highlight pre,
+.dark .markdown-body pre {
   color: #f0f6fc;
   background-color: #151b23;
 }
 
-:is(.dark, .forest) .markdown-body .csv-data .blob-num {
+.dark .markdown-body .csv-data .blob-num {
   background: #0d1117;
 }
 
-:is(.dark, .forest) .markdown-body .csv-data th {
+.dark .markdown-body .csv-data th {
   background: #151b23;
 }
 
-:is(.dark, .forest) .markdown-body .footnotes {
+.dark .markdown-body .footnotes {
   color: #9198a1;
   border-top: 1px solid #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body .footnotes li:target::before {
+.dark .markdown-body .footnotes li:target::before {
   border: 2px solid #1f6feb;
 }
 
-:is(.dark, .forest) .markdown-body .footnotes li:target {
+.dark .markdown-body .footnotes li:target {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body .pl-c {
+.dark .markdown-body .pl-c {
   color: #9198a1;
 }
 
-:is(.dark, .forest) .markdown-body .pl-c1,
-:is(.dark, .forest) .markdown-body .pl-s .pl-v {
+.dark .markdown-body .pl-c1,
+.dark .markdown-body .pl-s .pl-v {
   color: #79c0ff;
 }
 
-:is(.dark, .forest) .markdown-body .pl-e,
-:is(.dark, .forest) .markdown-body .pl-en {
+.dark .markdown-body .pl-e,
+.dark .markdown-body .pl-en {
   color: #d2a8ff;
 }
 
-:is(.dark, .forest) .markdown-body .pl-smi,
-:is(.dark, .forest) .markdown-body .pl-s .pl-s1 {
+.dark .markdown-body .pl-smi,
+.dark .markdown-body .pl-s .pl-s1 {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body .pl-ent {
+.dark .markdown-body .pl-ent {
   color: #7ee787;
 }
 
-:is(.dark, .forest) .markdown-body .pl-k {
+.dark .markdown-body .pl-k {
   color: #ff7b72;
 }
 
-:is(.dark, .forest) .markdown-body .pl-s,
-:is(.dark, .forest) .markdown-body .pl-pds,
-:is(.dark, .forest) .markdown-body .pl-s .pl-pse .pl-s1,
-:is(.dark, .forest) .markdown-body .pl-sr,
-:is(.dark, .forest) .markdown-body .pl-sr .pl-cce,
-:is(.dark, .forest) .markdown-body .pl-sr .pl-sre,
-:is(.dark, .forest) .markdown-body .pl-sr .pl-sra {
+.dark .markdown-body .pl-s,
+.dark .markdown-body .pl-pds,
+.dark .markdown-body .pl-s .pl-pse .pl-s1,
+.dark .markdown-body .pl-sr,
+.dark .markdown-body .pl-sr .pl-cce,
+.dark .markdown-body .pl-sr .pl-sre,
+.dark .markdown-body .pl-sr .pl-sra {
   color: #a5d6ff;
 }
 
-:is(.dark, .forest) .markdown-body .pl-v,
-:is(.dark, .forest) .markdown-body .pl-smw {
+.dark .markdown-body .pl-v,
+.dark .markdown-body .pl-smw {
   color: #ffa657;
 }
 
-:is(.dark, .forest) .markdown-body .pl-bu {
+.dark .markdown-body .pl-bu {
   color: #f85149;
 }
 
-:is(.dark, .forest) .markdown-body .pl-c2 {
+.dark .markdown-body .pl-c2 {
   color: #f0f6fc;
   background-color: #b62324;
 }
 
-:is(.dark, .forest) .markdown-body .pl-sr .pl-cce {
+.dark .markdown-body .pl-sr .pl-cce {
   color: #7ee787;
 }
 
-:is(.dark, .forest) .markdown-body .pl-ml {
+.dark .markdown-body .pl-ml {
   color: #f2cc60;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mh,
-:is(.dark, .forest) .markdown-body .pl-mh .pl-en,
-:is(.dark, .forest) .markdown-body .pl-ms {
+.dark .markdown-body .pl-mh,
+.dark .markdown-body .pl-mh .pl-en,
+.dark .markdown-body .pl-ms {
   color: #1f6feb;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mi {
+.dark .markdown-body .pl-mi {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mb {
+.dark .markdown-body .pl-mb {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body .pl-md {
+.dark .markdown-body .pl-md {
   color: #ffdcd7;
   background-color: #67060c;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mi1 {
+.dark .markdown-body .pl-mi1 {
   color: #aff5b4;
   background-color: #033a16;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mc {
+.dark .markdown-body .pl-mc {
   color: #ffdfb6;
   background-color: #5a1e02;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mi2 {
+.dark .markdown-body .pl-mi2 {
   color: #f0f6fc;
   background-color: #1158c7;
 }
 
-:is(.dark, .forest) .markdown-body .pl-mdr {
+.dark .markdown-body .pl-mdr {
   color: #d2a8ff;
 }
 
-:is(.dark, .forest) .markdown-body .pl-ba {
+.dark .markdown-body .pl-ba {
   color: #9198a1;
 }
 
-:is(.dark, .forest) .markdown-body .pl-sg {
+.dark .markdown-body .pl-sg {
   color: #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body .pl-corl {
+.dark .markdown-body .pl-corl {
   color: #a5d6ff;
 }
 
-:is(.dark, .forest) .markdown-body .absent {
+.dark .markdown-body .absent {
   color: #f85149;
 }
 
-:is(.dark, .forest) .markdown-body h1 .octicon-link,
-:is(.dark, .forest) .markdown-body h2 .octicon-link,
-:is(.dark, .forest) .markdown-body h3 .octicon-link,
-:is(.dark, .forest) .markdown-body h4 .octicon-link,
-:is(.dark, .forest) .markdown-body h5 .octicon-link,
-:is(.dark, .forest) .markdown-body h6 .octicon-link {
+.dark .markdown-body h1 .octicon-link,
+.dark .markdown-body h2 .octicon-link,
+.dark .markdown-body h3 .octicon-link,
+.dark .markdown-body h4 .octicon-link,
+.dark .markdown-body h5 .octicon-link,
+.dark .markdown-body h6 .octicon-link {
   color: #f0f6fc;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert {
+.dark .markdown-body .markdown-alert {
   border-left: .25em solid #3d444d;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-note {
+.dark .markdown-body .markdown-alert.markdown-alert-note {
   border-left-color: #1f6feb;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
+.dark .markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
   color: #4493f8;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-important {
+.dark .markdown-body .markdown-alert.markdown-alert-important {
   border-left-color: #8957e5;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
+.dark .markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
   color: #ab7df8;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-warning {
+.dark .markdown-body .markdown-alert.markdown-alert-warning {
   border-left-color: #9e6a03;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
+.dark .markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
   color: #d29922;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-tip {
+.dark .markdown-body .markdown-alert.markdown-alert-tip {
   border-left-color: #238636;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
+.dark .markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
   color: #3fb950;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-caution {
+.dark .markdown-body .markdown-alert.markdown-alert-caution {
   border-left-color: #da3633;
 }
 
-:is(.dark, .forest) .markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
+.dark .markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
   color: #f85149;
 }
 
-/* Forest: green in place of the dark theme's greys and blues. */
-.forest .markdown-body a {
+/* Both themes: the app's greens in place of GitHub's greys and blues. */
+:root .markdown-body {
+  color: var(--foreground);
+}
+
+:root .markdown-body a {
   color: var(--accent);
 }
 
-.forest .markdown-body h6,
-.forest .markdown-body blockquote,
-.forest .markdown-body .footnotes {
+:root .markdown-body h6,
+:root .markdown-body blockquote,
+:root .markdown-body .footnotes {
   color: var(--muted);
 }
 
-.forest .markdown-body h1,
-.forest .markdown-body h2,
-.forest .markdown-body hr,
-.forest .markdown-body blockquote,
-.forest .markdown-body table th,
-.forest .markdown-body table td,
-.forest .markdown-body table tr {
+:root .markdown-body h1,
+:root .markdown-body h2,
+:root .markdown-body hr,
+:root .markdown-body blockquote,
+:root .markdown-body table th,
+:root .markdown-body table td,
+:root .markdown-body table tr {
   border-color: var(--border);
 }
 
-.forest .markdown-body hr {
+:root .markdown-body hr {
   background-color: var(--border);
 }
 
-.forest .markdown-body table tr,
-.forest .markdown-body kbd,
-.forest .markdown-body pre,
-.forest .markdown-body .highlight pre {
+:root .markdown-body table tr,
+:root .markdown-body kbd,
+:root .markdown-body pre,
+:root .markdown-body .highlight pre {
   background-color: var(--surface);
 }
 
-.forest .markdown-body table tr:nth-child(2n) {
+:root .markdown-body table tr:nth-child(2n) {
   background-color: var(--surface-secondary);
 }

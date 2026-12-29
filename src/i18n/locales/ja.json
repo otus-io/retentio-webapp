@@ -13,9 +13,8 @@
     "memberSince": "登録日"
   },
   "theme": {
-    "light": "ライト",
-    "dark": "ダーク",
-    "forest": "フォレスト"
+    "light": "フォレスト",
+    "dark": "フォレスト（ダーク）"
   },
   "home": {
     "hero": {
