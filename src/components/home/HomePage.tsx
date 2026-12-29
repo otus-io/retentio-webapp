@@ -190,7 +190,7 @@ export default function HomePage() {
           {flow.map((item, i) => (
             <AnimatedSection key={item.key} delay={i * 120}>
               <div className="h-full flex flex-col gap-3 p-5 rounded-2xl border border-gray-200 dark:border-gray-700">
-                <div className="w-11 h-11 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
+                <div className="w-11 h-11 rounded-xl bg-surface-tertiary dark:bg-surface text-accent flex items-center justify-center">
                   <item.icon className="size-5" />
                 </div>
                 <h3 className="font-semibold">
@@ -214,7 +214,7 @@ export default function HomePage() {
           {features.map((feature, i) => (
             <AnimatedSection key={feature.key} delay={i * 150}>
               <div className="h-full text-center p-5 rounded-2xl border border-gray-200 dark:border-gray-700 hover:-translate-y-2 hover:shadow-lg transition-all duration-300">
-                <div className="w-12 h-12 rounded-xl bg-accent text-accent-foreground flex items-center justify-center mx-auto mb-3">
+                <div className="w-12 h-12 rounded-xl bg-surface-tertiary dark:bg-surface text-accent flex items-center justify-center mx-auto mb-3">
                   <feature.icon className="size-6" />
                 </div>
                 <h3 className="text-lg font-semibold mb-2">

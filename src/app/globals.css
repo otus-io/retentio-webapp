@@ -33,6 +33,8 @@
 
   --field-background: #e4f1e8;
   --field-foreground: var(--foreground);
+  --field-border: #5e7468;
+  --field-border-width: 1px;
   --segment: #ffffff;
   --segment-foreground: var(--foreground);
   --border: #b3c9bc;
@@ -75,13 +77,17 @@
   --accent-soft-foreground: #cfe8d9;
   --danger: #ffb09c;
   --danger-foreground: #4a1206;
+  --danger-soft-foreground: #ffdacf;
   --warning: #e3d08a;
   --warning-foreground: #2b2408;
+  --warning-soft-foreground: #f0e3b0;
   --success: #8fd9b6;
   --success-foreground: #0b2a1c;
+  --success-soft-foreground: #c4f0d9;
 
   --field-background: #1e4032;
   --field-foreground: var(--foreground);
+  --field-border: #86a392;
   --segment: #3a6654;
   --segment-foreground: var(--foreground);
   --border: #4f7a68;
