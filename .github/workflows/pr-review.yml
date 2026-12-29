@@ -274,7 +274,8 @@ jobs:
             });
             const live = current.body || '';
             const notes = live.match(notesPattern)?.[0] || '';
-            const useNarrative = narrative && isUnwritten(live);
+            // Any edit counts, also a heading or an unchecked box.
+            const useNarrative = narrative && authorText(live).trim() === authorText(prBody).trim();
             if (narrative && !useNarrative) console.log('PR body was written meanwhile, keeping it');
             const body = upsertDiffSize(
               useNarrative ? [narrative, notes].filter(Boolean).join('\n\n') : live
