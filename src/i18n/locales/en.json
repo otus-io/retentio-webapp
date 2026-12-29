@@ -522,7 +522,9 @@
     "skip": "Skip",
     "edit": "Edit cards",
     "verify-next": "Verify & next",
-    "verify-finish": "Verify & finish"
+    "verify-finish": "Verify & finish",
+    "flag-recheck": "Flag for recheck",
+    "flag-recheck-done": "Card is back in Quality Check"
   },
   "deck-menu": {
     "delete-deck": "Delete Deck",

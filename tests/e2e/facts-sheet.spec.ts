@@ -128,7 +128,7 @@ test.describe('Facts sheet', () => {
 
   test('right-clicking cells of a row one after another opens one menu at the pointer each time', async ({ page }) => {
     await gotoSeededDeckFacts(page, 'SheetMenu', 5)
-    const fieldItems = ['Copy', 'Paste', 'Attachment', 'Tags', 'Delete']
+    const fieldItems = ['Copy', 'Paste', 'Attachment', 'Tags', 'Flag for recheck', 'Delete']
     const steps = [
       { cell: factCell(page, 1, 0), items: fieldItems, focused: 'f1' },
       { cell: factCell(page, 1, 1), items: fieldItems, focused: 'b1' },

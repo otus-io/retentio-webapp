@@ -3,6 +3,7 @@
 import type { Fact } from '@/modules/facts/facts.schema'
 import type { FactQuality, QualityEntries, QualityStats } from '@/modules/quality/quality.schema'
 import {
+  flagFactForRecheckService,
   getQaFactService,
   getQualityStatsService,
   getUnverifiedFactIdsService,
@@ -40,6 +41,12 @@ export async function getQaFactAction(
 
 export async function putFactQualityAction(deckId: string, factId: string, entries: QualityEntries): Promise<ActionState> {
   const res = await putFactQualityService(deckId, factId, entries)
+  return res.success ? { success: true } : { success: false, error: res.message }
+}
+
+/** 作者标记词条需重新检查：退回 QA 列表 */
+export async function flagFactForRecheckAction(deckId: string, factId: string): Promise<ActionState> {
+  const res = await flagFactForRecheckService(deckId, factId)
   return res.success ? { success: true } : { success: false, error: res.message }
 }
 

@@ -11,12 +11,13 @@ import FactsMediaModal from '@/components/facts/FactsMediaModal'
 import type { MediaType } from '@/hooks/useFactsCellAttachments'
 import { rawSymbol } from '@/components/facts/token'
 import { useTranslations } from 'next-intl'
-import { showFailToast } from '@/lib/ui'
+import { showFailToast, showSuccessToast } from '@/lib/ui'
 import { textKey } from '@/utils/string'
 import { factContribution, sendFactEdits, sendToAuthor } from '@/modules/contributions/auto-send'
 import { previewFromEntries } from '@/modules/contributions/pending-contributions'
 import LayoutPage from '@/components/layout/LayoutPage'
 import { addFactsAction, deleteFactAction } from '@/modules/facts/facts.action'
+import { flagFactForRecheckAction } from '@/modules/quality/quality.action'
 import AppTooltip from '@/components/app/AppTooltip'
 import AppLink from '@/components/app/AppLink'
 import AppButton from '@/components/app/AppButton'
@@ -673,6 +674,13 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
     }
     // The fact actions are offered only on a fact's row.
     const fact = cellMenu.fact!
+    if (action === 'flag') {
+      flagFactForRecheckAction(deck.id, fact.id).then((res) => {
+        if (res.success) showSuccessToast(tRef.current('qa.flag-recheck-done'))
+        else showFailToast(res.error)
+      }).catch(showFailToast)
+      return
+    }
     actionChosenRef.current = true
     setMenuFact(fact)
     menuCellRef.current = { rowIndex: cellMenu.rowIndex, column: Number(cellMenu.fieldKey.slice(3)) }
@@ -693,7 +701,7 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
       setDeleteFacts(facts)
       setIsDeleteOpen(true)
     }
-  }, [cellMenu, factsIn])
+  }, [cellMenu, deck.id, factsIn])
 
   const handleCellMenuClose = useCallback(() => {
     const actionChosen = actionChosenRef.current
@@ -851,6 +859,7 @@ export default function FactsGridPage({ facts, total: initialTotal, deck }: Fact
         position={cellMenu && { x: cellMenu.x, y: cellMenu.y }}
         rowMenu={cellMenu?.rowMenu}
         factActions={Boolean(cellMenu?.fact)}
+        canFlag={!deck.source_deck_id}
         onAction={handleCellMenuAction}
         onClose={handleCellMenuClose}
       />

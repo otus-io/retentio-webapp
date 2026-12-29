@@ -12,6 +12,8 @@ const push = vi.fn()
 const getDeckSharingStatusAction = vi.hoisted(() => vi.fn(async () => null as unknown))
 const submitReport = vi.fn()
 const toast = vi.fn()
+const failToast = vi.fn()
+const flagFact = vi.fn()
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
@@ -24,7 +26,13 @@ vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingSta
 vi.mock('@/modules/contributions/contributions.action', () => ({
   submitReportContributionAction: (...a: unknown[]) => submitReport(...a),
 }))
-vi.mock('@/lib/ui', () => ({ showSuccessToast: (m: string) => toast(m) }))
+vi.mock('@/lib/ui', () => ({
+  showSuccessToast: (m: string) => toast(m),
+  showFailToast: (m: string) => failToast(m),
+}))
+vi.mock('@/modules/quality/quality.action', () => ({
+  flagFactForRecheckAction: (...a: unknown[]) => flagFact(...a),
+}))
 vi.mock('@/components/app/AppButton', async () => ({ default: (await import('../../helpers/heroui')).AppButtonMock }))
 vi.mock('@/components/app/AppSelect', async () => ({ default: (await import('../../helpers/heroui')).AppSelectMock }))
 vi.mock('@/components/app/AppTextarea', () => ({
@@ -416,11 +424,31 @@ describe('StudySession', () => {
     expect(screen.queryByText('hello')).toBeNull()
   })
 
+  it('lets the author flag the current fact for a recheck', async () => {
+    actions.getNextCardAction.mockResolvedValue(withCard())
+    flagFact.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false, error: 'offline' })
+    render(<StudySession deck={deck} tags={tags} />)
+    await screen.findByText('hola')
+    const statusLoads = getDeckSharingStatusAction.mock.calls.length
+    fireEvent.click(screen.getByText('flag-recheck'))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('qa.flag-recheck-done'))
+    expect(flagFact).toHaveBeenCalledWith('d1', 'f1')
+    fireEvent.click(screen.getByText('flag-recheck'))
+    await waitFor(() => expect(failToast).toHaveBeenCalledWith('offline'))
+    expect(getDeckSharingStatusAction.mock.calls.length).toBe(statusLoads + 1)
+    const lost = new Error('no connection')
+    flagFact.mockRejectedValueOnce(lost)
+    fireEvent.click(screen.getByText('flag-recheck'))
+    await waitFor(() => expect(failToast).toHaveBeenCalledWith(lost))
+    expect(actions.getNextCardAction).toHaveBeenCalledTimes(1)
+  })
+
   it('lets importers report an issue on the current fact', async () => {
     actions.getNextCardAction.mockResolvedValue(withCard())
     submitReport.mockResolvedValue({ success: true })
     render(<StudySession deck={{ ...deck, source_deck_id: 'src' } as Deck} tags={tags} />)
     await screen.findByText('hola')
+    expect(screen.queryByText('flag-recheck')).toBeNull()
     fireEvent.click(screen.getByText('report-issue'))
     expect(screen.getByRole('dialog')).toBeTruthy()
     await act(async () => {

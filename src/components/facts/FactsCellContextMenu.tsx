@@ -1,10 +1,10 @@
 'use client'
 
 import { Dropdown, Label } from '@heroui/react'
-import { ClipboardPaste, Copy, Paperclip, Tag, Trash2 } from 'lucide-react'
+import { ClipboardPaste, Copy, Flag, Paperclip, Tag, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-export type FactsCellMenuAction = 'copy' | 'paste' | 'attachment' | 'tag' | 'delete'
+export type FactsCellMenuAction = 'copy' | 'paste' | 'attachment' | 'tag' | 'flag' | 'delete'
 
 interface FactsCellContextMenuProps {
   /** Viewport point to open at; null keeps the menu closed. */
@@ -13,6 +13,8 @@ interface FactsCellContextMenuProps {
   rowMenu?: boolean
   /** The row holds a fact: offer the fact actions (attachment, tags, delete) as well as copy and paste. */
   factActions?: boolean
+  /** The user wrote the deck: offer to flag the fact for another quality check. */
+  canFlag?: boolean
   onAction: (action: FactsCellMenuAction) => void
   onClose: () => void
 }
@@ -22,6 +24,7 @@ export default function FactsCellContextMenu({
   position,
   rowMenu = false,
   factActions = true,
+  canFlag = false,
   onAction,
   onClose,
 }: FactsCellContextMenuProps) {
@@ -68,6 +71,14 @@ export default function FactsCellContextMenu({
               <div className="flex items-center gap-1">
                 <Tag className="size-3.5 text-muted" />
                 <Label>{t('term.tags')}</Label>
+              </div>
+            </Dropdown.Item>
+          )}
+          {factActions && canFlag && !rowMenu && (
+            <Dropdown.Item id="flag" textValue="flag">
+              <div className="flex items-center gap-1">
+                <Flag className="size-3.5 text-muted" />
+                <Label>{t('qa.flag-recheck')}</Label>
               </div>
             </Dropdown.Item>
           )}

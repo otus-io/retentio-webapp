@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as factsApi from '@/api/facts'
 import * as qualityApi from '@/api/quality'
 import {
+  flagFactForRecheckService,
   getQaFactService,
   getQualityStatsService,
   getUnverifiedFactIdsService,
@@ -16,6 +17,7 @@ vi.mock('@/api/quality', () => ({
   getQualityStats: vi.fn(),
   getFactQuality: vi.fn(),
   putFactQuality: vi.fn(),
+  deleteFactSignOffs: vi.fn(),
   submitQaReview: vi.fn(),
 }))
 
@@ -32,6 +34,7 @@ describe('quality service', () => {
     ['getUnverifiedFactIdsService', () => getUnverifiedFactIdsService('d1', [0]), qualityApi.getFactIds, ['d1', [0]]],
     ['getQualityStatsService', () => getQualityStatsService('d1'), qualityApi.getQualityStats, ['d1']],
     ['putFactQualityService', () => putFactQualityService('d1', 'f1', {}), qualityApi.putFactQuality, ['d1', 'f1', { entries: {} }]],
+    ['flagFactForRecheckService', () => flagFactForRecheckService('d1', 'f1'), qualityApi.deleteFactSignOffs, ['d1', 'f1']],
     ['submitQaReviewService', () => submitQaReviewService('i1'), qualityApi.submitQaReview, ['i1']],
   ] as const)('%s wraps success and failure', async (_, call, api, args) => {
     vi.mocked(api).mockResolvedValueOnce(ok as never)

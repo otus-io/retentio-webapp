@@ -16,7 +16,7 @@ import StudyDueProgress from '@/components/study/StudyDueProgress'
 import StudyFlipCard from '@/components/study/StudyFlipCard'
 import StudyEditFactModal from '@/components/study/StudyEditFactModal'
 import StudyReportModal from '@/components/study/StudyReportModal'
-import { showSuccessToast } from '@/lib/ui'
+import { showFailToast, showSuccessToast } from '@/lib/ui'
 import {
   deleteCardAction,
   getNextCardAction,
@@ -28,6 +28,7 @@ import { getDeckSharingStatusAction } from '@/modules/deck-sharing/deck-sharing.
 import type { DeckSharingStatus } from '@/modules/deck-sharing/deck-sharing.schema'
 import { computeIntervalRange, type IntervalRange, type StudyCard } from '@/modules/cards/cards.schema'
 import type { Deck } from '@/modules/decks/decks.schema'
+import { flagFactForRecheckAction } from '@/modules/quality/quality.action'
 import type { Tag } from '@/modules/tags/tags.schema'
 import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
@@ -148,7 +149,19 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), true)
   }
 
-  const handleMenu = (cardId: string) => (key: Key) => {
+  const flagForRecheck = async (factId: string) => {
+    try {
+      const res = await flagFactForRecheckAction(deck.id, factId)
+      if (!res.success) return showFailToast(res.error)
+      showSuccessToast(tRoot('qa.flag-recheck-done'))
+      // Flagging can close the last open QA request.
+      setSharingStale((n) => n + 1)
+    } catch (e) {
+      showFailToast(e)
+    }
+  }
+
+  const handleMenu = (cardId: string, factId: string) => (key: Key) => {
     switch (key) {
       case 'hide':
         submit(() => hideCardAction({ deckId: deck.id, cardId }), false)
@@ -158,6 +171,9 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
         break
       case 'report':
         setIsReportOpen(true)
+        break
+      case 'flag':
+        flagForRecheck(factId)
         break
       case 'delete':
         setDeleteCardId(cardId)
@@ -252,7 +268,13 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
                   revealed={revealed}
                   onFlip={() => setRevealed((r) => !r)}
                   label={t('flip-card')}
-                  menu={<StudyCardMenu isDisabled={isPending} imported={imported} onAction={handleMenu(card.id)} />}
+                  menu={(
+                    <StudyCardMenu
+                      isDisabled={isPending}
+                      imported={imported}
+                      onAction={handleMenu(card.id, card.fact_id)}
+                    />
+                  )}
                   front={(
                     <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />
                   )}

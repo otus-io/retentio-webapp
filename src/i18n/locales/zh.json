@@ -522,7 +522,9 @@
     "skip": "跳过",
     "edit": "编辑卡片",
     "verify-next": "核验并继续",
-    "verify-finish": "核验并完成"
+    "verify-finish": "核验并完成",
+    "flag-recheck": "标记需重新检查",
+    "flag-recheck-done": "卡片已重新加入质量检查"
   },
   "deck-menu": {
     "delete-deck": "删除卡组",
