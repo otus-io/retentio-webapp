@@ -223,9 +223,15 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     if (seq === loadSeq.current) setPostponePreview(offered)
   }
 
+  const isDialogOpen = isEditOpen || isReportOpen
+  /** Time away of a return that is not handled yet, because a dialog was open. */
+  const skippedAwayMs = useRef<number | null>(null)
   const handleReturn = useEffectEvent((awayMs: number) => {
-    // Replacing the card would close the dialog and lose what the user typed.
-    if (isEditOpen || isReportOpen) return
+    // Replacing the card would close the dialog and lose what the user typed, so this waits until it is closed.
+    if (isDialogOpen) {
+      skippedAwayMs.current = Math.max(skippedAwayMs.current ?? 0, awayMs)
+      return
+    }
     if (mode !== 'due') {
       if (awayMs >= STUDY_MORE_AWAY_MS) startStudy(tagId)
       return
@@ -248,6 +254,12 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [])
+  useEffect(() => {
+    const awayMs = skippedAwayMs.current
+    if (isDialogOpen || awayMs === null) return
+    skippedAwayMs.current = null
+    handleReturn(awayMs)
+  }, [isDialogOpen])
 
   // What is new on this deck, as on the mobile deck screen; refreshed whenever a sheet closes or a fact is saved.
   useEffect(() => {

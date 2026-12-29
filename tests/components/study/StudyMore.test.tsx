@@ -334,15 +334,16 @@ describe('studying more', () => {
     expect(modes()).toEqual(['due', 'ahead', 'due'])
   })
 
-  it('keeps the card while its fact is being edited', async () => {
+  it('keeps the card while its fact is being edited, and returns to the due cards after', async () => {
     await open([nothingDue(), served('a'), served('b')])
     await click('keep-reviewing')
     await click('edit-fact')
     await leaveFor(12 * HOUR * 1000)
     expect(screen.getByText('close-editor')).toBeTruthy()
     expect(modes()).toEqual(['due', 'ahead'])
+    // A short switch afterwards does not hide the long one.
+    await leaveFor(1000)
     await click('close-editor')
-    await leaveFor(12 * HOUR * 1000)
     expect(modes()).toEqual(['due', 'ahead', 'due'])
   })
 
