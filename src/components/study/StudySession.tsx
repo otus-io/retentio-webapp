@@ -47,7 +47,6 @@ import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 
@@ -68,10 +67,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const t = useTranslations('study')
   const tRoot = useTranslations()
   const imported = !!deck.source_deck_id
-  const router = useRouter()
   const postpone = usePostponeOffer(deck.id)
   const [tagId, setTagId] = useState<string>(ALL_TAGS)
-  const [isTagOpen, setIsTagOpen] = useState(false)
   const [mode, setMode] = useState<StudyMode>('due')
   /** Unseen cards the user chose to learn, and how many of them are reviewed. */
   const [batch, setBatch] = useState({ size: 0, reviewed: 0 })
@@ -377,8 +374,6 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               items={tagItems}
               value={tagId}
               isDisabled={isPending}
-              isOpen={isTagOpen}
-              onOpenChange={setIsTagOpen}
               onChange={(key) => changeTag(String(key ?? ALL_TAGS))}
             />
           )}
@@ -435,11 +430,6 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
             onContinue={() => startStudy(tagId)}
             onReview={(next) => startStudy(tagId, next)}
             onLearn={(count) => startStudy(tagId, 'unseen', count)}
-            onChooseTag={() => {
-              // The list opens at once; tags added since the page loaded follow.
-              setIsTagOpen(true)
-              router.refresh()
-            }}
             onStudyDeck={() => changeTag(ALL_TAGS)}
           />
         )}
