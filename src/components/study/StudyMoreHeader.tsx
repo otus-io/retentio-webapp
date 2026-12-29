@@ -22,7 +22,7 @@ export default function StudyMoreHeader({ mode, reviewed, size, isPending, onSto
       {mode === 'unseen' && (
         <div className="h-1.5 overflow-hidden rounded-full bg-default">
           <div
-            className="h-full rounded-full bg-accent transition-[width]"
+            className="h-full rounded-full bg-progress transition-[width]"
             style={{ width: `${reviewed / size * 100}%` }}
           />
         </div>

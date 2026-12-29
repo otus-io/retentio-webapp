@@ -158,7 +158,7 @@ export default function StatisticsPanel({
                           <span className="w-10 text-muted">{weekdayLabel(index)}</span>
                           <div className="h-3 flex-1 overflow-hidden rounded-full bg-border/50">
                             <div
-                              className="h-full rounded-full bg-accent"
+                              className="h-full rounded-full bg-progress"
                               style={{ width: `${(summary.weekdays[index] / maxWeekday) * 100}%` }}
                             />
                           </div>
@@ -172,7 +172,7 @@ export default function StatisticsPanel({
                           <Tooltip key={d.day} delay={0}>
                             <Tooltip.Trigger className="flex h-full flex-1 items-end">
                               <div
-                                className="w-full rounded-t-sm bg-accent"
+                                className="w-full rounded-t-sm bg-progress"
                                 style={{ height: `${(d.count / maxDay) * 100}%`, minHeight: d.count ? 2 : 0 }}
                               />
                             </Tooltip.Trigger>

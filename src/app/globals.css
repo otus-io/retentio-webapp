@@ -30,6 +30,8 @@
   --warning-foreground: #ffffff;
   --success: #166534;
   --success-foreground: #ffffff;
+  /* Progress and statistics bars: `verified` in the mobile app */
+  --progress: #15803d;
 
   --field-background: #e4f1e8;
   --field-foreground: var(--foreground);
@@ -53,6 +55,7 @@
 
 @theme inline {
   --container-content: 75rem;
+  --color-progress: var(--progress);
 
    /* Border Radius */
   --radius: 0.125rem;
@@ -84,6 +87,7 @@
   --success: #8fd9b6;
   --success-foreground: #0b2a1c;
   --success-soft-foreground: #c4f0d9;
+  --progress: #4ade80;
 
   --field-background: #1e4032;
   --field-foreground: var(--foreground);

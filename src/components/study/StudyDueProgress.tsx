@@ -10,7 +10,7 @@ export default function StudyDueProgress({ cleared, target }: { cleared: number,
   return (
     <div className="flex flex-col gap-1.5">
       <div className="h-1.5 overflow-hidden rounded-full bg-default">
-        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-progress transition-[width]" style={{ width: `${percent}%` }} />
       </div>
       <div className="flex justify-between text-xs text-muted">
         <span>{t('todays-due')}</span>
