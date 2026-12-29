@@ -25,6 +25,7 @@ import { showFailToast, showSuccessToast, showWarningToast } from '@/lib/ui'
 import {
   deleteCardAction,
   getNextCardAction,
+  getStudyTagsAction,
   hideCardAction,
   type NextCardResult,
   reviewCardAction,
@@ -47,7 +48,6 @@ import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
-import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 
@@ -64,12 +64,13 @@ interface StudySessionProps {
   tags: Tag[]
 }
 
-export default function StudySession({ deck, tags }: StudySessionProps) {
+export default function StudySession({ deck, tags: initialTags }: StudySessionProps) {
   const t = useTranslations('study')
   const tRoot = useTranslations()
   const imported = !!deck.source_deck_id
-  const router = useRouter()
   const postpone = usePostponeOffer(deck.id)
+  const [loadedTags, setLoadedTags] = useState<Tag[] | null>(null)
+  const tags = loadedTags ?? initialTags
   const [tagId, setTagId] = useState<string>(ALL_TAGS)
   const [mode, setMode] = useState<StudyMode>('due')
   /** Unseen cards the user chose to learn, and how many of them are reviewed. */
@@ -185,6 +186,12 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
     setDueTarget(null)
     setStudied(0)
     load(filter, nextMode)
+  }
+
+  /** The list opens at once; tags added since the page loaded follow. A failed request keeps the known ones. */
+  const refreshTags = async () => {
+    const fresh = await getStudyTagsAction(deck.id).catch(() => [])
+    if (fresh.length > 0) setLoadedTags(fresh)
   }
 
   const changeTag = (filter: string) => {
@@ -377,8 +384,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               value={tagId}
               isDisabled={isPending}
               onOpenChange={(isOpen) => {
-                // The list opens at once; tags added since the page loaded follow.
-                if (isOpen) router.refresh()
+                if (isOpen) refreshTags()
               }}
               onChange={(key) => changeTag(String(key ?? ALL_TAGS))}
             />
