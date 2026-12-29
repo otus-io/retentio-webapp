@@ -2,9 +2,8 @@
 
 @import "@heroui/styles"; 
 
-@custom-variant dark (&:is(.dark *));
-
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* By class: until React runs, an old saved `forest` has the `dark` class but keeps `forest` as data-theme. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ======================== Custom Theme start ======================== */
 
