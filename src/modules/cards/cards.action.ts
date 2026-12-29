@@ -10,7 +10,7 @@ import {
   postponeReviewsService,
   reviewCardService,
 } from '@/modules/cards/cards.service'
-import { parsePostponePreview, type PostponePreview, type PostponeReviewsDTO } from '@/modules/cards/postpone'
+import type { PostponePreview, PostponeReviewsDTO } from '@/modules/cards/postpone'
 
 interface CardPayload {
   deckId: string
@@ -42,7 +42,7 @@ export async function getNextCardAction(
 /** 推迟复习的预览；请求失败时返回 null（只是不显示提示） */
 export async function getPostponePreviewAction(deckId: string): Promise<PostponePreview | null> {
   const res = await getPostponePreviewService(deckId)
-  return res.success ? parsePostponePreview(res.data) : null
+  return res.success ? res.data : null
 }
 
 /** `conflict`: the preview no longer fits the deck. `failed`: the server may still have applied the request. */

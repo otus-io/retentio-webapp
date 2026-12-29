@@ -1,6 +1,6 @@
 import { getPostponePreviewAction, type PostponeOutcome, postponeReviewsAction } from '@/modules/cards/cards.action'
 import type { NextCardMeta } from '@/modules/cards/cards.schema'
-import { isPostponeApplied, isPostponeBreak, type PostponePreview } from '@/modules/cards/postpone'
+import { isPostponeApplied, isPostponeBreak, parsePostponePreview, type PostponePreview } from '@/modules/cards/postpone'
 import { isLoggedToday, localDay, logToday } from '@/lib/daily-log'
 import { useRef } from 'react'
 
@@ -20,14 +20,19 @@ export function usePostponeOffer(deckId: string) {
   const offerPending = useRef(false)
   /** Previews requested so far; one that is no longer the latest changes nothing. */
   const previewSeq = useRef(0)
-  /** The postpone refused last, which may have been applied before, e.g. when its response was lost. */
-  const refused = useRef<{ preview: PostponePreview, steps: number } | null>(null)
-  /** A request failed without telling whether it was applied. */
-  const unconfirmed = useRef(false)
+  /** Requests that may have been applied, e.g. when a response was lost. The next preview tells. */
+  const unconfirmed = useRef<{ preview: PostponePreview, steps: number }[]>([])
 
   function recordAnswer() {
-    unconfirmed.current = false
+    unconfirmed.current = []
     logToday('postpone-answered', deckId)
+  }
+
+  /** Whether `after` shows that one of the unconfirmed requests was applied; settles them all. */
+  function wasApplied(after: PostponePreview): boolean {
+    const sent = unconfirmed.current
+    unconfirmed.current = []
+    return sent.some((s) => isPostponeApplied(s.preview, s.steps, after))
   }
 
   /** The preview to prompt with, or null. Any error only skips the prompt. */
@@ -35,15 +40,15 @@ export function usePostponeOffer(deckId: string) {
     offerPending.current = false
     if (isLoggedToday('postpone-answered', deckId)) return null
     const seq = ++previewSeq.current
-    const preview = await getPostponePreviewAction(deckId).catch(() => null)
+    const loaded = await getPostponePreviewAction(deckId).catch(() => null)
     if (seq !== previewSeq.current) return null
+    if (loaded && wasApplied(loaded)) {
+      recordAnswer()
+      return null
+    }
+    const preview = loaded && parsePostponePreview(loaded)
     offerPending.current = preview === null
-    const last = refused.current
-    if (!preview || !last) return preview
-    refused.current = null
-    if (!isPostponeApplied(last.preview, last.steps, preview)) return preview
-    recordAnswer()
-    return null
+    return preview
   }
 
   return {
@@ -62,7 +67,7 @@ export function usePostponeOffer(deckId: string) {
       loadedAt.current = nowSec()
       if (isPostponeBreak(latestReview.current, nowSec())) breakCheckedOn.current = localDay()
       if (meta.postpone_suggested) return loadPreview()
-      refused.current = null
+      unconfirmed.current = []
       return null
     },
 
@@ -80,20 +85,23 @@ export function usePostponeOffer(deckId: string) {
     },
 
     async apply(preview: PostponePreview, steps: number): Promise<PostponeOutcome> {
-      const outcome = await postponeReviewsAction(deckId, {
+      let outcome = await postponeReviewsAction(deckId, {
         steps,
         latest_review: preview.latest_review ?? undefined,
         queue_start: preview.queue_start ?? undefined,
       }).catch(() => 'failed' as const)
+      if (outcome !== 'applied') unconfirmed.current.push({ preview, steps })
+      if (outcome === 'conflict') {
+        const after = await getPostponePreviewAction(deckId).catch(() => null)
+        if (after && wasApplied(after)) outcome = 'applied'
+      }
       if (outcome === 'applied') recordAnswer()
-      if (outcome === 'conflict') refused.current = { preview, steps }
-      if (outcome === 'failed') unconfirmed.current = true
       return outcome
     },
 
     /** Returns true when an earlier request may have moved the cards, so they must be loaded again. */
     decline(): boolean {
-      const isOutdated = unconfirmed.current
+      const isOutdated = unconfirmed.current.length > 0
       recordAnswer()
       return isOutdated
     },

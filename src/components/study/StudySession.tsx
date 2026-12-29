@@ -21,7 +21,7 @@ import StudyMoreHeader from '@/components/study/StudyMoreHeader'
 import StudyReportModal from '@/components/study/StudyReportModal'
 import { usePostponeOffer } from '@/hooks/usePostponeOffer'
 import { isLoggedToday, logToday } from '@/lib/daily-log'
-import { showFailToast, showSuccessToast } from '@/lib/ui'
+import { showFailToast, showSuccessToast, showWarningToast } from '@/lib/ui'
 import {
   deleteCardAction,
   getNextCardAction,
@@ -300,8 +300,13 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const applyPostpone = (preview: PostponePreview, steps: number) => {
     setError(null)
     startTransition(async () => {
-      if (await postpone.apply(preview, steps) === 'failed') setError(t('postpone-failed'))
-      else startStudy(tagId)
+      const outcome = await postpone.apply(preview, steps)
+      if (outcome === 'failed') {
+        setError(t('postpone-failed'))
+        return
+      }
+      if (outcome === 'conflict') showWarningToast(t('postpone-conflict'))
+      startStudy(tagId)
     })
   }
 

@@ -482,6 +482,7 @@
     "postpone-whole-deck": "「{tag}」だけでなく、デッキ全体が対象です。",
     "postpone-encouragement": "少しずつ、続けていきましょう。",
     "postpone-apply": "{count, plural, =0{すべて後日に回す} other{今日は # 枚復習}}",
+    "postpone-conflict": "その間にデッキが変更されました。最新の復習予定を表示しています。",
     "postpone-failed": "カードを後日に回せませんでした。もう一度お試しください。",
     "done-title": "「{name}」は全部終わりました",
     "done-goal": "今日の目標を達成しました！",

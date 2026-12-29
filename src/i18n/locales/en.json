@@ -488,6 +488,7 @@
     "postpone-whole-deck": "This changes the whole deck, not just {tag}.",
     "postpone-encouragement": "Start small and keep going.",
     "postpone-apply": "{count, plural, =0{Move all to later} other{Review # today}}",
+    "postpone-conflict": "Your deck changed in the meantime. This is the updated schedule.",
     "postpone-failed": "Couldn't move your cards. Try again.",
     "done-title": "All caught up in {name}",
     "done-goal": "You've completed your daily goal!",

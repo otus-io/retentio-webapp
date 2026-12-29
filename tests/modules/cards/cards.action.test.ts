@@ -59,7 +59,7 @@ describe('cards actions', () => {
     expect(await getNextCardAction('d1', 'due')).toEqual({ success: false, error: 'Deck not found' })
   })
 
-  it('getPostponePreviewAction returns a preview worth showing, otherwise null', async () => {
+  it('getPostponePreviewAction returns the preview, or null after an error', async () => {
     const option = (due: number) => ({ due_reviews: due, due_new: 0, oldest_due_days: 1 })
     const preview = { break_steps: 1, options: [option(9), option(3)] }
     services.getPostponePreviewService.mockResolvedValueOnce({ success: true, data: preview })

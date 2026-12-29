@@ -10,6 +10,7 @@ const actions = vi.hoisted(() => ({
   getPostponePreviewAction: vi.fn(),
   postponeReviewsAction: vi.fn(),
 }))
+const toast = vi.hoisted(() => ({ warning: vi.fn() }))
 const refresh = vi.fn()
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
@@ -22,6 +23,7 @@ vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
 }))
 vi.mock('@/modules/cards/cards.action', () => actions)
+vi.mock('@/lib/ui', () => ({ showFailToast: vi.fn(), showSuccessToast: vi.fn(), showWarningToast: toast.warning }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction: async () => null }))
 vi.mock('@/modules/quality/quality.action', () => ({ flagFactForRecheckAction: vi.fn() }))
 vi.mock('@/components/app/AppButton', async () => ({ default: (await import('../../helpers/heroui')).AppButtonMock }))
@@ -432,13 +434,98 @@ describe('postpone prompt', () => {
   it('offers a new preview after a conflict', async () => {
     actions.getPostponePreviewAction
       .mockResolvedValueOnce(preview)
-      .mockResolvedValueOnce({ ...preview, break_steps: 6 })
+      .mockResolvedValue({ ...preview, break_steps: 6 })
     actions.postponeReviewsAction.mockResolvedValue('conflict')
     await open([served('a', suggested), served('b', suggested)])
     await click('postpone-apply:{"count":20}')
     // The new preview starts at its own break.
     expect(screen.getByTestId('postpone-due').textContent).toBe('30')
     expect(screen.queryByText('front b')).toBeNull()
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith('postpone-conflict')
+  })
+
+  it.each([['is not suggested any more', preview], ['has nothing left to choose', null]])(
+    'says so when a postpone is refused and another %s', async (_, after) => {
+      actions.getPostponePreviewAction.mockResolvedValueOnce(preview).mockResolvedValue(after)
+      actions.postponeReviewsAction.mockResolvedValue('conflict')
+      await open([served('a', suggested), served('b')])
+      await click('postpone-apply:{"count":20}')
+      expect(screen.getByText('front b')).toBeTruthy()
+      expect(toast.warning).toHaveBeenCalledExactlyOnceWith('postpone-conflict')
+    },
+  )
+
+  it('closes quietly when a retry with other steps finds the first try applied', async () => {
+    actions.getPostponePreviewAction.mockResolvedValueOnce(preview)
+    actions.postponeReviewsAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('conflict')
+    await open([served('a', suggested), served('b')])
+    await click('postpone-apply:{"count":20}')
+    const [, first] = actions.postponeReviewsAction.mock.calls[0]
+    actions.getPostponePreviewAction.mockResolvedValue({
+      ...preview, latest_review: preview.latest_review! + first.steps * 12 * HOUR,
+    })
+    fireEvent.change(screen.getByLabelText('postpone-slider'), { target: { value: '7' } })
+    await act(async () => fireEvent.click(screen.getByText(/^postpone-apply/)))
+    expect(actions.postponeReviewsAction.mock.calls[1][1].steps).not.toBe(first.steps)
+    expect(screen.getByText('front b')).toBeTruthy()
+    expect(toast.warning).not.toHaveBeenCalled()
+  })
+
+  it('does not take a refused retry for applied when the deck cannot be checked', async () => {
+    actions.getPostponePreviewAction.mockResolvedValueOnce(preview).mockRejectedValue(new Error('offline'))
+    actions.postponeReviewsAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('conflict')
+    await open([served('a', suggested), served('b')])
+    await click('postpone-apply:{"count":20}')
+    await click('postpone-apply:{"count":20}')
+    expect(screen.getByText('front b')).toBeTruthy()
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith('postpone-conflict')
+  })
+
+  it('does not offer a postpone again that a later preview shows as applied', async () => {
+    actions.getPostponePreviewAction.mockResolvedValueOnce(preview).mockRejectedValueOnce(new Error('offline'))
+    actions.postponeReviewsAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('conflict')
+    await open([served('a', suggested), served('b', suggested)])
+    await click('postpone-apply:{"count":20}')
+    const [, first] = actions.postponeReviewsAction.mock.calls[0]
+    actions.getPostponePreviewAction.mockResolvedValue({
+      ...preview, latest_review: preview.latest_review! + first.steps * 12 * HOUR,
+    })
+    await click('postpone-apply:{"count":20}')
+    expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(3)
+    expect(screen.getByText('front b')).toBeTruthy()
+    expect(screen.queryByText('postpone-heading')).toBeNull()
+  })
+
+  it('closes quietly when the postpone was applied and nothing is left to choose', async () => {
+    actions.getPostponePreviewAction.mockResolvedValueOnce(preview)
+    actions.postponeReviewsAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('conflict')
+    await open([served('a', suggested), served('b')])
+    await click('postpone-apply:{"count":20}')
+    const [, { steps }] = actions.postponeReviewsAction.mock.calls[0]
+    actions.getPostponePreviewAction.mockResolvedValue({
+      ...preview,
+      latest_review: preview.latest_review! + steps * 12 * HOUR,
+      break_steps: 0,
+      max_steps: 0,
+      options: [preview.options[steps]],
+    })
+    await click('postpone-apply:{"count":20}')
+    expect(screen.getByText('front b')).toBeTruthy()
+    expect(toast.warning).not.toHaveBeenCalled()
+  })
+
+  it('does not take a later break for an earlier refused postpone', async () => {
+    const before = { ...preview, queue_start: null }
+    actions.getPostponePreviewAction.mockResolvedValueOnce(before).mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ ...before, latest_review: nowSec, options: before.options.slice(4).concat(before.options.slice(5)) })
+    actions.postponeReviewsAction.mockResolvedValue('conflict')
+    await open([served('a', suggested), served('b'), served('c', suggested)])
+    fireEvent.change(screen.getByLabelText('postpone-slider'), { target: { value: '0' } })
+    await act(async () => fireEvent.click(screen.getByText(/^postpone-apply/)))
+    expect(actions.postponeReviewsAction.mock.calls[0][1].steps).toBe(8)
+    expect(screen.getByText('front b')).toBeTruthy()
+    await leaveFor(4 * DAY * 1000)
+    expect(screen.getByText('postpone-heading')).toBeTruthy()
   })
 
   it('closes after a conflict when the postpone had been applied before', async () => {
@@ -449,6 +536,7 @@ describe('postpone prompt', () => {
     await open([served('a', suggested), served('b', suggested)])
     await click('postpone-apply:{"count":20}')
     expect(screen.getByText('front b')).toBeTruthy()
+    expect(toast.warning).not.toHaveBeenCalled()
   })
 
   it('tries a failed preview again on return, unless a card was answered', async () => {
