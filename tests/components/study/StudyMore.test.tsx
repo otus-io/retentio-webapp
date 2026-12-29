@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const actions = vi.hoisted(() => ({
   getNextCardAction: vi.fn(),
+  getStudyTagsAction: vi.fn(),
   reviewCardAction: vi.fn(),
   hideCardAction: vi.fn(),
   deleteCardAction: vi.fn(),
@@ -11,30 +12,18 @@ const actions = vi.hoisted(() => ({
   postponeReviewsAction: vi.fn(),
 }))
 const toast = vi.hoisted(() => ({ warning: vi.fn() }))
-const refresh = vi.fn()
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key,
   useFormatter: () => ({ number: (v: number, o: { unit: string }) => `${v} ${o.unit}` }),
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
-vi.mock('next/link', () => ({
-  default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
-}))
 vi.mock('@/modules/cards/cards.action', () => actions)
 vi.mock('@/lib/ui', () => ({ showFailToast: vi.fn(), showSuccessToast: vi.fn(), showWarningToast: toast.warning }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction: async () => null }))
 vi.mock('@/modules/quality/quality.action', () => ({ flagFactForRecheckAction: vi.fn() }))
 vi.mock('@/components/app/AppButton', async () => ({ default: (await import('../../helpers/heroui')).AppButtonMock }))
-vi.mock('@/components/app/AppSelect', async () => {
-  const { AppSelectMock } = await import('../../helpers/heroui')
-  return {
-    default: (props: Record<string, unknown>) => (
-      <div data-testid="tag-select" data-open={String(props.isOpen)}><AppSelectMock {...props} /></div>
-    ),
-  }
-})
+vi.mock('@/components/app/AppSelect', async () => ({ default: (await import('../../helpers/heroui')).AppSelectMock }))
 vi.mock('@/components/app/AppError', () => ({
   default: ({ error }: { error?: string | null }) => (error ? <div data-testid="error">{error}</div> : null),
 }))
@@ -170,9 +159,7 @@ describe('done screen', () => {
     expect(screen.getByText('done-next-card:{"duration":"8 minute"}')).toBeTruthy()
     expect(screen.getByText('keep-reviewing')).toBeTruthy()
     expect(screen.queryByText('review-again')).toBeNull()
-    expect(screen.queryByText('choose-tag')).toBeNull()
     expect(screen.queryByText(/^done-all-seen/)).toBeNull()
-    expect(screen.getByText('finish').getAttribute('href')).toBe('/decks')
     const slider = screen.getByLabelText('learn-title') as HTMLInputElement
     expect([slider.min, slider.value, slider.max]).toEqual(['1', '10', '20'])
     expect(slider.getAttribute('aria-valuetext')).toBe('batch-progress:{"count":10,"total":20}')
@@ -195,6 +182,8 @@ describe('done screen', () => {
     expect(screen.queryByText('continue')).toBeNull()
     await pass(2000)
     expect(screen.queryByText('keep-reviewing')).toBeNull()
+    expect(screen.queryByText(/^done-title/)).toBeNull()
+    expect(screen.getByText('done-card-due:{"name":"Spanish"}')).toBeTruthy()
     await click('continue')
     expect(screen.getByText('front a')).toBeTruthy()
   })
@@ -216,6 +205,15 @@ describe('done screen', () => {
     expect(screen.getByText('review-again')).toBeTruthy()
   })
 
+  it.each([
+    ['another round', { ahead: 0 }, 'review-again', 'secondary', 'primary'],
+    ['reviewing ahead', {}, 'keep-reviewing', 'primary', 'secondary'],
+  ])('weighs learning against %s', async (_, more, review, reviewVariant, learnVariant) => {
+    await open([nothingDue(more)])
+    expect(screen.getByText(review).dataset.variant).toBe(reviewVariant)
+    expect(screen.getByText('learn-button:{"count":10}').dataset.variant).toBe(learnVariant)
+  })
+
   it('makes learning the main choice when there is nothing to review', async () => {
     await open([nothingDue({ ahead: 0, seen: 0 })])
     expect(screen.queryByText('review-again')).toBeNull()
@@ -223,14 +221,30 @@ describe('done screen', () => {
     expect(screen.getByText('learn-button:{"count":10}')).toBeTruthy()
   })
 
-  it('opens the tag list and leads to the rest of the deck', async () => {
+  it('refreshes the tags when the filter opens', async () => {
+    await open([nothingDue()])
+    const openFilter = async () => {
+      const filter = screen.getByRole('combobox')
+      fireEvent.focus(filter)
+      fireEvent.blur(filter)
+      await flush()
+    }
+    actions.getStudyTagsAction.mockResolvedValueOnce([{ id: 't2', name: 'Chapter 4', description: '' }])
+    await openFilter()
+    expect(actions.getStudyTagsAction).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Chapter 4')).toBeTruthy()
+
+    // A failed request keeps the known tags.
+    actions.getStudyTagsAction.mockResolvedValueOnce([])
+    await openFilter()
+    actions.getStudyTagsAction.mockRejectedValueOnce(new Error('offline'))
+    await openFilter()
+    expect(screen.getByText('Chapter 4')).toBeTruthy()
+  })
+
+  it('leads from a tag to the rest of the deck', async () => {
     await open([served('a'), nothingDue({ deck_due: 45 }), served('b')], 't1')
     expect(screen.getByText('done-title:{"name":"Chapter 3"}')).toBeTruthy()
-    await click('choose-tag')
-    expect(screen.getByTestId('tag-select').dataset.open).toBe('true')
-    expect(refresh).toHaveBeenCalled()
-    await pickTag('t1')
-    expect(actions.getNextCardAction).toHaveBeenCalledTimes(2)
     await click('rest-due:{"count":45}')
     expect(actions.getNextCardAction).toHaveBeenLastCalledWith('d1', 'due', undefined)
   })

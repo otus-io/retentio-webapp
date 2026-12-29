@@ -1,7 +1,6 @@
 'use client'
 
 import AppButton from '@/components/app/AppButton'
-import { AppButtonLink } from '@/components/app/AppButtonLink'
 import StudyConfetti from '@/components/study/StudyConfetti'
 import StudyCountSlider from '@/components/study/StudyCountSlider'
 import { countdownToUnit, type StudyMore } from '@/modules/cards/cards.schema'
@@ -31,13 +30,12 @@ interface StudyDoneScreenProps {
   onContinue: () => void
   onReview: (mode: 'ahead' | 'again') => void
   onLearn: (count: number) => void
-  onChooseTag: () => void
   onStudyDeck: () => void
 }
 
 /** Shown when no card is due: what the user can study next. */
 export default function StudyDoneScreen({
-  done, name, rate, hasTag, onContinue, onReview, onLearn, onChooseTag, onStudyDeck,
+  done, name, rate, hasTag, onContinue, onReview, onLearn, onStudyDeck,
 }: StudyDoneScreenProps) {
   const t = useTranslations('study')
   const formatter = useFormatter()
@@ -50,10 +48,13 @@ export default function StudyDoneScreen({
   }, [])
 
   const secondsLeft = Math.max(0, Math.ceil((nextDueAt - now) / 1000))
+  const canContinue = isCardDue || secondsLeft === 0
   const countdown = countdownToUnit(secondsLeft)
   const maxLearn = Math.min(rate, more.unseen)
   const learnCount = Math.min(count, maxLearn)
   const reviewMode = more.ahead > 0 ? 'ahead' : more.seen > 0 ? 'again' : null
+  // Unseen cards are worth more than another round of the same ones.
+  const isLearnPrimary = maxLearn > 0 && more.ahead === 0
   let rest: string | null = null
   if (hasTag && more.deck_due > 0) rest = t('rest-due', { count: more.deck_due })
   else if (hasTag && more.unseen === 0 && more.deck_unseen > 0) rest = t('rest-unseen', { count: more.deck_unseen })
@@ -61,11 +62,11 @@ export default function StudyDoneScreen({
   return (
     <Card className="relative items-center gap-4 px-6 py-10 text-center">
       <CircleCheckBig className="size-12 text-accent" />
-      <h2 className="text-xl font-semibold">{t('done-title', { name })}</h2>
-      {isCelebrated && <p role="status" className="font-medium">{t('done-goal')}</p>}
-      {more.unseen === 0 && <p className="font-medium">{t('done-all-seen', { name })}</p>}
+      <h2 className="font-semibold">{t(canContinue ? 'done-card-due' : 'done-title', { name })}</h2>
+      {isCelebrated && <p role="status" className="text-sm">{t('done-goal')}</p>}
+      {more.unseen === 0 && <p className="text-sm">{t('done-all-seen', { name })}</p>}
       {/* The counts are out of date once a card is due. */}
-      {isCardDue || secondsLeft === 0
+      {canContinue
         ? <AppButton onPress={onContinue}>{t('continue')}</AppButton>
         : (
           <div className="flex w-full max-w-md flex-col items-stretch gap-3">
@@ -77,7 +78,11 @@ export default function StudyDoneScreen({
               })}
             </p>
             {reviewMode && (
-              <AppButton fullWidth onPress={() => onReview(reviewMode)}>
+              <AppButton
+                fullWidth
+                variant={isLearnPrimary ? 'secondary' : 'primary'}
+                onPress={() => onReview(reviewMode)}
+              >
                 {t(reviewMode === 'ahead' ? 'keep-reviewing' : 'review-again')}
               </AppButton>
             )}
@@ -96,22 +101,17 @@ export default function StudyDoneScreen({
                       onChange={setCount}
                       ends={[1, maxLearn]}
                     />
-                    <p className="text-sm text-muted">{t('learn-note')}</p>
                   </>
                 )}
                 <AppButton
                   fullWidth
-                  variant={reviewMode ? 'secondary' : 'primary'}
+                  variant={isLearnPrimary ? 'primary' : 'secondary'}
                   onPress={() => onLearn(learnCount)}
                 >
                   {t('learn-button', { count: learnCount })}
                 </AppButton>
               </div>
             )}
-            {hasTag && (
-              <AppButton fullWidth variant="secondary" onPress={onChooseTag}>{t('choose-tag')}</AppButton>
-            )}
-            <AppButtonLink href="/decks" fullWidth variant="ghost">{t('finish')}</AppButtonLink>
             {rest && (
               <AppButton fullWidth variant="ghost" onPress={onStudyDeck}>
                 {rest}

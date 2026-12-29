@@ -3,7 +3,7 @@
 import { formatPercent } from '@/utils/format'
 import { useTranslations } from 'next-intl'
 
-/** Today's due bar: cards cleared against the session's starting due count, like the mobile app. */
+/** Due cards bar: cards cleared against the session's starting due count, like the mobile app. */
 export default function StudyDueProgress({ cleared, target }: { cleared: number, target: number }) {
   const t = useTranslations('study')
   const percent = target > 0 ? Math.min(cleared / target, 1) * 100 : 100

@@ -6,11 +6,13 @@ import {
   getCardStatsService,
   getNextCardService,
   getPostponePreviewService,
+  getStudyTagsService,
   hideCardService,
   postponeReviewsService,
   reviewCardService,
 } from '@/modules/cards/cards.service'
 import type { PostponePreview, PostponeReviewsDTO } from '@/modules/cards/postpone'
+import type { Tag } from '@/modules/tags/tags.schema'
 
 interface CardPayload {
   deckId: string
@@ -37,6 +39,14 @@ export async function getNextCardAction(
   // With nothing to serve, the API sends `card: []` rather than leaving it out.
   const served = Array.isArray(card.data.card) ? { ...card.data, card: undefined } : card.data
   return { success: true, data: { card: served, stats: stats.success ? stats.data.stats : null, meta: card.meta } }
+}
+
+/** Tags to filter a study session by. The filter is optional, so a failed request gives none. */
+export async function getStudyTagsAction(deckId: string): Promise<Tag[]> {
+  const res = await getStudyTagsService(deckId)
+  const tags = res.success ? [...res.data.tags ?? []] : []
+  // Natural order, so "Chapter 2" comes before "Chapter 10".
+  return tags.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
 }
 
 /** 推迟复习的预览；请求失败时返回 null（只是不显示提示） */
