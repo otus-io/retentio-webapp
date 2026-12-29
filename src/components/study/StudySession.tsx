@@ -224,6 +224,8 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   }
 
   const handleReturn = useEffectEvent((awayMs: number) => {
+    // Replacing the card would close the dialog and lose what the user typed.
+    if (isEditOpen || isReportOpen) return
     if (mode !== 'due') {
       if (awayMs >= STUDY_MORE_AWAY_MS) startStudy(tagId)
       return

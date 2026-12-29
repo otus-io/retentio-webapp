@@ -40,7 +40,11 @@ vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { chi
 vi.mock('@/components/decks/DecksAction', () => ({ default: () => null }))
 vi.mock('@/components/decks/DeckBadges', () => ({ default: () => null }))
 vi.mock('@/components/decks/DeckSharingSheet', () => ({ default: () => null }))
-vi.mock('@/components/study/StudyEditFactModal', () => ({ default: () => null }))
+vi.mock('@/components/study/StudyEditFactModal', () => ({
+  default: ({ setIsOpen }: { setIsOpen: (v: boolean) => void }) => (
+    <button type="button" onClick={() => setIsOpen(false)}>close-editor</button>
+  ),
+}))
 vi.mock('@/components/study/StudyReportModal', () => ({ default: () => null }))
 
 import StudySession from '@/components/study/StudySession'
@@ -326,6 +330,18 @@ describe('studying more', () => {
     await click('keep-reviewing')
     await leaveFor(12 * HOUR * 1000 - 1)
     expect(modes()).toEqual(['due', 'ahead'])
+    await leaveFor(12 * HOUR * 1000)
+    expect(modes()).toEqual(['due', 'ahead', 'due'])
+  })
+
+  it('keeps the card while its fact is being edited', async () => {
+    await open([nothingDue(), served('a'), served('b')])
+    await click('keep-reviewing')
+    await click('edit-fact')
+    await leaveFor(12 * HOUR * 1000)
+    expect(screen.getByText('close-editor')).toBeTruthy()
+    expect(modes()).toEqual(['due', 'ahead'])
+    await click('close-editor')
     await leaveFor(12 * HOUR * 1000)
     expect(modes()).toEqual(['due', 'ahead', 'due'])
   })
