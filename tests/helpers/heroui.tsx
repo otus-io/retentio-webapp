@@ -139,13 +139,15 @@ export function AppButtonMock({ children, onPress, isDisabled, isPending, icon: 
   )
 }
 
-export function AppSelectMock({ items, value, onChange, label, isDisabled }: Props) {
+export function AppSelectMock({ items, value, onChange, onOpenChange, label, isDisabled }: Props) {
   return (
     <label>
       {label as ReactNode}
       <select
         value={value as string}
         disabled={!!isDisabled}
+        onFocus={() => (onOpenChange as ((v: boolean) => void) | undefined)?.(true)}
+        onBlur={() => (onOpenChange as ((v: boolean) => void) | undefined)?.(false)}
         onChange={(e) => (onChange as (v: string | null) => void)(e.target.value || null)}
       >
         {(items as { id: string, name: string }[]).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}

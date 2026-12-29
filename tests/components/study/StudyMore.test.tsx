@@ -11,12 +11,14 @@ const actions = vi.hoisted(() => ({
   postponeReviewsAction: vi.fn(),
 }))
 const toast = vi.hoisted(() => ({ warning: vi.fn() }))
+const refresh = vi.fn()
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) => values ? `${key}:${JSON.stringify(values)}` : key,
   useFormatter: () => ({ number: (v: number, o: { unit: string }) => `${v} ${o.unit}` }),
 }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('@/modules/cards/cards.action', () => actions)
 vi.mock('@/lib/ui', () => ({ showFailToast: vi.fn(), showSuccessToast: vi.fn(), showWarningToast: toast.warning }))
 vi.mock('@/modules/deck-sharing/deck-sharing.action', () => ({ getDeckSharingStatusAction: async () => null }))
@@ -218,6 +220,15 @@ describe('done screen', () => {
     expect(screen.queryByText('review-again')).toBeNull()
     expect(screen.queryByText('keep-reviewing')).toBeNull()
     expect(screen.getByText('learn-button:{"count":10}')).toBeTruthy()
+  })
+
+  it('refreshes the tags when the filter opens', async () => {
+    await open([nothingDue()])
+    const filter = screen.getByRole('combobox')
+    expect(refresh).not.toHaveBeenCalled()
+    fireEvent.focus(filter)
+    fireEvent.blur(filter)
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
   it('leads from a tag to the rest of the deck', async () => {

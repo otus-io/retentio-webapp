@@ -47,6 +47,7 @@ import { Card, Spinner } from '@heroui/react'
 import { PartyPopper } from 'lucide-react'
 import clsx from 'clsx'
 import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from 'react'
 
@@ -67,6 +68,7 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
   const t = useTranslations('study')
   const tRoot = useTranslations()
   const imported = !!deck.source_deck_id
+  const router = useRouter()
   const postpone = usePostponeOffer(deck.id)
   const [tagId, setTagId] = useState<string>(ALL_TAGS)
   const [mode, setMode] = useState<StudyMode>('due')
@@ -374,6 +376,10 @@ export default function StudySession({ deck, tags }: StudySessionProps) {
               items={tagItems}
               value={tagId}
               isDisabled={isPending}
+              onOpenChange={(isOpen) => {
+                // The list opens at once; tags added since the page loaded follow.
+                if (isOpen) router.refresh()
+              }}
               onChange={(key) => changeTag(String(key ?? ALL_TAGS))}
             />
           )}
