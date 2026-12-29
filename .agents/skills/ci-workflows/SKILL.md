@@ -10,7 +10,7 @@ description: CI/CD workflow conventions for GitHub Actions in retentio-webapp. U
 | File | Trigger | Purpose |
 |------|---------|---------|
 | `build-test-deploy-webapp.yml` | Push/PR to `main`, manual dispatch | `pnpm lint:ci`, `pnpm test`, `pnpm build`, Playwright e2e; deploy to Canada and China after CI on push to `main` or manual run (`deploy` input) |
-| `pr-review.yml` | PR opened/sync | PR description auto-fill, Claude Code review |
+| `pr-review.yml` | PR opened/sync | PR description auto-fill and code review by GPT, or by Claude when GPT does not finish; needs `GPT_API_KEY` and `ANTHROPIC_API_KEY` |
 
 ## CI requirements
 
