@@ -1,53 +1,25 @@
 'use client'
-import { Check, Moon, TreePine } from 'lucide-react'
+import { Moon, TreePine } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
-import clsx from 'clsx'
 import ClientOnly from '@/components/app/ClientOnly'
-import { Button, Dropdown, Label } from '@heroui/react'
-import type { Selection } from '@heroui/react'
-
-const themes = [
-  { value: 'light', icon: TreePine },
-  { value: 'dark', icon: Moon },
-] as const
+import { Button } from '@heroui/react'
 
 function ThemeButtonInner() {
   const t = useTranslations()
   const { resolvedTheme, setTheme } = useTheme()
-  const current = themes.find((item) => item.value === resolvedTheme) ?? themes[1]
-
-  const handleSelect = (keys: Selection) => {
-    const [theme] = keys
-    if (theme) setTheme(`${theme}`)
-  }
+  const isLight = resolvedTheme === 'light'
+  const Icon = isLight ? TreePine : Moon
 
   return (
-    <Dropdown>
-      <Button aria-label={t('guide-sidebar.change-theme')} variant="ghost" isIconOnly>
-        <current.icon size={16} />
-      </Button>
-      <Dropdown.Popover isNonModal>
-        <Dropdown.Menu
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={new Set([current.value])}
-          onSelectionChange={handleSelect}
-        >
-          <Dropdown.Section>
-            {themes.map(({ value, icon: Icon }) => (
-              <Dropdown.Item id={value} textValue={t(`theme.${value}`)} key={value}>
-                <Dropdown.ItemIndicator>
-                  {({ isSelected }) => (isSelected ? <Check className="text-accent" /> : null)}
-                </Dropdown.ItemIndicator>
-                <Icon size={16} />
-                <Label className={clsx(current.value === value && 'text-accent')}>{t(`theme.${value}`)}</Label>
-              </Dropdown.Item>
-            ))}
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+    <Button
+      aria-label={`${t('guide-sidebar.change-theme')} (${t(isLight ? 'theme.light' : 'theme.dark')})`}
+      variant="ghost"
+      isIconOnly
+      onPress={() => setTheme(isLight ? 'dark' : 'light')}
+    >
+      <Icon size={16} />
+    </Button>
   )
 }
 
