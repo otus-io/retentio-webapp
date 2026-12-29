@@ -99,13 +99,11 @@ const starts = [
     icon: Download,
     key: 'import',
     href: '/decks/shared',
-    gradient: 'from-indigo-100 to-indigo-200 dark:from-indigo-950 dark:to-indigo-900',
   },
   {
     icon: SquarePlus,
     key: 'create',
     href: '/guide/get-started/create-your-deck',
-    gradient: 'from-emerald-100 to-emerald-200 dark:from-emerald-950 dark:to-emerald-900',
   },
 ] as const
 
@@ -121,7 +119,7 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="overflow-hidden bg-linear-to-br from-blue-50 via-indigo-50 to-blue-100 dark:bg-(--hero) dark:bg-none px-6 md:px-12">
+      <section className="overflow-hidden bg-(--hero) px-6 md:px-12">
         <div className="max-w-content mx-auto w-full grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-6 md:gap-10 items-center py-6">
           <div className="animate-[fade-in-left_0.8s_ease-out_both]">
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold leading-tight text-balance mb-4">
@@ -244,18 +242,17 @@ export default function HomePage() {
                 href={start.href}
                 className={clsx(
                   'h-full flex flex-col items-center text-center gap-3 p-6 md:p-8 rounded-2xl bg-linear-to-br',
-                  'forest:from-surface forest:to-surface-tertiary hover:-translate-y-1 hover:shadow-lg transition-all',
-                  start.gradient,
+                  'from-surface to-surface-tertiary hover:-translate-y-1 hover:shadow-lg transition-all',
                 )}
               >
-                <start.icon className="size-12 forest:text-accent" />
+                <start.icon className="size-12 text-accent" />
                 <h3 className="text-2xl font-semibold">
                   {t(`home.howItWorks.${start.key}.title` as 'home.howItWorks.import.title')}
                 </h3>
                 <p className="leading-relaxed max-w-sm">
                   {t(`home.howItWorks.${start.key}.description` as 'home.howItWorks.import.description')}
                 </p>
-                <span className="mt-auto pt-2 inline-flex items-center gap-1 font-semibold forest:text-accent">
+                <span className="mt-auto pt-2 inline-flex items-center gap-1 font-semibold text-accent">
                   {t(`home.howItWorks.${start.key}.link` as 'home.howItWorks.import.link')}
                   <ArrowRight className="size-4" />
                 </span>

@@ -16,16 +16,16 @@ describe('AppProvider', () => {
     render(<AppProvider>content</AppProvider>)
   }
 
-  it('defaults to the Forest theme', () => {
-    renderWithSavedTheme(null)
+  it.each([
+    ['no saved theme', null, 'dark'],
+    ['a saved Forest', 'light', 'light'],
+    ['a saved Forest Dark', 'dark', 'dark'],
+    ['Forest Dark saved under its old name', 'forest', 'dark'],
+  ])('applies the right theme for %s', (_, saved, applied) => {
+    renderWithSavedTheme(saved)
     expect(screen.getByText('content')).toBeDefined()
-    expect(document.documentElement.classList.contains('forest')).toBe(true)
-    expect(document.documentElement.dataset.theme).toBe('forest')
-  })
-
-  it('keeps a theme the user already chose', () => {
-    renderWithSavedTheme('light')
-    expect(document.documentElement.classList.contains('light')).toBe(true)
-    expect(document.documentElement.classList.contains('forest')).toBe(false)
+    expect(document.documentElement.className).toBe(applied)
+    expect(document.documentElement.dataset.theme).toBe(applied)
+    expect(document.documentElement.style.colorScheme).toBe(applied)
   })
 })

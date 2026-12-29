@@ -13,9 +13,8 @@
     "memberSince": "Member Since"
   },
   "theme": {
-    "light": "Light",
-    "dark": "Dark",
-    "forest": "Forest"
+    "light": "Forest",
+    "dark": "Forest Dark"
   },
   "home": {
     "hero": {

@@ -10,10 +10,10 @@ interface DashboardProps {
 }
 
 const stats = [
-  { key: 'totalDecks' as const, value: 12, icon: Layers, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10' },
-  { key: 'totalCards' as const, value: 348, icon: SquareStack, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
-  { key: 'dueToday' as const, value: 24, icon: Clock, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10' },
-  { key: 'streak' as const, value: 7, icon: Flame, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10' },
+  { key: 'totalDecks' as const, value: 12, icon: Layers },
+  { key: 'totalCards' as const, value: 348, icon: SquareStack },
+  { key: 'dueToday' as const, value: 24, icon: Clock },
+  { key: 'streak' as const, value: 7, icon: Flame },
 ]
 
 const recentDecks = [
@@ -21,13 +21,6 @@ const recentDecks = [
   { name: 'Spanish Verbs', cards: 85, due: 12 },
   { name: 'Medical Terminology', cards: 200, due: 4 },
   { name: 'History Dates', cards: 43, due: 0 },
-]
-
-const gradients = [
-  'from-indigo-100 to-indigo-200 dark:from-indigo-950 dark:to-indigo-900',
-  'from-emerald-100 to-emerald-200 dark:from-emerald-950 dark:to-emerald-900',
-  'from-pink-100 to-pink-200 dark:from-pink-950 dark:to-pink-900',
-  'from-amber-100 to-amber-200 dark:from-amber-950 dark:to-amber-900',
 ]
 
 export default async function Dashboard({ user }: DashboardProps) {
@@ -48,8 +41,8 @@ export default async function Dashboard({ user }: DashboardProps) {
           <Card key={stat.key}>
             <Card.Content>
               <div className="flex items-center gap-3 py-1">
-                <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 ${stat.bg} forest:bg-accent/10`}>
-                  <stat.icon className={`size-6 ${stat.color} forest:text-accent`} />
+                <div className="size-12 rounded-xl flex items-center justify-center shrink-0 bg-accent/10">
+                  <stat.icon className="size-6 text-accent" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold leading-tight">{stat.value}</p>
@@ -70,8 +63,7 @@ export default async function Dashboard({ user }: DashboardProps) {
               <div
                 className={clsx(
                   'w-full aspect-video rounded-xl mb-3 bg-linear-to-br flex items-center justify-center',
-                  'forest:from-surface-secondary forest:to-surface-tertiary forest:text-accent',
-                  gradients[idx],
+                  'from-surface-secondary to-surface-tertiary text-accent',
                 )}
               >
                 <Layers className="size-10 opacity-60" />

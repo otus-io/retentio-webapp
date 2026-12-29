@@ -13,9 +13,8 @@
     "memberSince": "注册时间"
   },
   "theme": {
-    "light": "明亮",
-    "dark": "暗黑",
-    "forest": "森林"
+    "light": "森林",
+    "dark": "森林（深色）"
   },
   "home": {
     "hero": {
