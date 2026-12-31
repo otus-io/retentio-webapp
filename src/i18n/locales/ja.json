@@ -492,6 +492,8 @@
     "continue": "続ける",
     "keep-reviewing": "復習を続ける",
     "review-again": "もう一度復習する",
+    "review-again-all": "{count} 枚すべてを一通り復習しました",
+    "review-again-progress": "{total} 枚中 {count} 枚を確認",
     "learn-title": "新規カードを学習",
     "learn-button": "新規カードを {count} 枚学習",
     "batch-progress": "{count}/{total}",

@@ -634,3 +634,52 @@ describe('postpone prompt', () => {
     expect(screen.getByText('front b')).toBeTruthy()
   })
 })
+
+describe('review again count', () => {
+  const count = (reviewed: number, total: number) => `review-again-progress:${JSON.stringify({ count: reviewed, total })}`
+  const unseen = (id: string) => {
+    const response = served(id)
+    response.data.card.card = { ...card(id), last_review: nowSec - 1, due_date: nowSec }
+    return response
+  }
+  async function reviewAgain(seen: number, ...responses: unknown[]) {
+    await open([nothingDue({ unseen: 0, ahead: 0, seen }), ...responses])
+    await click('review-again')
+  }
+  async function remove(item: 'hide-card' | 'delete-card') {
+    fireEvent.click(screen.getByRole('button', { name: item }))
+    await flush()
+    if (item === 'delete-card') {
+      fireEvent.click(screen.getAllByRole('button', { name: item }).at(-1) as HTMLElement)
+      await flush()
+    }
+  }
+
+  it('counts each card once, and says when all have come up', async () => {
+    await reviewAgain(2, served('a'), served('a'), served('b'), served('a'))
+    expect(screen.getByText(count(0, 2))).toBeTruthy()
+    await answer()
+    await answer()
+    expect(screen.getByText(count(1, 2))).toBeTruthy()
+    await answer()
+    expect(screen.getByText('review-again-all:{"count":2}')).toBeTruthy()
+    expect(screen.queryByText(/^review-again-progress/)).toBeNull()
+  })
+
+  it('adds a card never reviewed to the total, and starts over on the next round', async () => {
+    await reviewAgain(2, unseen('u'), served('a'), nothingDue({ unseen: 0, ahead: 0, seen: 2 }), served('b'))
+    await answer()
+    expect(screen.getByText(count(1, 3))).toBeTruthy()
+    await click('stop')
+    await click('review-again')
+    expect(screen.getByText(count(0, 2))).toBeTruthy()
+  })
+
+  it.each(['hide-card', 'delete-card'] as const)('takes a card off the count on %s', async (item) => {
+    actions.deleteCardAction.mockResolvedValue({ success: true })
+    await reviewAgain(3, served('a'), served('a'), served('b'))
+    await answer()
+    await remove(item)
+    expect(screen.getByText(count(0, 2))).toBeTruthy()
+  })
+})

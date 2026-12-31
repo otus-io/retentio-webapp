@@ -73,7 +73,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
   const tags = loadedTags ?? initialTags
   const [tagId, setTagId] = useState<string>(ALL_TAGS)
   const [mode, setMode] = useState<StudyMode>('due')
-  /** Unseen cards the user chose to learn, and how many of them are reviewed. */
+  /** Cards to learn (`unseen`) or all seen ones (`again`), and how many of them are reviewed. */
   const [batch, setBatch] = useState({ size: 0, reviewed: 0 })
   const [done, setDone] = useState<StudyDone | null>(null)
   const [postponePreview, setPostponePreview] = useState<PostponePreview | null>(null)
@@ -81,6 +81,8 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
   const loadSeq = useRef(0)
   /** A due card was reviewed since the user last went to the due cards. */
   const hasReviewedDue = useRef(false)
+  /** Cards reviewed since `again` was chosen. */
+  const reviewedAgain = useRef(new Set<string>())
   const [result, setResult] = useState<NextCardResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [revealed, setRevealed] = useState(false)
@@ -97,7 +99,8 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
   /** Due count when the session started; progress is measured against it, as in the mobile app. */
   const [dueTarget, setDueTarget] = useState<number | null>(null)
   const [isPending, startTransition] = useTransition()
-  const [deleteCardId, setDeleteCardId] = useState<string | null>(null)
+  /** The card as it was shown when deleting it was asked for, which a reload may replace. */
+  const [deleteCard, setDeleteCard] = useState<StudyCard | null>(null)
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [sheet, setSheet] = useState<DeckSheetKind | null>(null)
@@ -175,6 +178,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
   /** Every change of mode or tag drops the cards on hand and starts new counts. */
   function startStudy(filter: string, nextMode: StudyMode = 'due', size = 0) {
     hasReviewedDue.current = false
+    reviewedAgain.current.clear()
     postpone.requestOffer()
     setMode(nextMode)
     setBatch({ size, reviewed: 0 })
@@ -275,7 +279,20 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
     return () => { live = false }
   }, [deck.id, sheet, sharingStale])
 
-  const submit = (mutate: () => Promise<ActionState>, countAsStudied: boolean) => {
+  /** Counts each card once. A card never reviewed was not in the total, so reviewing it adds it. */
+  const countAgain = (changed: StudyCard, isRemoved: boolean) => {
+    const wasUnseen = changed.due_date - changed.last_review === 1
+    if (isRemoved) reviewedAgain.current.delete(changed.id)
+    else reviewedAgain.current.add(changed.id)
+    let change = 0
+    if (wasUnseen && !isRemoved) change = 1
+    if (!wasUnseen && isRemoved) change = -1
+    const reviewed = reviewedAgain.current.size
+    setBatch((prev) => ({ size: prev.size + change, reviewed }))
+  }
+
+  /** `changed` is the card a successful `mutate` reviews, or with `isRemoved` hides or deletes. */
+  const submit = (mutate: () => Promise<ActionState>, changed: StudyCard, isRemoved = false) => {
     const seq = ++loadSeq.current
     startTransition(async () => {
       const res = await mutate()
@@ -287,7 +304,8 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
         setReviewedId(null)
         return
       }
-      if (countAsStudied) {
+      if (mode === 'again') countAgain(changed, isRemoved)
+      if (!isRemoved) {
         postpone.handleReviewed()
         setStudied((n) => n + 1)
         if (mode === 'due') hasReviewedDue.current = true
@@ -295,7 +313,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
           startStudy(tagId)
           return
         }
-        setBatch({ ...batch, reviewed: batch.reviewed + 1 })
+        if (mode === 'unseen') setBatch({ ...batch, reviewed: batch.reviewed + 1 })
       }
       // Drop the reviewed card so a failed reload cannot submit it again.
       setResult(null)
@@ -326,7 +344,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
     setLeaving({ card: reviewed, dir: seconds < reviewedRange.def ? 'left' : 'right' })
     setReviewedId(reviewed.id)
     setPreview(isLastOfBatch ? null : upcoming)
-    submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), true)
+    submit(() => reviewCardAction({ deckId: deck.id, cardId: reviewed.id, interval: seconds }), reviewed)
   }
 
   const flagForRecheck = async (factId: string) => {
@@ -341,10 +359,10 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
     }
   }
 
-  const handleMenu = (cardId: string, factId: string) => (key: Key) => {
+  const handleMenu = (shown: StudyCard) => (key: Key) => {
     switch (key) {
       case 'hide':
-        submit(() => hideCardAction({ deckId: deck.id, cardId }), false)
+        submit(() => hideCardAction({ deckId: deck.id, cardId: shown.id }), shown, true)
         break
       case 'edit':
         setIsEditOpen(true)
@@ -353,10 +371,10 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
         setIsReportOpen(true)
         break
       case 'flag':
-        flagForRecheck(factId)
+        flagForRecheck(shown.fact_id)
         break
       case 'delete':
-        setDeleteCardId(cardId)
+        setDeleteCard(shown)
         break
     }
   }
@@ -440,7 +458,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
             rate={deck.rate}
             hasTag={tagId !== ALL_TAGS}
             onContinue={() => startStudy(tagId)}
-            onReview={(next) => startStudy(tagId, next)}
+            onReview={(next) => startStudy(tagId, next, next === 'again' ? done.more.seen : 0)}
             onLearn={(count) => startStudy(tagId, 'unseen', count)}
             onStudyDeck={() => changeTag(ALL_TAGS)}
           />
@@ -486,7 +504,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
                     <StudyCardMenu
                       isDisabled={isPending}
                       imported={imported}
-                      onAction={handleMenu(card.id, card.fact_id)}
+                      onAction={handleMenu(card)}
                     />
                   )}
                   front={(
@@ -548,12 +566,12 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
       </div>
 
       <StudyDeleteCardDialog
-        isOpen={!!deleteCardId}
-        onClose={() => setDeleteCardId(null)}
+        isOpen={!!deleteCard}
+        onClose={() => setDeleteCard(null)}
         onConfirm={() => {
-          const cardId = deleteCardId as string
-          setDeleteCardId(null)
-          submit(() => deleteCardAction({ deckId: deck.id, cardId }), false)
+          const shown = deleteCard as StudyCard
+          setDeleteCard(null)
+          submit(() => deleteCardAction({ deckId: deck.id, cardId: shown.id }), shown, true)
         }}
       />
 

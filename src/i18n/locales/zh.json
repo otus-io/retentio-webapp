@@ -498,6 +498,8 @@
     "continue": "继续",
     "keep-reviewing": "继续复习",
     "review-again": "再复习一遍",
+    "review-again-all": "{count} 张卡片已全部复习一遍",
+    "review-again-progress": "已看 {count}/{total} 张",
     "learn-title": "学习新卡片",
     "learn-button": "学习 {count} 张新卡片",
     "batch-progress": "{count}/{total}",
