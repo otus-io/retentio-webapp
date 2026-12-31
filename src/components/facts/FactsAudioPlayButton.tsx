@@ -12,6 +12,8 @@ const mediaCache = createBlobCache('retentio-media-blobs', 'media-blobs')
 type StopFn = () => void
 
 let sharedStop: StopFn | null = null
+/** Plays started by any button, so that a waiting autoplay knows when it is outdated. */
+let playCount = 0
 
 export interface FactsAudioPlayButtonProps {
   mediaId: string
@@ -82,6 +84,7 @@ export default function FactsAudioPlayButton({
   }, [stop])
 
   const play = useCallback(async (isAuto: boolean) => {
+    playCount += 1
     sharedStop?.()
     sharedStop = stop
     isSharedRef.current = true
@@ -174,18 +177,21 @@ export default function FactsAudioPlayButton({
   useEffect(() => {
     if (!autoPlay) return
     let isOver = false
+    let blockedAt = 0
     const stopWaitingForGesture = () => {
       document.removeEventListener('click', retry)
       document.removeEventListener('keydown', retry)
     }
     const start = async () => {
       if (await startAuto() !== 'blocked' || isOver) return
+      blockedAt = playCount
       document.addEventListener('click', retry)
       document.addEventListener('keydown', retry)
     }
     function retry() {
       stopWaitingForGesture()
-      start()
+      // The click may have started a clip itself: React, also listening on the document, hears it first.
+      if (playCount === blockedAt) start()
     }
     // A turn that comes while the page is hidden waits until it is shown.
     const startWhenShown = () => {

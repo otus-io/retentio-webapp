@@ -809,4 +809,19 @@ describe('FactsAudioPlayButton autoplay', () => {
     await flush()
     expect(auto().play).not.toHaveBeenCalled()
   })
+
+  it('gives way to a clip the user started meanwhile', async () => {
+    const tree = (autoPlay: boolean) => <>{button(autoPlay)}<FactsAudioPlayButton mediaId="a2" /></>
+    const view = render(tree(false))
+    block()
+    view.rerender(tree(true))
+    await flush()
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Play Audio' })[1]) })
+    await flush()
+    auto().play.mockClear()
+    await act(async () => { fireEvent.click(document.body) })
+    await flush()
+    expect(auto().play).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('button', { name: 'Pause Audio' })).toHaveLength(1)
+  })
 })
