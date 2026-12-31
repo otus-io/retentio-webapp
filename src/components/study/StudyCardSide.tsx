@@ -3,6 +3,7 @@
 import RubyText from '@/components/app/RubyText'
 import FactsAudioPlayButton from '@/components/facts/FactsAudioPlayButton'
 import StudyCardMedia from '@/components/study/StudyCardMedia'
+import { useAutoplayQueue } from '@/hooks/useAutoplayQueue'
 import { type CardEntry, parseMediaUrl } from '@/modules/cards/cards.schema'
 import { wikiRubyPlainText } from '@/utils/wiki-ruby'
 
@@ -11,9 +12,13 @@ interface StudyCardSideProps {
   deckId: string
   factId: string
   imported: boolean
+  /** Columns whose audio plays by itself, one after another, while `active` */
+  autoplay?: { columns: ReadonlySet<string>, active: boolean }
 }
 
-export default function StudyCardSide({ entries, deckId, factId, imported }: StudyCardSideProps) {
+export default function StudyCardSide({ entries, deckId, factId, imported, autoplay }: StudyCardSideProps) {
+  const queued = entries.flatMap((e, i) => (e.audio && e.field && autoplay?.columns.has(e.field) ? [i] : []))
+  const { turn, done } = useAutoplayQueue(queued, !!autoplay?.active)
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       {entries.map((entry, index) => {
@@ -32,6 +37,8 @@ export default function StudyCardSide({ entries, deckId, factId, imported }: Stu
                     deckId={deckId}
                     factId={factId}
                     imported={imported}
+                    autoPlay={turn === index}
+                    onAutoPlayDone={() => done(index)}
                   />
                 )}
               </div>

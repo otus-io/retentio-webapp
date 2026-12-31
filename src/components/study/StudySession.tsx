@@ -10,6 +10,7 @@ import DeckSharingSheet, { type DeckSheetKind } from '@/components/decks/DeckSha
 import LayoutPage from '@/components/layout/LayoutPage'
 import PostponePrompt from '@/components/study/PostponePrompt'
 import StudyAnswerControls from '@/components/study/StudyAnswerControls'
+import StudyAutoplayModal from '@/components/study/StudyAutoplayModal'
 import StudyCardMenu from '@/components/study/StudyCardMenu'
 import StudyCardSide from '@/components/study/StudyCardSide'
 import StudyDeleteCardDialog from '@/components/study/StudyDeleteCardDialog'
@@ -20,6 +21,7 @@ import StudyEditFactModal from '@/components/study/StudyEditFactModal'
 import StudyMoreHeader from '@/components/study/StudyMoreHeader'
 import StudyReportModal from '@/components/study/StudyReportModal'
 import { usePostponeOffer } from '@/hooks/usePostponeOffer'
+import { loadAutoplayColumns, saveAutoplayColumns, unlockAutoplay } from '@/lib/audio-autoplay'
 import { isLoggedToday, logToday } from '@/lib/daily-log'
 import { showFailToast, showSuccessToast, showWarningToast } from '@/lib/ui'
 import {
@@ -104,6 +106,8 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
   const [isReportOpen, setIsReportOpen] = useState(false)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [sheet, setSheet] = useState<DeckSheetKind | null>(null)
+  const [autoplayColumns, setAutoplayColumns] = useState(() => loadAutoplayColumns(deck.id))
+  const [isAutoplayOpen, setIsAutoplayOpen] = useState(false)
   const [sharing, setSharing] = useState<DeckSharingStatus | null>(null)
   // Bumped after a fact edit, which can leave the deck with changes to publish.
   const [sharingStale, setSharingStale] = useState(0)
@@ -379,6 +383,20 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
     }
   }
 
+  /** Audio only plays by itself on a card that nothing covers. */
+  const isUncovered = !isDialogOpen && !isAutoplayOpen && !sheet && !deleteCard
+  const autoplayFace = (isBack: boolean) => ({
+    columns: autoplayColumns,
+    active: isUncovered && revealed === isBack && card?.id !== reviewedId,
+  })
+  const unlock = autoplayColumns.size > 0 ? unlockAutoplay : undefined
+
+  const changeAutoplay = (columns: Set<string>) => {
+    setAutoplayColumns(columns)
+    saveAutoplayColumns(deck.id, columns)
+    if (columns.size > 0) unlockAutoplay()
+  }
+
   const tagItems = [{ id: ALL_TAGS, name: t('all-tags') }, ...tags.map((e) => ({ id: e.id, name: e.name }))]
   const tagName = tagId === ALL_TAGS ? undefined : tags.find((e) => e.id === tagId)?.name
   const target = dueTarget ?? 0
@@ -393,7 +411,7 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
         { href: `/decks/${deck.id}`, title: deck.name },
       ]}
     >
-      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4" onClickCapture={unlock} onKeyDownCapture={unlock}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           {tagItems.length > 1 && (
             <AppSelect
@@ -410,7 +428,12 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
           {/* Badges and the deck menu, lined up above the card menu in the card's top-right corner. */}
           <span className="ml-auto flex items-center pr-3">
             <DeckBadges deck={deck} sharing={sharing ?? undefined} onOpenSheet={setSheet} />
-            <DecksAction deck={deck} actions={deckMenuActions(deck)} onOpenSheet={setSheet} />
+            <DecksAction
+              deck={deck}
+              actions={deckMenuActions(deck)}
+              onOpenSheet={setSheet}
+              onOpenAutoplay={() => setIsAutoplayOpen(true)}
+            />
           </span>
         </div>
 
@@ -508,10 +531,22 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
                     />
                   )}
                   front={(
-                    <StudyCardSide entries={card.front} deckId={deck.id} factId={card.fact_id} imported={imported} />
+                    <StudyCardSide
+                      entries={card.front}
+                      deckId={deck.id}
+                      factId={card.fact_id}
+                      imported={imported}
+                      autoplay={autoplayFace(false)}
+                    />
                   )}
                   back={(
-                    <StudyCardSide entries={card.back} deckId={deck.id} factId={card.fact_id} imported={imported} />
+                    <StudyCardSide
+                      entries={card.back}
+                      deckId={deck.id}
+                      factId={card.fact_id}
+                      imported={imported}
+                      autoplay={autoplayFace(true)}
+                    />
                   )}
                 />
               </div>
@@ -574,6 +609,15 @@ export default function StudySession({ deck, tags: initialTags }: StudySessionPr
           submit(() => deleteCardAction({ deckId: deck.id, cardId: shown.id }), shown, true)
         }}
       />
+
+      {isAutoplayOpen && (
+        <StudyAutoplayModal
+          fields={deck.fields}
+          columns={autoplayColumns}
+          onChange={changeAutoplay}
+          onClose={() => setIsAutoplayOpen(false)}
+        />
+      )}
 
       {sheet && <DeckSharingSheet deck={deck} kind={sheet} onClose={() => setSheet(null)} />}
 

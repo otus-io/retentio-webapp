@@ -5,6 +5,8 @@ import AppError from '@/components/app/AppError'
 import RubyText from '@/components/app/RubyText'
 import FactsAudioPlayButton from '@/components/facts/FactsAudioPlayButton'
 import LayoutPage from '@/components/layout/LayoutPage'
+import { useAutoplayQueue } from '@/hooks/useAutoplayQueue'
+import { loadAutoplayColumns, unlockAutoplay } from '@/lib/audio-autoplay'
 import { showSuccessToast } from '@/lib/ui'
 import type { Deck } from '@/modules/decks/decks.schema'
 import type { Fact } from '@/modules/facts/facts.schema'
@@ -76,6 +78,12 @@ export default function QaSession({ deck }: QaSessionProps) {
   const [complete, setComplete] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  // The columns ticked for study also play on the walk.
+  const [autoplayColumns] = useState(() => loadAutoplayColumns(deck.id))
+  const queued = (fact?.entries ?? []).flatMap((entry, i) => (
+    columns.has(i) && entry.audio && autoplayColumns.has(deck.fields[i]) ? [i] : []
+  ))
+  const autoplay = useAutoplayQueue(queued, !!fact && !picking && !complete)
 
   useEffect(() => {
     getQualityStatsAction(deck.id).then((res) => {
@@ -105,6 +113,7 @@ export default function QaSession({ deck }: QaSessionProps) {
 
   const startWalk = () => {
     saveColumns(deck.id, columns)
+    if (autoplayColumns.size > 0) unlockAutoplay()
     startTransition(async () => {
       const res = await startQaWalkAction(deck.id, [...columns].sort((a, b) => a - b))
       if (!res.success || !res.data) {
@@ -292,7 +301,14 @@ export default function QaSession({ deck }: QaSessionProps) {
                         <span className="whitespace-pre-wrap text-lg"><RubyText text={entry.text} /></span>
                       )}
                       {entry.audio && (
-                        <FactsAudioPlayButton mediaId={entry.audio} deckId={deck.id} factId={fact.id} imported={imported} />
+                        <FactsAudioPlayButton
+                          mediaId={entry.audio}
+                          deckId={deck.id}
+                          factId={fact.id}
+                          imported={imported}
+                          autoPlay={autoplay.turn === i}
+                          onAutoPlayDone={() => autoplay.done(i)}
+                        />
                       )}
                     </div>
                   </div>
