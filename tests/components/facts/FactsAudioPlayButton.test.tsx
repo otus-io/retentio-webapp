@@ -708,11 +708,16 @@ describe('FactsAudioPlayButton autoplay', () => {
     expect(done).toHaveBeenCalledTimes(1)
   })
 
-  it('stays silent while the page is hidden', async () => {
-    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  it('waits for a hidden page to be shown', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     render(button(true))
     await flush()
+    fireEvent(document, new Event('visibilitychange'))
     expect(mockGet).not.toHaveBeenCalled()
+    visibility.mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    await flush()
+    expect(mockGet).toHaveBeenCalledTimes(1)
   })
 
   it.each(['resolves', 'rejects'])('gives up when its turn ends while the clip %s late', async (outcome) => {

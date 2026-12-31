@@ -83,7 +83,7 @@ export default function QaSession({ deck }: QaSessionProps) {
   const queued = (fact?.entries ?? []).flatMap((entry, i) => (
     columns.has(i) && entry.audio && autoplayColumns.has(deck.fields[i]) ? [i] : []
   ))
-  const autoplay = useAutoplayQueue(queued, !!fact && !picking && !complete)
+  const autoplay = useAutoplayQueue(queued, !!fact && !picking && !complete, fact?.id)
 
   useEffect(() => {
     getQualityStatsAction(deck.id).then((res) => {
@@ -293,7 +293,7 @@ export default function QaSession({ deck }: QaSessionProps) {
                 </AppButton>
               )}
               {fact?.entries.map((entry, i) => columns.has(i) && (
-                <div key={i} className="flex items-start justify-between gap-4 border-b border-border/50 pb-3">
+                <div key={`${fact.id}/${i}`} className="flex items-start justify-between gap-4 border-b border-border/50 pb-3">
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-xs uppercase tracking-wide text-muted">{deck.fields[i]}</span>
                     <div className="flex items-center gap-2">

@@ -166,12 +166,20 @@ export default function FactsAudioPlayButton({
   }, [mediaId, stop, imported, deckId, factId, onAutoPlayDone])
 
   const startAuto = useEffectEvent(() => {
-    if (document.visibilityState !== 'hidden') play(true)
+    play(true)
   })
   useEffect(() => {
     if (!autoPlay) return
-    startAuto()
+    // A turn that comes while the page is hidden waits until it is shown.
+    const startWhenShown = () => {
+      if (document.visibilityState === 'hidden') return
+      document.removeEventListener('visibilitychange', startWhenShown)
+      startAuto()
+    }
+    document.addEventListener('visibilitychange', startWhenShown)
+    startWhenShown()
     return () => {
+      document.removeEventListener('visibilitychange', startWhenShown)
       // A clip the user started is left alone.
       if (isAutoElement(audioRef.current)) stop()
     }

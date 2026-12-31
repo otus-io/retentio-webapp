@@ -410,4 +410,19 @@ describe('QaSession', () => {
     fireEvent.click(screen.getByText('a1'))
     expect(playing()).toEqual(['false', 'true'])
   })
+
+  it('starts over on the next fact with the same columns', async () => {
+    localStorage.setItem('audio_autoplay_columns_d1', JSON.stringify(['Word', 'Meaning']))
+    vi.stubGlobal('Audio', class { play = async () => {} })
+    actions.startQaWalkAction.mockResolvedValue({ success: true, data: { factIds: ['f1', 'f2'], stats } })
+    actions.getQaFactAction
+      .mockResolvedValueOnce(fact('f1', [{ audio: 'a1' }, { audio: 'a2' }]))
+      .mockResolvedValueOnce(fact('f2', [{ audio: 'b1' }, { audio: 'b2' }]))
+    render(<QaSession deck={deck} />)
+    await clickWhenEnabled('start')
+    fireEvent.click(await screen.findByText('a1'))
+    await clickWhenEnabled('skip')
+    await screen.findByText('b1')
+    expect(screen.getAllByTestId('audio').map((e) => e.dataset.autoplay)).toEqual(['true', 'false'])
+  })
 })

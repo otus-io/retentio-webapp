@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-/** Gives `items` their turn one after another, starting over whenever they change or `active` goes off. */
-export function useAutoplayQueue(items: number[], active: boolean) {
+/** Gives `items` their turn one after another, starting over whenever they or `key` change, or `active` goes off. */
+export function useAutoplayQueue(items: number[], active: boolean, key = '') {
   const [next, setNext] = useState(0)
-  const signature = items.join()
+  const signature = `${key}:${items.join()}`
   const [queued, setQueued] = useState(signature)
   if (queued !== signature || (!active && next !== 0)) {
     setQueued(signature)
