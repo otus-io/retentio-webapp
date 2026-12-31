@@ -775,4 +775,38 @@ describe('FactsAudioPlayButton autoplay', () => {
     expect(done).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
   })
+
+  /** The browser refuses both the silent clip and the real one. */
+  const block = () => {
+    const refuse = () => Promise.reject(new DOMException('gesture needed', 'NotAllowedError'))
+    auto().play.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
+  }
+
+  it.each(['click', 'keyDown'] as const)('keeps its turn until a %s when the browser refuses', async (gesture) => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    block()
+    view.rerender(button(true))
+    await flush()
+    expect(done).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Play Audio' })).toBeTruthy()
+    await act(async () => { fireEvent[gesture](document.body) })
+    await flush()
+    expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
+  })
+
+  it('stops waiting for a gesture when its turn ends', async () => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    block()
+    view.rerender(button(true))
+    await flush()
+    view.rerender(button(false))
+    auto().play.mockClear()
+    await act(async () => { fireEvent.click(document.body) })
+    await flush()
+    expect(auto().play).not.toHaveBeenCalled()
+  })
 })

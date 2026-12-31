@@ -155,10 +155,13 @@ export default function FactsAudioPlayButton({
       await audio.play()
       if (!isStale()) setPlaying(true)
     }
-    catch {
+    catch (error) {
       if (isStale()) return
       stop()
-      if (isAuto) onAutoPlayDone?.()
+      if (!isAuto) return
+      // The browser wants a click or key press first, so the turn is kept for it.
+      if ((error as Error | undefined)?.name === 'NotAllowedError') return 'blocked'
+      onAutoPlayDone?.()
     }
     finally {
       if (!isStale()) {
@@ -167,20 +170,34 @@ export default function FactsAudioPlayButton({
     }
   }, [mediaId, stop, imported, deckId, factId, onAutoPlayDone])
 
-  const startAuto = useEffectEvent(() => {
-    play(true)
-  })
+  const startAuto = useEffectEvent(() => play(true))
   useEffect(() => {
     if (!autoPlay) return
+    let isOver = false
+    const stopWaitingForGesture = () => {
+      document.removeEventListener('click', retry)
+      document.removeEventListener('keydown', retry)
+    }
+    const start = async () => {
+      if (await startAuto() !== 'blocked' || isOver) return
+      document.addEventListener('click', retry)
+      document.addEventListener('keydown', retry)
+    }
+    function retry() {
+      stopWaitingForGesture()
+      start()
+    }
     // A turn that comes while the page is hidden waits until it is shown.
     const startWhenShown = () => {
       if (document.visibilityState === 'hidden') return
       document.removeEventListener('visibilitychange', startWhenShown)
-      startAuto()
+      start()
     }
     document.addEventListener('visibilitychange', startWhenShown)
     startWhenShown()
     return () => {
+      isOver = true
+      stopWaitingForGesture()
       document.removeEventListener('visibilitychange', startWhenShown)
       // A clip the user started is left alone.
       if (isAutoElement(audioRef.current)) stop()
