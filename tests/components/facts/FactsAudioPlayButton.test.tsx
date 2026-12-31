@@ -764,4 +764,15 @@ describe('FactsAudioPlayButton autoplay', () => {
     await flush()
     expect(auto().src).toBe('')
   })
+
+  it('does not let the silent clip reach an earlier play', async () => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    auto().play.mockImplementationOnce(async () => { auto().onended?.() })
+    view.rerender(button(true))
+    await flush()
+    expect(done).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
+  })
 })

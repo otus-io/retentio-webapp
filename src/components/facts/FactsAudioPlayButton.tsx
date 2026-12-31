@@ -91,6 +91,8 @@ export default function FactsAudioPlayButton({
     const isStale = () => !mountedRef.current || run !== runRef.current
     const audio = isAuto ? getAutoElement() : (ownAudioRef.current ??= new Audio())
     audioRef.current = audio
+    // The silent clip must not reach the handler of an earlier play on this element.
+    audio.onended = null
     audio.src = SILENT_WAV
     try {
       await audio.play()
