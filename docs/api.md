@@ -918,7 +918,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
   "data": {
     "latest_review": 1765360800,
     "queue_start": 1765368000,
-    "step_hours": 12,
+    "step_hours": 1,
     "break_steps": 2,
     "max_steps": 4,
     "options": [
@@ -926,7 +926,7 @@ After a break, or with a large backlog, move the schedule later, as if some of t
       { "due_reviews": 642, "due_new": 31, "oldest_due_days": 12 },
       { "due_reviews": 610, "due_new": 21, "oldest_due_days": 11 },
       { "due_reviews": 575, "due_new": 11, "oldest_due_days": 11 },
-      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 10 }
+      { "due_reviews": 540, "due_new": 1, "oldest_due_days": 11 }
     ]
   },
   "meta": { "msg": "ok" }
@@ -2982,6 +2982,8 @@ Example: `GET /api/decks/{id}/card?tag_id=Kt8QmNz2&mode=due`
 | `postpone_suggested` | `true` when the user should be offered to [postpone reviews](#postpone-reviews): at least `3 * rate` cards due and at least 3 days since the last review, or at least `5 * rate` cards due, also in a deck never reviewed; and skipping time would lower that number. Omitted otherwise. |
 | `days_away`          | Full days since the last review, possibly 0, and 0 for a deck never reviewed. Only with `postpone_suggested`.                                                                                                                                                                            |
 
+**`review_count`** (on `card` and `next_card`, and on each card of the card list) is how often the card was reviewed, early reviews included. Sending the card’s latest review again (same `last_review`) does not count, unless that time is in the future: it is stored as the time of each request. Hiding and postponing do not count. Reviews made before the field existed are not included.
+
 #### Study modes
 
 An **unseen** card has `due_date - last_review == 1`; any other card is **seen**. A card is **due** when `due_date <= now`.
@@ -3044,6 +3046,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "text": "Apple" }],
       "back": [{ "text": "苹果" }]
     },
@@ -3056,6 +3059,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269900,
       "hidden": false,
       "created_at": 1763269500,
+      "review_count": 3,
       "front": [{ "text": "Book" }],
       "back": [{ "text": "书" }],
       "urgency": 0.5
@@ -3080,6 +3084,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269702,
       "hidden": false,
       "created_at": 1763269700,
+      "review_count": 3,
       "front": [{ "field": "Word", "text": "Apple" }],
       "back": [{ "field": "Translation", "text": "苹果" }]
     },
@@ -3104,6 +3109,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Word",
@@ -3135,6 +3141,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         {
           "field": "Example",
@@ -3170,6 +3177,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [{ "field": "Question", "text": "Only front text" }],
       "back": []
     },
@@ -3195,6 +3203,7 @@ Each JSON example below has a matching integration test in [`api/tests/integrati
       "due_date": 1763269800,
       "hidden": false,
       "created_at": 1763269600,
+      "review_count": 3,
       "front": [
         { "field": "Front", "text": "Word" },
         {
@@ -3418,7 +3427,8 @@ Example: `GET /api/decks/{id}/cards?tag_id=Kt8QmNz2&stats_only=true`
         "last_review": 1710000000,
         "due_date": 1710500000,
         "hidden": true,
-        "created_at": 1709000000
+        "created_at": 1709000000,
+        "review_count": 12
       }
     ]
   },
@@ -4077,28 +4087,28 @@ Also subject to [JWT middleware errors](#cross-cutting-errors).
 
 ### Facts
 
-| Endpoint                                            | Status  | `msg`                                                                                                                                                                          |
-| --------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-|                                                     | **400** | `Facts array is required`                                                                                                                                                      |
-|                                                     | **400** | `Invalid operation. Supported: append, prepend, shuffle, spread.`                                                                                                              |
-|                                                     | **400** | `Deck rate must be at least 1 to add facts`                                                                                                                                    |
-|                                                     | **400** | `provide either tags or tag_ids, not both`                                                                                                                                     |
-|                                                     | **400** | `tag id is required`                                                                                                                                                           |
-|                                                     | **400** | `maximum fact tags per deck reached`                                                                                                                                           |
-|                                                     | **400** | `maximum number of tags reached`, `maximum tags per deck reached`                                                                                                              |
-|                                                     | **400** | `at least one fact is required`                                                                                                                                                |
-|                                                     | **400** | `fact {i}: at least one entry is required`                                                                                                                                     |
-|                                                     | **400** | `fact {i}: at least one entry must have text, audio, image, video, or json`                                                                                                    |
-|                                                     | **400** | `template invalid`                                                                                                                                                             |
-|                                                     | **400** | Tag name validation errors (same rules as `POST /api/tags`)                                                                                                                    |
-|                                                     | **404** | `tag not found`                                                                                                                                                                |
-|                                                     | **500** | `Error adding facts and cards`, `Error merging facts into deck`                                                                                                                |
-|                                                     | **400** | `at least one entry must have text, audio, image, video, or json`                                                                                                              |
-|                                                     | **404** | `Fact not found`                                                                                                                                                               |
-|                                                     | **500** | `Error serializing fact data`, `Error rebuilding card template`, `Error retrieving cards`, `Error serializing card data`, `Error serializing deck data`, `Error updating fact` |
-|                                                     | **404** | `Fact not found`                                                                                                                                                               |
-|                                                     | **500** | `Error removing fact tags`, `Error removing fact from deck`, `Error retrieving cards`, `Error serializing deck data`, `Error deleting fact`                                    |
-| `GET /api/decks/{id}/facts`, `GET …/facts/{factId}` | **500** | `Error retrieving facts`, `Error retrieving fact tags`, `Error checking fact existence`                                                                                        |
+| Endpoint                                            | Status  | `msg`                                                                                                                                           |
+| --------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+|                                                     | **400** | `Facts array is required`                                                                                                                       |
+|                                                     | **400** | `Invalid operation. Supported: append, prepend, shuffle, spread.`                                                                               |
+|                                                     | **400** | `Deck rate must be at least 1 to add facts`                                                                                                     |
+|                                                     | **400** | `provide either tags or tag_ids, not both`                                                                                                      |
+|                                                     | **400** | `tag id is required`                                                                                                                            |
+|                                                     | **400** | `maximum fact tags per deck reached`                                                                                                            |
+|                                                     | **400** | `maximum number of tags reached`, `maximum tags per deck reached`                                                                               |
+|                                                     | **400** | `at least one fact is required`                                                                                                                 |
+|                                                     | **400** | `fact {i}: at least one entry is required`                                                                                                      |
+|                                                     | **400** | `fact {i}: at least one entry must have text, audio, image, video, or json`                                                                     |
+|                                                     | **400** | `template invalid`                                                                                                                              |
+|                                                     | **400** | Tag name validation errors (same rules as `POST /api/tags`)                                                                                     |
+|                                                     | **404** | `tag not found`                                                                                                                                 |
+|                                                     | **500** | `Error adding facts and cards`, `Error merging facts into deck`                                                                                 |
+|                                                     | **400** | `at least one entry must have text, audio, image, video, or json`                                                                               |
+|                                                     | **404** | `Fact not found`                                                                                                                                |
+|                                                     | **500** | `Error serializing fact data`, `Error rebuilding card template`, `Error retrieving cards`, `Error serializing deck data`, `Error updating fact` |
+|                                                     | **404** | `Fact not found`                                                                                                                                |
+|                                                     | **500** | `Error removing fact tags`, `Error removing fact from deck`, `Error retrieving cards`, `Error serializing deck data`, `Error deleting fact`     |
+| `GET /api/decks/{id}/facts`, `GET …/facts/{factId}` | **500** | `Error retrieving facts`, `Error retrieving fact tags`, `Error checking fact existence`                                                         |
 
 ---
 
@@ -4135,56 +4145,56 @@ Tag **name** validation (`POST /api/tags`, `PATCH /api/tags/{tagId}`, tag names 
 
 ### Cards
 
-| Endpoint                                                                                                   | Status  | `msg`                                                                                                                                                                                              |
-| ---------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/decks/{id}/card`                                                                                | **400** | `fact_id is required`                                                                                                                                                                              |
-|                                                                                                            | **400** | `template is required (e.g. [[0],[1]] or [[1],[0]])`                                                                                                                                               |
-|                                                                                                            | **400** | `invalid template: must be [[front indices], [back indices]] with disjoint indices in 0..{n-1} for this fact ({n} entries)`                                                                        |
-|                                                                                                            | **400** | `template already exists for this fact`                                                                                                                                                            |
-|                                                                                                            | **400** | `Invalid operation. Supported: append, prepend, shuffle, spread.`                                                                                                                                  |
-|                                                                                                            | **400** | `Deck rate must be at least 1 to add facts`                                                                                                                                                        |
-|                                                                                                            | **404** | `Fact not found`                                                                                                                                                                                   |
-|                                                                                                            | **500** | `Error parsing fact data`, `Error retrieving cards`, `Error generating card ID`, `Error merging card into deck`, `Error serializing card data`, `Error serializing deck data`, `Error adding card` |
-| `GET /api/decks/{id}/card`                                                                                 | **400** | `mode must be due, ahead, again or unseen`                                                                                                                                                         |
-|                                                                                                            | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` (only without `mode`)                                                                                              |
-|                                                                                                            | **404** | `Fact not found`                                                                                                                                                                                   |
-|                                                                                                            | **404** | `tag not found` (when `tag_id` query is set)                                                                                                                                                       |
-|                                                                                                            | **500** | `Card template invalid for fact`, `Error serializing card data`, `Error updating card in Redis`, `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag`                        |
-| `PATCH /api/decks/{id}/card`                                                                               | **400** | `card_id is required`                                                                                                                                                                              |
-|                                                                                                            | **400** | `card_id must be a non-empty string`                                                                                                                                                               |
-|                                                                                                            | **400** | `Must include either "interval" or "hidden" field`                                                                                                                                                 |
-|                                                                                                            | **400** | `Cannot send both interval and hidden in the same request`                                                                                                                                         |
-|                                                                                                            | **400** | `last_review is required with interval updates`                                                                                                                                                    |
-|                                                                                                            | **400** | `last_review is only valid with interval updates`                                                                                                                                                  |
-|                                                                                                            | **400** | `last_review must be a numeric unix timestamp`                                                                                                                                                     |
-|                                                                                                            | **400** | `last_review must be a whole number (unix timestamp)`                                                                                                                                              |
-|                                                                                                            | **400** | `last_review must be a positive unix timestamp`                                                                                                                                                    |
-|                                                                                                            | **400** | `interval must be a number`                                                                                                                                                                        |
-|                                                                                                            | **400** | `interval must be a positive number`                                                                                                                                                               |
-|                                                                                                            | **400** | `hidden must be a boolean`                                                                                                                                                                         |
-|                                                                                                            | **400** | `Unsupported operation, supported operations: interval, visibility`                                                                                                                                |
-|                                                                                                            | **404** | `Card not found`                                                                                                                                                                                   |
-|                                                                                                            | **500** | `Error checking card membership`, `Error parsing card data`, `Error serializing card data`, `Error updating card`                                                                                  |
-| `DELETE /api/decks/{id}/cards/{cardId}`                                                                    | **404** | `Card not found`                                                                                                                                                                                   |
-|                                                                                                            | **500** | `Error checking card`, `Error deleting card`                                                                                                                                                       |
-| `GET /api/decks/{id}/cards`                                                                                | **404** | `tag not found` (when `tag_id` query is set)                                                                                                                                                       |
-|                                                                                                            | **500** | `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag`                                                                                                                         |
-| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone`                                            | **403** | `Not authorized to access this deck`                                                                                                                                                               |
-|                                                                                                            | **404** | `Deck not found`                                                                                                                                                                                   |
-|                                                                                                            | **500** | `Error retrieving deck`, `Error parsing deck data`                                                                                                                                                 |
-| `GET /api/decks/{id}/postpone`                                                                             | **500** | `Error retrieving cards`                                                                                                                                                                           |
-| `POST /api/decks/{id}/postpone`                                                                            | **400** | `Invalid request payload`                                                                                                                                                                          |
-|                                                                                                            | **400** | `steps must be at least 1` / `steps must be at most {max_steps}`                                                                                                                                   |
-|                                                                                                            | **400** | `latest_review or queue_start is required`                                                                                                                                                         |
-|                                                                                                            | **400** | `queue_start is required to skip this many steps`                                                                                                                                                  |
-|                                                                                                            | **400** | `postponed_at must be after latest_review`                                                                                                                                                         |
-|                                                                                                            | **409** | `Deck was reviewed or postponed since the preview`                                                                                                                                                 |
-|                                                                                                            | **500** | `Error postponing reviews`                                                                                                                                                                         |
-| `GET /api/decks/{id}/reviews/by-day`                                                                       | **400** | `days must be between 1 and 366`                                                                                                                                                                   |
-| `GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes`                                                                                                                                                  |
-|                                                                                                            | **403** | `Not authorized to access this deck`                                                                                                                                                               |
-|                                                                                                            | **404** | `Deck not found`                                                                                                                                                                                   |
-|                                                                                                            | **500** | `Error retrieving deck`, `Error parsing deck data`, `Error retrieving review stats`                                                                                                                |
+| Endpoint                                                                                                   | Status  | `msg`                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/decks/{id}/card`                                                                                | **400** | `fact_id is required`                                                                                                                                               |
+|                                                                                                            | **400** | `template is required (e.g. [[0],[1]] or [[1],[0]])`                                                                                                                |
+|                                                                                                            | **400** | `invalid template: must be [[front indices], [back indices]] with disjoint indices in 0..{n-1} for this fact ({n} entries)`                                         |
+|                                                                                                            | **400** | `template already exists for this fact`                                                                                                                             |
+|                                                                                                            | **400** | `Invalid operation. Supported: append, prepend, shuffle, spread.`                                                                                                   |
+|                                                                                                            | **400** | `Deck rate must be at least 1 to add facts`                                                                                                                         |
+|                                                                                                            | **404** | `Fact not found`                                                                                                                                                    |
+|                                                                                                            | **500** | `Error parsing fact data`, `Error retrieving cards`, `Error generating card ID`, `Error merging card into deck`, `Error serializing deck data`, `Error adding card` |
+| `GET /api/decks/{id}/card`                                                                                 | **400** | `mode must be due, ahead, again or unseen`                                                                                                                          |
+|                                                                                                            | **400** | `something went wrong, interval is 0 or negative, try delete fact id: {factId}` (only without `mode`)                                                               |
+|                                                                                                            | **404** | `Fact not found`                                                                                                                                                    |
+|                                                                                                            | **404** | `tag not found` (when `tag_id` query is set)                                                                                                                        |
+|                                                                                                            | **500** | `Card template invalid for fact`, `Error updating card in Redis`, `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag`                        |
+| `PATCH /api/decks/{id}/card`                                                                               | **400** | `card_id is required`                                                                                                                                               |
+|                                                                                                            | **400** | `card_id must be a non-empty string`                                                                                                                                |
+|                                                                                                            | **400** | `Must include either "interval" or "hidden" field`                                                                                                                  |
+|                                                                                                            | **400** | `Cannot send both interval and hidden in the same request`                                                                                                          |
+|                                                                                                            | **400** | `last_review is required with interval updates`                                                                                                                     |
+|                                                                                                            | **400** | `last_review is only valid with interval updates`                                                                                                                   |
+|                                                                                                            | **400** | `last_review must be a numeric unix timestamp`                                                                                                                      |
+|                                                                                                            | **400** | `last_review must be a whole number (unix timestamp)`                                                                                                               |
+|                                                                                                            | **400** | `last_review must be a positive unix timestamp`                                                                                                                     |
+|                                                                                                            | **400** | `interval must be a number`                                                                                                                                         |
+|                                                                                                            | **400** | `interval must be a positive number`                                                                                                                                |
+|                                                                                                            | **400** | `hidden must be a boolean`                                                                                                                                          |
+|                                                                                                            | **400** | `Unsupported operation, supported operations: interval, visibility`                                                                                                 |
+|                                                                                                            | **404** | `Card not found`                                                                                                                                                    |
+|                                                                                                            | **500** | `Error checking card membership`, `Error parsing card data`, `Error updating card`                                                                                  |
+| `DELETE /api/decks/{id}/cards/{cardId}`                                                                    | **404** | `Card not found`                                                                                                                                                    |
+|                                                                                                            | **500** | `Error checking card`, `Error deleting card`                                                                                                                        |
+| `GET /api/decks/{id}/cards`                                                                                | **404** | `tag not found` (when `tag_id` query is set)                                                                                                                        |
+|                                                                                                            | **500** | `Error retrieving cards`, `Error retrieving facts`, `Error retrieving tag`                                                                                          |
+| `GET /api/decks/{id}/postpone`, `POST /api/decks/{id}/postpone`                                            | **403** | `Not authorized to access this deck`                                                                                                                                |
+|                                                                                                            | **404** | `Deck not found`                                                                                                                                                    |
+|                                                                                                            | **500** | `Error retrieving deck`, `Error parsing deck data`                                                                                                                  |
+| `GET /api/decks/{id}/postpone`                                                                             | **500** | `Error retrieving cards`                                                                                                                                            |
+| `POST /api/decks/{id}/postpone`                                                                            | **400** | `Invalid request payload`                                                                                                                                           |
+|                                                                                                            | **400** | `steps must be at least 1` / `steps must be at most {max_steps}`                                                                                                    |
+|                                                                                                            | **400** | `latest_review or queue_start is required`                                                                                                                          |
+|                                                                                                            | **400** | `queue_start is required to skip this many steps`                                                                                                                   |
+|                                                                                                            | **400** | `postponed_at must be after latest_review`                                                                                                                          |
+|                                                                                                            | **409** | `Deck was reviewed or postponed since the preview`                                                                                                                  |
+|                                                                                                            | **500** | `Error postponing reviews`                                                                                                                                          |
+| `GET /api/decks/{id}/reviews/by-day`                                                                       | **400** | `days must be between 1 and 366`                                                                                                                                    |
+| `GET /api/decks`, `GET /api/decks/{id}`, `GET /api/decks/{id}/cards`, `GET /api/decks/{id}/reviews/by-day` | **400** | `utc_offset must be between -720 and 840 minutes`                                                                                                                   |
+|                                                                                                            | **403** | `Not authorized to access this deck`                                                                                                                                |
+|                                                                                                            | **404** | `Deck not found`                                                                                                                                                    |
+|                                                                                                            | **500** | `Error retrieving deck`, `Error parsing deck data`, `Error retrieving review stats`                                                                                 |
 
 > **Success (200) with empty study queue:** `GET …/card` may return `"card": []` and `meta.msg` of `No cards in this deck` or `No cards found, please add some facts to your deck`, and with a `mode` also `No cards due` or `No cards left in this mode` — these are **not** errors.
 
