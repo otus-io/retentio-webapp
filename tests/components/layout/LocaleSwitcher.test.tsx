@@ -123,6 +123,16 @@ describe('LocaleSwitcher', () => {
     expect(mockSetLocaleAction).toHaveBeenCalledWith('zh')
   })
 
+  it('puts the chosen language in the address, keeping the rest of it', async () => {
+    mockSetLocaleAction.mockResolvedValue(undefined)
+    window.history.replaceState(null, '', '/guide?tab=1&lang=ja#top')
+    render(<LocaleSwitcher />)
+    await act(async () => {
+      screen.getByTestId('select-zh').click()
+    })
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe('/guide?tab=1&lang=zh#top')
+  })
+
   it('空选择不切换语言', async () => {
     mockSetLocaleAction.mockClear()
     render(<LocaleSwitcher />)
