@@ -1,11 +1,16 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@heroui/react', async () => (await import('../../helpers/heroui')).herouiMock())
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key.split('.').pop() }))
+vi.mock('@/components/auth/ChangeEmailModal', () => ({
+  default: ({ isOpen, currentEmail }: { isOpen: boolean, currentEmail: string }) =>
+    isOpen ? <div data-testid="change-email">{currentEmail}</div> : null,
+}))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('@/components/app/AppAvatar', () => ({ default: ({ children }: { children: string }) => <i>{children}</i> }))
 vi.mock('@/components/auth/ProfileActions', () => ({
-  default: ({ email }: { email: string }) => <div data-testid="actions">{email}</div>,
+  default: () => <div data-testid="actions" />,
 }))
 
 import Profile from '@/components/auth/Profile'
@@ -15,7 +20,9 @@ describe('Profile', () => {
     render(await Profile({
       user: { data: { username: 'alice', email: 'a@b.com' }, meta: { msg: 'ok' } } as never,
     }))
-    expect(screen.getByTestId('actions').textContent).toBe('a@b.com')
+    expect(screen.getByTestId('actions')).toBeTruthy()
+    fireEvent.click(screen.getByTitle('changeEmail'))
+    expect(screen.getByTestId('change-email').textContent).toBe('a@b.com')
     expect(screen.queryByRole('img', { name: 'emailVerified' })).toBeNull()
   })
 
