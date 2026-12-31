@@ -1,7 +1,8 @@
 'use server'
 
 import { DEFAULT_LOCALE } from '@/lib/locale'
-import { getLocale, type Locale } from '@/lib/locale.server'
+import type { Locale } from 'next-intl'
+import { getLocale } from '@/lib/locale.server'
 
 export type LegalDocId = 'privacy' | 'terms'
 

@@ -54,6 +54,15 @@ describe('DecksAction', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
+  it('offers autoplay only with a callback', () => {
+    const onOpenAutoplay = vi.fn()
+    const view = render(<DecksAction deck={deck} actions={[]} />)
+    expect(screen.queryByText('study.autoplay-title')).toBeNull()
+    view.rerender(<DecksAction deck={deck} actions={[]} onOpenAutoplay={onOpenAutoplay} />)
+    fireEvent.click(screen.getByText('study.autoplay-title'))
+    expect(onOpenAutoplay).toHaveBeenCalledTimes(1)
+  })
+
   it('ignores sheet items without a callback', () => {
     render(<DecksAction deck={deck} actions={['publish']} />)
     fireEvent.click(screen.getByText('deck-menu.publish-deck'))

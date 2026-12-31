@@ -139,3 +139,41 @@ describe('proxy auth guest paths', () => {
     }
   })
 })
+
+describe('proxy language links', () => {
+  const requestCookies = vi.fn()
+  const open = (search: string, method = 'GET', pathname = '/guide', token?: string) => {
+    const request = makeRequest(pathname, token)
+    Object.assign(request, { method, nextUrl: { pathname, searchParams: new URLSearchParams(search) } })
+    Object.assign(request.cookies, { set: requestCookies })
+    return proxy(request)
+  }
+
+  beforeEach(() => {
+    nextMock.mockClear()
+    redirectMock.mockClear()
+    cookieSetMock.mockClear()
+    requestCookies.mockClear()
+  })
+
+  it.each([['lang=ja', 'ja'], ['lang=zh-CN', 'zh'], ['lang=en', 'en']])('shows and keeps %s', async (search, locale) => {
+    await open(search)
+    expect(requestCookies).toHaveBeenCalledWith('locale', locale)
+    expect(nextMock).toHaveBeenCalledWith({ request: { headers: expect.any(Headers) } })
+    expect(cookieSetMock).toHaveBeenCalledWith('locale', locale, { maxAge: 31536000, path: '/' })
+  })
+
+  it('keeps the language through a redirect to the login page', async () => {
+    const set = vi.fn()
+    redirectMock.mockReturnValueOnce({ type: 'redirect', url: '', cookies: { set } } as never)
+    await open('lang=ja', 'GET', '/profile')
+    expect(set).toHaveBeenCalledWith('locale', 'ja', expect.anything())
+  })
+
+  it.each([['', 'GET'], ['lang=fr', 'GET'], ['lang=ja', 'POST']])('ignores "%s" on %s', async (search, method) => {
+    await open(search, method)
+    expect(requestCookies).not.toHaveBeenCalled()
+    expect(cookieSetMock).not.toHaveBeenCalled()
+  })
+})
+

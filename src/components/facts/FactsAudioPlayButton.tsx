@@ -1,19 +1,19 @@
 'use client'
 
 import { getMedia, resolveImportedMediaVersion } from '@/api/media'
+import { getAutoElement, isAutoElement, SILENT_WAV } from '@/lib/audio-autoplay'
 import { createBlobCache } from '@/lib/idb-cache'
 import { Loader2, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 const mediaCache = createBlobCache('retentio-media-blobs', 'media-blobs')
-
-/** Short silent clip so playback starts inside the click gesture, before the file download. */
-const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='
 
 type StopFn = () => void
 
 let sharedStop: StopFn | null = null
+/** Plays started by any button, so that a waiting autoplay knows when it is outdated. */
+let playCount = 0
 
 export interface FactsAudioPlayButtonProps {
   mediaId: string
@@ -22,6 +22,10 @@ export interface FactsAudioPlayButtonProps {
   factId?: string
   /** Imported deck: resolve snapshot `?v=` before download */
   imported?: boolean
+  /** Plays the clip each time it turns on, and stops it when it turns off */
+  autoPlay?: boolean
+  /** Follows an autoplayed clip that played to its end or cannot play */
+  onAutoPlayDone?: () => void
 }
 
 function cacheKey(mediaId: string, version?: number) {
@@ -34,27 +38,36 @@ export default function FactsAudioPlayButton({
   deckId,
   factId,
   imported = false,
+  autoPlay = false,
+  onAutoPlayDone,
 }: FactsAudioPlayButtonProps) {
   const t = useTranslations()
   const [loading, setLoading] = useState(false)
   const [playing, setPlaying] = useState(false)
+  /** Element in use, until stopped */
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const ownAudioRef = useRef<HTMLAudioElement | null>(null)
+  /** Bumped by every play and stop; a play that is no longer the latest gives up */
+  const runRef = useRef(0)
   const urlRef = useRef<string | null>(null)
   const urlMediaIdRef = useRef<string | null>(null)
   const isSharedRef = useRef(false)
   const mountedRef = useRef(true)
 
   const stop = useCallback(() => {
+    runRef.current += 1
     const audio = audioRef.current
     if (audio) {
       audio.pause()
       audio.currentTime = 0
+      audioRef.current = null
     }
     if (isSharedRef.current) {
       sharedStop = null
       isSharedRef.current = false
     }
     setPlaying(false)
+    setLoading(false)
   }, [])
 
   useEffect(() => {
@@ -70,22 +83,19 @@ export default function FactsAudioPlayButton({
     }
   }, [stop])
 
-  const handleClick = useCallback(async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    e.preventDefault()
-
-    if (playing) {
-      stop()
-      return
-    }
-
+  const play = useCallback(async (isAuto: boolean) => {
+    playCount += 1
     sharedStop?.()
     sharedStop = stop
     isSharedRef.current = true
     setLoading(true)
 
-    const audio = audioRef.current ?? new Audio()
+    const run = ++runRef.current
+    const isStale = () => !mountedRef.current || run !== runRef.current
+    const audio = isAuto ? getAutoElement() : (ownAudioRef.current ??= new Audio())
     audioRef.current = audio
+    // The silent clip must not reach the handler of an earlier play on this element.
+    audio.onended = null
     audio.src = SILENT_WAV
     try {
       await audio.play()
@@ -106,12 +116,12 @@ export default function FactsAudioPlayButton({
         const version = imported && deckId && factId
           ? await resolveImportedMediaVersion(deckId, factId, mediaId)
           : undefined
-        if (!mountedRef.current || !isSharedRef.current) {
+        if (isStale()) {
           return
         }
         const key = cacheKey(mediaId, version)
         const cached = await mediaCache.get(key)
-        if (!mountedRef.current || !isSharedRef.current) {
+        if (isStale()) {
           return
         }
         if (cached) {
@@ -129,7 +139,7 @@ export default function FactsAudioPlayButton({
             // Playback can continue without a durable cache entry.
           }
         }
-        if (!mountedRef.current || !isSharedRef.current) {
+        if (isStale()) {
           if (url !== urlRef.current) {
             URL.revokeObjectURL(url)
           }
@@ -139,22 +149,73 @@ export default function FactsAudioPlayButton({
         urlMediaIdRef.current = mediaId
       }
 
+      if (isStale()) return
       audio.src = url
       audio.onended = () => {
         stop()
+        if (isAuto) onAutoPlayDone?.()
       }
       await audio.play()
-      setPlaying(true)
+      if (!isStale()) setPlaying(true)
     }
-    catch {
+    catch (error) {
+      if (isStale()) return
       stop()
+      if (!isAuto) return
+      // The browser wants a click or key press first, so the turn is kept for it.
+      if ((error as Error | undefined)?.name === 'NotAllowedError') return 'blocked'
+      onAutoPlayDone?.()
     }
     finally {
-      if (mountedRef.current) {
+      if (!isStale()) {
         setLoading(false)
       }
     }
-  }, [mediaId, playing, stop, imported, deckId, factId])
+  }, [mediaId, stop, imported, deckId, factId, onAutoPlayDone])
+
+  const startAuto = useEffectEvent(() => play(true))
+  useEffect(() => {
+    if (!autoPlay) return
+    let isOver = false
+    let blockedAt = 0
+    const stopWaitingForGesture = () => {
+      document.removeEventListener('click', retry)
+      document.removeEventListener('keydown', retry)
+    }
+    const start = async () => {
+      if (await startAuto() !== 'blocked' || isOver) return
+      blockedAt = playCount
+      document.addEventListener('click', retry)
+      document.addEventListener('keydown', retry)
+    }
+    function retry() {
+      stopWaitingForGesture()
+      // The click may have started a clip itself: React, also listening on the document, hears it first.
+      if (playCount === blockedAt) start()
+    }
+    // A turn that comes while the page is hidden waits until it is shown.
+    const startWhenShown = () => {
+      if (document.visibilityState === 'hidden') return
+      document.removeEventListener('visibilitychange', startWhenShown)
+      start()
+    }
+    document.addEventListener('visibilitychange', startWhenShown)
+    startWhenShown()
+    return () => {
+      isOver = true
+      stopWaitingForGesture()
+      document.removeEventListener('visibilitychange', startWhenShown)
+      // A clip the user started is left alone.
+      if (isAutoElement(audioRef.current)) stop()
+    }
+  }, [autoPlay, stop])
+
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    if (playing) stop()
+    else play(false)
+  }
 
   const label = playing
     ? t('common.pause', { name: t('term.audio') })

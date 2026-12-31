@@ -25,7 +25,9 @@ vi.mock('@/components/app/AppError', () => ({
 }))
 vi.mock('@/components/layout/LayoutPage', () => ({ default: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
 vi.mock('@/components/facts/FactsAudioPlayButton', () => ({
-  default: ({ mediaId }: { mediaId: string }) => <span data-testid="audio">{mediaId}</span>,
+  default: ({ mediaId, autoPlay, onAutoPlayDone }: { mediaId: string, autoPlay: boolean, onAutoPlayDone: () => void }) => (
+    <span data-testid="audio" data-autoplay={autoPlay} onClick={onAutoPlayDone}>{mediaId}</span>
+  ),
 }))
 
 import QaSession from '@/components/qa/QaSession'
@@ -394,5 +396,33 @@ describe('QaSession', () => {
       fireEvent.click(verifiedBoxes()[0])
       expect(button('verify-finish').disabled).toBe(true)
     })
+  })
+
+  it('plays the ticked columns one after another on each fact', async () => {
+    localStorage.setItem('audio_autoplay_columns_d1', JSON.stringify(['Word', 'Meaning']))
+    vi.stubGlobal('Audio', class { play = async () => {} })
+    actions.startQaWalkAction.mockResolvedValue({ success: true, data: { factIds: ['f1'], stats } })
+    actions.getQaFactAction.mockResolvedValue(fact('f1', [{ audio: 'a1' }, { audio: 'a2' }]))
+    render(<QaSession deck={deck} />)
+    await clickWhenEnabled('start')
+    const playing = () => screen.getAllByTestId('audio').map((e) => e.dataset.autoplay)
+    await waitFor(() => expect(playing()).toEqual(['true', 'false']))
+    fireEvent.click(screen.getByText('a1'))
+    expect(playing()).toEqual(['false', 'true'])
+  })
+
+  it('starts over on the next fact with the same columns', async () => {
+    localStorage.setItem('audio_autoplay_columns_d1', JSON.stringify(['Word', 'Meaning']))
+    vi.stubGlobal('Audio', class { play = async () => {} })
+    actions.startQaWalkAction.mockResolvedValue({ success: true, data: { factIds: ['f1', 'f2'], stats } })
+    actions.getQaFactAction
+      .mockResolvedValueOnce(fact('f1', [{ audio: 'a1' }, { audio: 'a2' }]))
+      .mockResolvedValueOnce(fact('f2', [{ audio: 'b1' }, { audio: 'b2' }]))
+    render(<QaSession deck={deck} />)
+    await clickWhenEnabled('start')
+    fireEvent.click(await screen.findByText('a1'))
+    await clickWhenEnabled('skip')
+    await screen.findByText('b1')
+    expect(screen.getAllByTestId('audio').map((e) => e.dataset.autoplay)).toEqual(['true', 'false'])
   })
 })

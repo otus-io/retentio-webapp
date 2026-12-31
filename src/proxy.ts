@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { FORGOT_PASSWORD_PATH, JWT_COOKIE_NAME, LOGIN_PATH, REGISTER_PATH } from '@/config'
+import { LOCALE_COOKIE_NAME, LOCALE_COOKIE_OPTIONS, LOCALE_PARAM, normalizeLocale } from '@/lib/locale'
 import { logger } from '@/lib/logger'
 import { createRequest, RequestError } from '@/utils/request'
 import { tokenCookieOptions } from '@/lib/token'
@@ -25,7 +26,21 @@ async function isTokenRejected(token: string) {
   }
 }
 
+/**
+ * A page opened with `?lang=` is shown in that language, which the browser then keeps. Only page loads: a Server
+ * Action posts to the current address, whose parameter may name the language being switched away from.
+ */
 export async function proxy(request: NextRequest) {
+  const locale = request.method === 'GET' ? normalizeLocale(request.nextUrl.searchParams?.get(LOCALE_PARAM)) : undefined
+  // Set on the request too, so that this very response is already in the language.
+  if (locale) request.cookies.set(LOCALE_COOKIE_NAME, locale)
+  const response = await guard(request, locale ? { request: { headers: request.headers } } : undefined)
+  if (locale) response.cookies.set(LOCALE_COOKIE_NAME, locale, LOCALE_COOKIE_OPTIONS)
+  return response
+}
+
+/** Keeps signed-out visitors off protected pages, and signed-in ones off the login pages. */
+async function guard(request: NextRequest, init?: Parameters<typeof NextResponse.next>[0]) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get(JWT_COOKIE_NAME)?.value
 
@@ -43,14 +58,14 @@ export async function proxy(request: NextRequest) {
       logger.fatal(`[proxy] no token => redirect(${LOGIN_PATH})`)
       return NextResponse.redirect(url)
     }
-    return NextResponse.next()
+    return NextResponse.next(init)
   }
   else {
     if (authGuestPaths.has(pathname)) {
       // A stale cookie would otherwise bounce every login attempt back to '/'.
       if (await isTokenRejected(token)) {
         logger.fatal('[proxy] rejected token => clear cookie')
-        const res = NextResponse.next()
+        const res = NextResponse.next(init)
         res.cookies.delete(JWT_COOKIE_NAME)
         return res
       }
@@ -60,7 +75,7 @@ export async function proxy(request: NextRequest) {
     }
     // Re-issue so cookies set before httpOnly/SameSite existed pick up the current flags.
     // Skip Server Actions: a Set-Cookie there makes Next re-render the page and drop client state.
-    const res = NextResponse.next()
+    const res = NextResponse.next(init)
     if (!request.headers.has('next-action')) {
       res.cookies.set(JWT_COOKIE_NAME, token, tokenCookieOptions())
     }

@@ -1,8 +1,9 @@
 import { Card, Separator } from '@heroui/react'
-import { BadgeCheck, Calendar, Mail, User } from 'lucide-react'
+import { Calendar, Mail, User } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import AppAvatar from '@/components/app/AppAvatar'
 import ProfileActions from '@/components/auth/ProfileActions'
+import ProfileEmail from '@/components/auth/ProfileEmail'
 import type { ProfileResponseDTO } from '@/modules/auth/auth.schema'
 import { initialOf, shownName } from '@/utils/string'
 
@@ -53,18 +54,7 @@ export default async function Profile({ user }: ProfileProps) {
               {initialOf(name)}
             </AppAvatar>
             <p className="mt-3 text-lg font-semibold">{name}</p>
-            <p className="flex items-center gap-1 text-sm text-muted">
-              {user.data.email}
-              {user.data.email_verified && (
-                <BadgeCheck
-                  className="size-4 text-accent shrink-0"
-                  role="img"
-                  aria-label={t('emailVerified')}
-                >
-                  <title>{t('emailVerified')}</title>
-                </BadgeCheck>
-              )}
-            </p>
+            <ProfileEmail email={user.data.email} isVerified={user.data.email_verified} />
           </div>
 
           <Separator className="my-4" />
@@ -86,7 +76,7 @@ export default async function Profile({ user }: ProfileProps) {
 
           <Separator className="my-4" />
 
-          <ProfileActions email={user.data.email} />
+          <ProfileActions />
         </Card.Content>
       </Card>
     </div>

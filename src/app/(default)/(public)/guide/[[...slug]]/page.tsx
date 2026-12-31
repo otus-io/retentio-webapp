@@ -1,7 +1,7 @@
 import MDXPage from '@/components/MDX/MDXPage'
 import GuideLocaleFallbackNotice from '@/components/guide/GuideLocaleFallbackNotice'
 import { APP_DESC, APP_NAME, SITE_URL } from '@/config'
-import type { Locale } from '@/lib/locale.server'
+import type { Locale } from 'next-intl'
 import { getLocale } from '@/lib/locale.server'
 import { DEFAULT_LOCALE } from '@/lib/locale'
 import type { Metadata } from 'next'

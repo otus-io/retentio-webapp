@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { describe, expect, it, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import FactsAudioPlayButton from '@/components/facts/FactsAudioPlayButton'
 
@@ -646,5 +646,182 @@ describe('FactsAudioPlayButton', () => {
     unmountB()
     containerA.remove()
     containerB.remove()
+  })
+})
+
+describe('FactsAudioPlayButton autoplay', () => {
+  let OriginalAudio: typeof Audio
+  const done = vi.fn()
+  const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+  const auto = () => audioInstances[0]
+
+  beforeAll(() => { audioInstances.length = 0 })
+  beforeEach(() => {
+    done.mockReset()
+    OriginalAudio = globalThis.Audio
+    globalThis.Audio = MockAudio as unknown as typeof Audio
+    mockGet.mockReset().mockResolvedValue(new Blob(['x']))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cached')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    globalThis.Audio = OriginalAudio
+    vi.restoreAllMocks()
+  })
+
+  const button = (autoPlay: boolean, mediaId = 'a1') => (
+    <FactsAudioPlayButton mediaId={mediaId} autoPlay={autoPlay} onAutoPlayDone={done} />
+  )
+
+  it('plays by itself and reports the end', async () => {
+    render(button(true))
+    await flush()
+    expect(auto().src).toBe('blob:cached')
+    expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
+    act(() => auto().onended?.())
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops when its turn is over, e.g. on a flip', async () => {
+    const view = render(button(true))
+    await flush()
+    auto().pause.mockClear()
+    view.rerender(button(false))
+    await flush()
+    expect(auto().pause).toHaveBeenCalled()
+    expect(done).not.toHaveBeenCalled()
+  })
+
+  it('ends without reporting when another clip is tapped', async () => {
+    render(<>{button(true)}<FactsAudioPlayButton mediaId="a2" /></>)
+    await flush()
+    await clickPlay('Play Audio')
+    expect(screen.getAllByRole('button', { name: 'Pause Audio' })).toHaveLength(1)
+    expect(done).not.toHaveBeenCalled()
+  })
+
+  it('passes its turn on when it cannot play', async () => {
+    mockGet.mockResolvedValue(undefined)
+    mockGetMedia.mockRejectedValue(new Error('offline'))
+    render(button(true))
+    await flush()
+    expect(done).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for a hidden page to be shown', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    render(button(true))
+    await flush()
+    fireEvent(document, new Event('visibilitychange'))
+    expect(mockGet).not.toHaveBeenCalled()
+    visibility.mockReturnValue('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    await flush()
+    expect(mockGet).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['resolves', 'rejects'])('gives up when its turn ends while the clip %s late', async (outcome) => {
+    let settle = () => {}
+    mockGet.mockReturnValue(new Promise((resolve, reject) => {
+      settle = () => (outcome === 'resolves' ? resolve(new Blob(['x'])) : reject(new Error('gone')))
+    }))
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    auto().src = ''
+    await act(async () => settle())
+    await flush()
+    expect(auto().src).toBe('')
+    expect(done).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Play Audio' }).hasAttribute('disabled')).toBe(false)
+  })
+
+  it('drops a clip downloaded after its turn ended', async () => {
+    mockGet.mockResolvedValue(undefined)
+    let arrive = () => {}
+    mockGetMedia.mockReturnValue(new Promise((resolve) => {
+      arrive = () => resolve({ url: 'blob:late', blob: new Blob(['x']) })
+    }))
+    mockSet.mockResolvedValue(undefined)
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    await act(async () => arrive())
+    await flush()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:late')
+  })
+
+  it('does not start a loaded clip when its turn ends before playback', async () => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    let unlock = () => {}
+    auto().play.mockImplementationOnce(() => new Promise<void>((resolve) => { unlock = resolve }))
+    view.rerender(button(true))
+    view.rerender(button(false))
+    auto().src = ''
+    await act(async () => unlock())
+    await flush()
+    expect(auto().src).toBe('')
+  })
+
+  it('does not let the silent clip reach an earlier play', async () => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    auto().play.mockImplementationOnce(async () => { auto().onended?.() })
+    view.rerender(button(true))
+    await flush()
+    expect(done).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
+  })
+
+  /** The browser refuses both the silent clip and the real one. */
+  const block = () => {
+    const refuse = () => Promise.reject(new DOMException('gesture needed', 'NotAllowedError'))
+    auto().play.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
+  }
+
+  it.each(['click', 'keyDown'] as const)('keeps its turn until a %s when the browser refuses', async (gesture) => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    block()
+    view.rerender(button(true))
+    await flush()
+    expect(done).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Play Audio' })).toBeTruthy()
+    await act(async () => { fireEvent[gesture](document.body) })
+    await flush()
+    expect(screen.getByRole('button', { name: 'Pause Audio' })).toBeTruthy()
+  })
+
+  it('stops waiting for a gesture when its turn ends', async () => {
+    const view = render(button(true))
+    await flush()
+    view.rerender(button(false))
+    block()
+    view.rerender(button(true))
+    await flush()
+    view.rerender(button(false))
+    auto().play.mockClear()
+    await act(async () => { fireEvent.click(document.body) })
+    await flush()
+    expect(auto().play).not.toHaveBeenCalled()
+  })
+
+  it('gives way to a clip the user started meanwhile', async () => {
+    const tree = (autoPlay: boolean) => <>{button(autoPlay)}<FactsAudioPlayButton mediaId="a2" /></>
+    const view = render(tree(false))
+    block()
+    view.rerender(tree(true))
+    await flush()
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Play Audio' })[1]) })
+    await flush()
+    auto().play.mockClear()
+    await act(async () => { fireEvent.click(document.body) })
+    await flush()
+    expect(auto().play).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('button', { name: 'Pause Audio' })).toHaveLength(1)
   })
 })

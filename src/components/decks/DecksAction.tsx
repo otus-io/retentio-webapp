@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import {
-  BookA, ChartNoAxesColumnIncreasing, EllipsisVertical, Inbox, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
+  BookA, ChartNoAxesColumnIncreasing, Inbox, Pencil, Plus, RefreshCw, Send, Settings, Share2, ShieldCheck, Trash2, Volume2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DeleteModal from '@/components/common/DeleteModal'
@@ -27,11 +27,13 @@ interface DecksActionProps {
   actions: DecksActionItem[]
   /** Opens a sharing sheet (publish, inbox, outbox, updates) */
   onOpenSheet?: (kind: DeckSheetKind) => void
+  /** Offers to choose the columns whose audio autoplays; only while studying */
+  onOpenAutoplay?: () => void
 }
 
 
 
-export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionProps) {
+export default function DecksAction({ deck, actions, onOpenSheet, onOpenAutoplay }: DecksActionProps) {
   const t = useTranslations()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -54,6 +56,9 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
       case 'delete':
         setIsOpen(true)
         break
+      case 'autoplay':
+        onOpenAutoplay?.()
+        break
       case 'add-fact':
       case 'publish':
       case 'inbox':
@@ -63,13 +68,13 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
         break
       default:
     }
-  }, [deck.id, router, onOpenSheet])
+  }, [deck.id, router, onOpenSheet, onOpenAutoplay])
 
   return (
     <>
       <Dropdown>
         <Dropdown.Trigger aria-label={t('common.deck-options')}>
-          <EllipsisVertical className="size-4 text-muted" />
+          <Settings className="size-4.5 text-muted" />
         </Dropdown.Trigger>
         <Dropdown.Popover>
           <Dropdown.Menu onAction={handleAction}>
@@ -97,6 +102,14 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
                 <div className="flex items-center gap-1">
                   <ChartNoAxesColumnIncreasing className="size-3.5 text-muted-foreground" />
                   <Label>{t('statistics.title')}</Label>
+                </div>
+              </Dropdown.Item>
+            )}
+            {onOpenAutoplay && (
+              <Dropdown.Item id="autoplay" textValue="autoplay">
+                <div className="flex items-center gap-1">
+                  <Volume2 className="size-3.5 text-muted-foreground" />
+                  <Label>{t('study.autoplay-title')}</Label>
                 </div>
               </Dropdown.Item>
             )}

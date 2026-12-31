@@ -6,7 +6,7 @@ import { Dropdown, Label } from '@heroui/react'
 import { Check, Languages } from 'lucide-react'
 
 import { Button } from '@heroui/react'
-import { locales } from '@/lib/locale'
+import { LOCALE_PARAM, locales } from '@/lib/locale'
 import clsx from 'clsx'
 export default function LocaleSwitcher() {
   const locale = useLocale()
@@ -16,6 +16,10 @@ export default function LocaleSwitcher() {
     startTransition(async () => {
       const [locale] = keys
       await setLocaleAction(`${locale}`)
+      // The address now names the language, ready to be shared.
+      const url = new URL(window.location.href)
+      url.searchParams.set(LOCALE_PARAM, `${locale}`)
+      window.history.replaceState(null, '', url)
     })
   }
 
