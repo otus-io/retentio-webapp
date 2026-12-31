@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import type { Key } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import {
-  BookA, ChartNoAxesColumnIncreasing, EllipsisVertical, Inbox, Pencil, Plus, RefreshCw, Send, Share2, ShieldCheck, Trash2,
+  BookA, ChartNoAxesColumnIncreasing, Inbox, Pencil, Plus, RefreshCw, Send, Settings, Share2, ShieldCheck, Trash2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import DeleteModal from '@/components/common/DeleteModal'
@@ -69,7 +69,7 @@ export default function DecksAction({ deck, actions, onOpenSheet }: DecksActionP
     <>
       <Dropdown>
         <Dropdown.Trigger aria-label={t('common.deck-options')}>
-          <EllipsisVertical className="size-4 text-muted" />
+          <Settings className="size-4.5 text-muted" />
         </Dropdown.Trigger>
         <Dropdown.Popover>
           <Dropdown.Menu onAction={handleAction}>
