@@ -30,30 +30,34 @@ describe('postpone', () => {
     expect(isPostponeBreak(null, T)).toBe(false)
     expect(isPostponeBreak(T, T + 3 * 86400 - 1)).toBe(false)
     expect(isPostponeBreak(T, T + 3 * 86400)).toBe(true)
-    expect(postponeDaysAway(preview([1], { break_steps: 5 }))).toBeNull()
     expect(postponeDaysAway(preview([1], { break_steps: 7 }))).toBe(3)
+    expect(postponeDaysAway(preview([1], { break_steps: 8 }))).toBe(4)
   })
 
   it('offers each number of due cards once, nearest to the whole break', () => {
     expect(postponeStops(preview([9, 9, 5, 5, 5, 2], { break_steps: 3 }))).toEqual([5, 3, 0])
   })
 
-  it('drops a preview without a choice', () => {
-    expect(parsePostponePreview(preview([9]))).toBeNull()
-    expect(parsePostponePreview(preview([9, 9]))).toBeNull()
-    expect(parsePostponePreview(preview([9, 3], { break_steps: 2 }))).toBeNull()
-    expect(parsePostponePreview(preview([9, 3]))).not.toBeNull()
+  it('drops a preview without a choice or without a break of three days', () => {
+    const parse = (dues: number[], break_steps: number) => parsePostponePreview(preview(dues, { break_steps }))
+    expect(parse([9, 9, 9, 9, 9, 9, 9], 6)).toBeNull()
+    expect(parse([9, 3], 6)).toBeNull()
+    expect(parse([9, 8, 7, 6, 5, 4], 5)).toBeNull()
+    expect(parse([9, 9, 9, 9, 9, 9, 3], 6)).not.toBeNull()
   })
 
-  it('starts at the whole break, at the fewest cards without one, and always moves a card', () => {
+  it('starts at the whole break and always moves a card', () => {
     const start = (p: PostponePreview) => postponeStart(p, postponeStops(p))
-    expect(start(preview([9, 8, 7]))).toBe(0)
     expect(start(preview([9, 8, 7, 6, 5, 4, 3, 2], { break_steps: 6 }))).toBe(1)
     expect(start(preview([9, 9, 9, 9, 9, 9, 9, 2], { break_steps: 6 }))).toBe(0)
   })
 
   it.each<[string, PostponePreview, number, PostponePreview, boolean]>([
-    ['the queue moved', preview([9, 3], { queue_start: T }), 1, preview([3], { queue_start: T + STEP }), true],
+    ['only the queue moved, as new cards piled up',
+      preview([9, 3], { queue_start: T }),
+      1,
+      preview([3], { queue_start: T + STEP }),
+      false],
     ['never reviewed, queue in place',
       preview([9, 3], { latest_review: null, queue_start: T }),
       1,
@@ -66,30 +70,10 @@ describe('postpone', () => {
       1,
       preview([8], { latest_review: T + 5 * STEP }),
       false],
-    ['beyond the break, the queue moved as far as it could',
-      preview([9, 6, 3], { queue_start: T }),
-      2,
-      preview([3], { latest_review: T + STEP + 9, queue_start: T + STEP }),
-      true],
-    ['beyond the break, the queue stayed: a review',
-      preview([9, 6, 3], { queue_start: T }),
-      2,
-      preview([8], { latest_review: T + STEP + 9, queue_start: T }),
-      false],
-    ['beyond the break without a queue, the pile dropped',
-      preview([9, 6, 3]),
-      2,
-      preview([3], { latest_review: T + 9 }),
-      true],
-    ['beyond the break without a queue, one review',
-      preview([9, 6, 3]),
-      2,
-      preview([8], { latest_review: T + 9 }),
-      false],
-    ['a queue in the future cannot move',
-      preview([9, 3], { queue_start: T + 99 }),
+    ['reviewed since, the queue moved',
+      preview([9, 3], { break_steps: 1, queue_start: T }),
       1,
-      preview([3], { latest_review: T + 9, queue_start: T + 99 }),
+      preview([2], { latest_review: T + 5 * STEP, queue_start: T + STEP }),
       true],
   ])('recognises an applied postpone: %s', (_, before, steps, after, expected) => {
     expect(isPostponeApplied(before, steps, after)).toBe(expected)

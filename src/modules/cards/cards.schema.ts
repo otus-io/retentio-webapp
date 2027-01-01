@@ -96,14 +96,14 @@ export interface IntervalRange {
   def: number
 }
 
-const MIN_INTERVAL_SEC = 300
+const MIN_INTERVAL_SEC = 600
 const MIN_FACTOR = 0.5
 const MAX_FACTOR = 4
 const DEF_FACTOR = 2
 
 /**
  * 计算复习间隔的允许范围（秒），规则见 docs/api.md「Review a Card」。
- * 小于 300 秒（含异常的 due_date <= last_review）一律按 300 秒计算。
+ * 小于 600 秒（含异常的 due_date <= last_review）一律按 600 秒计算。
  */
 export function computeIntervalRange(nowSec: number, lastReview: number, dueDate: number): IntervalRange {
   const interval = Math.max(MIN_INTERVAL_SEC, dueDate - lastReview)

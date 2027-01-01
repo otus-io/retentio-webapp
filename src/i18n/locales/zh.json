@@ -480,7 +480,6 @@
     "report-other-hint": "请描述问题",
     "report-details-required": "请描述问题",
     "postpone-summary": "{days}天没碰复习，{count}张卡片积攒成堆。",
-    "postpone-backlog": "{count}张卡片积攒成堆。",
     "postpone-heading": "不必今日全数攻克，量力而行就好。",
     "postpone-slider": "今天复习的卡片数",
     "postpone-due": "{count} 张",

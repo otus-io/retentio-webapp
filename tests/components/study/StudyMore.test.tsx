@@ -415,22 +415,21 @@ describe('postpone prompt', () => {
     expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves out the break and missing values for a deck never reviewed, and names the tag', async () => {
+  it('leaves out new cards without a queue, and names the tag', async () => {
     actions.getPostponePreviewAction.mockResolvedValue({
       ...preview,
-      latest_review: null,
       queue_start: null,
-      break_steps: 0,
       options: preview.options.map((o) => ({ ...o, due_new: 0 })),
     })
     actions.postponeReviewsAction.mockResolvedValue('applied')
-    const meta = { postpone_suggested: true, latest_review: undefined }
-    await open([served('a', meta), served('b', meta), served('c', meta)], 't1')
-    expect(screen.getByText('postpone-backlog:{"count":80}')).toBeTruthy()
+    await open([served('a', suggested), served('b', suggested), served('c', suggested)], 't1')
+    expect(screen.getByText('postpone-summary:{"days":3,"count":80}')).toBeTruthy()
     expect(screen.getByText('postpone-whole-deck:{"tag":"Chapter 3"}')).toBeTruthy()
     expect(screen.queryByText(/^postpone-split/)).toBeNull()
-    await click('postpone-apply:{"count":0}')
-    expect(actions.postponeReviewsAction).toHaveBeenCalledWith('d1', { steps: 8 })
+    await click('postpone-apply:{"count":10}')
+    expect(actions.postponeReviewsAction).toHaveBeenCalledWith('d1', {
+      steps: 7, latest_review: preview.latest_review,
+    })
   })
 
   it('shows the card without a request when every card stays due', async () => {
@@ -477,6 +476,19 @@ describe('postpone prompt', () => {
       expect(toast.warning).toHaveBeenCalledExactlyOnceWith('postpone-conflict')
     },
   )
+
+  it('shows no prompt when the break ended elsewhere before a preview could load', async () => {
+    actions.getPostponePreviewAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
+      ...preview, latest_review: nowSec - DAY, break_steps: 2, max_steps: 2, options: preview.options.slice(0, 3),
+    })
+    await open([served('a', suggested)])
+    await leaveFor(1000)
+    await leaveFor(1000)
+    expect(screen.queryByText('postpone-heading')).toBeNull()
+    expect(screen.getByText('front a')).toBeTruthy()
+    // The second return does not ask again.
+    expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(2)
+  })
 
   it('closes quietly when a retry with other steps finds the first try applied', async () => {
     actions.getPostponePreviewAction.mockResolvedValueOnce(preview)
