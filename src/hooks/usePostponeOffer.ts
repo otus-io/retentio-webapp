@@ -71,7 +71,7 @@ export function usePostponeOffer(deckId: string) {
       return null
     },
 
-    /** The break is over, and the backlog may be small enough by now. */
+    /** The break is over, so there is nothing left to offer. */
     handleReviewed() {
       offerPending.current = false
       latestReview.current = nowSec()

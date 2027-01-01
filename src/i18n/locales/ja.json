@@ -474,7 +474,6 @@
     "report-other-hint": "問題を説明してください",
     "report-details-required": "問題を説明してください",
     "postpone-summary": "{days} 日間復習していないので、{count} 枚のカードがたまっています。",
-    "postpone-backlog": "{count} 枚のカードがたまっています。",
     "postpone-heading": "全部復習しなくても大丈夫。今日の枚数を選びましょう。",
     "postpone-slider": "今日復習する枚数",
     "postpone-due": "{count} 枚",
