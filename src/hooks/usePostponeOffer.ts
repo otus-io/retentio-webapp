@@ -46,9 +46,8 @@ export function usePostponeOffer(deckId: string) {
       recordAnswer()
       return null
     }
-    const preview = loaded && parsePostponePreview(loaded)
-    offerPending.current = preview === null
-    return preview
+    offerPending.current = loaded === null
+    return loaded && parsePostponePreview(loaded)
   }
 
   return {

@@ -477,6 +477,19 @@ describe('postpone prompt', () => {
     },
   )
 
+  it('shows no prompt when the break ended elsewhere before a preview could load', async () => {
+    actions.getPostponePreviewAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
+      ...preview, latest_review: nowSec - DAY, break_steps: 2, max_steps: 2, options: preview.options.slice(0, 3),
+    })
+    await open([served('a', suggested)])
+    await leaveFor(1000)
+    await leaveFor(1000)
+    expect(screen.queryByText('postpone-heading')).toBeNull()
+    expect(screen.getByText('front a')).toBeTruthy()
+    // The second return does not ask again.
+    expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(2)
+  })
+
   it('closes quietly when a retry with other steps finds the first try applied', async () => {
     actions.getPostponePreviewAction.mockResolvedValueOnce(preview)
     actions.postponeReviewsAction.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('conflict')

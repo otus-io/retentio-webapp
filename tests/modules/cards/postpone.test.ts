@@ -38,11 +38,12 @@ describe('postpone', () => {
     expect(postponeStops(preview([9, 9, 5, 5, 5, 2], { break_steps: 3 }))).toEqual([5, 3, 0])
   })
 
-  it('drops a preview without a choice', () => {
-    expect(parsePostponePreview(preview([9]))).toBeNull()
-    expect(parsePostponePreview(preview([9, 9]))).toBeNull()
-    expect(parsePostponePreview(preview([9, 3], { break_steps: 2 }))).toBeNull()
-    expect(parsePostponePreview(preview([9, 3]))).not.toBeNull()
+  it('drops a preview without a choice or without a break of three days', () => {
+    const parse = (dues: number[], break_steps: number) => parsePostponePreview(preview(dues, { break_steps }))
+    expect(parse([9, 9, 9, 9, 9, 9, 9], 6)).toBeNull()
+    expect(parse([9, 3], 6)).toBeNull()
+    expect(parse([9, 8, 7, 6, 5, 4], 5)).toBeNull()
+    expect(parse([9, 9, 9, 9, 9, 9, 3], 6)).not.toBeNull()
   })
 
   it('starts at the whole break and always moves a card', () => {
