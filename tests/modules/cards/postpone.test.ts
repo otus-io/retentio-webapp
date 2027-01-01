@@ -53,7 +53,11 @@ describe('postpone', () => {
   })
 
   it.each<[string, PostponePreview, number, PostponePreview, boolean]>([
-    ['the queue moved', preview([9, 3], { queue_start: T }), 1, preview([3], { queue_start: T + STEP }), true],
+    ['only the queue moved, as new cards piled up',
+      preview([9, 3], { queue_start: T }),
+      1,
+      preview([3], { queue_start: T + STEP }),
+      false],
     ['never reviewed, queue in place',
       preview([9, 3], { latest_review: null, queue_start: T }),
       1,

@@ -74,11 +74,14 @@ export function postponeStart({ options, break_steps }: PostponePreview, stops: 
 }
 
 /**
- * Whether `after` is the deck of `before` with `steps` skipped, e.g. when the response was lost. Either kind of card
- * may have changed since, so one that moved as far is enough.
+ * Whether `after` is the deck of `before` with `steps` skipped, e.g. when the response was lost. That moves the latest
+ * review by as much. After a newer review only the queue tells. The queue alone is not enough: it also moves when new
+ * cards pile up.
  */
 export function isPostponeApplied(before: PostponePreview, steps: number, after: PostponePreview): boolean {
   const moved = steps * before.step_hours * 3600
-  return (before.queue_start !== null && after.queue_start === before.queue_start + moved)
-    || (before.latest_review !== null && after.latest_review === before.latest_review + moved)
+  if (before.latest_review === null || after.latest_review === null) return false
+  const latest = before.latest_review + moved
+  return after.latest_review === latest
+    || (after.latest_review > latest && before.queue_start !== null && after.queue_start === before.queue_start + moved)
 }
