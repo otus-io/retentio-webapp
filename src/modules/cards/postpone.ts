@@ -55,10 +55,11 @@ export function postponeStops({ options, break_steps }: PostponePreview): number
   return [...stepsByDue.values()].sort((a, b) => b - a)
 }
 
-/** Null when the payload leaves nothing to choose. */
+/** Null without a break long enough to prompt for, or when the payload leaves nothing to choose. */
 export function parsePostponePreview(preview: PostponePreview): PostponePreview | null {
   const { options, break_steps } = preview
-  return options.length > 1 && break_steps < options.length && postponeStops(preview).length > 1 ? preview : null
+  if (postponeDaysAway(preview) < POSTPONE_AWAY_DAYS || break_steps >= options.length) return null
+  return postponeStops(preview).length > 1 ? preview : null
 }
 
 /** Full days of the break. */
