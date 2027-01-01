@@ -12,8 +12,8 @@ import {
 } from '@/modules/cards/cards.schema'
 
 describe('computeIntervalRange', () => {
-  it('floors an invalid window to 300 seconds', () => {
-    expect(computeIntervalRange(1000, 500, 500)).toEqual({ min: 150, max: 1200, def: 600 })
+  it('floors an invalid window to 600 seconds', () => {
+    expect(computeIntervalRange(1100, 500, 500)).toEqual({ min: 300, max: 2400, def: 1200 })
   })
 
   it('uses fixed factors when overdue', () => {
@@ -25,8 +25,8 @@ describe('computeIntervalRange', () => {
     expect(computeIntervalRange(500, 0, 1000)).toEqual({ min: 750, max: 2500, def: 1500 })
   })
 
-  it('floors short intervals to 300 seconds (unseen marker)', () => {
-    expect(computeIntervalRange(1301, 1000, 1001)).toEqual({ min: 150, max: 1200, def: 600 })
+  it('floors short intervals to 600 seconds (unseen marker)', () => {
+    expect(computeIntervalRange(1301, 1000, 1001)).toEqual({ min: 300, max: 2400, def: 1200 })
   })
 
   it('collapses the range to the interval at urgency 0', () => {
@@ -34,8 +34,8 @@ describe('computeIntervalRange', () => {
   })
 
   it('gives an unseen card the full range before its queue slot, too', () => {
-    // served 2h before its queue slot: last = due - 1 → interval floored to 300
-    expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 150, max: 1200, def: 600 })
+    // served 2h before its queue slot: last = due - 1 → interval floored to 600
+    expect(computeIntervalRange(1000, 8199, 8200)).toEqual({ min: 300, max: 2400, def: 1200 })
   })
 })
 
