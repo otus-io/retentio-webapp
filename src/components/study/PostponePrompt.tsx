@@ -24,7 +24,7 @@ interface PostponePromptProps {
 }
 
 /**
- * Shown in place of the first card after a break or with a large backlog. The slider picks how many cards stay due
+ * Shown in place of the first card after a break. The slider picks how many cards stay due
  * today, from the fewest (most time skipped) to all of them, as in the mobile app.
  */
 export default function PostponePrompt({ preview, tagName, isPending, onApply, onDecline }: PostponePromptProps) {
@@ -36,11 +36,10 @@ export default function PostponePrompt({ preview, tagName, isPending, onApply, o
   const option = options[steps]
   const due = postponeDue(option)
   const allDue = postponeDue(options[0])
-  const days = postponeDaysAway(preview)
   return (
     <Card className="items-center gap-4 px-6 py-10 text-center">
       <p className="text-lg text-muted">
-        {days === null ? t('postpone-backlog', { count: allDue }) : t('postpone-summary', { days, count: allDue })}
+        {t('postpone-summary', { days: postponeDaysAway(preview), count: allDue })}
       </p>
       <h2 className="text-lg font-semibold">{t('postpone-heading')}</h2>
       <div className="flex w-full max-w-md flex-col items-center gap-1 rounded-2xl border border-border p-4">

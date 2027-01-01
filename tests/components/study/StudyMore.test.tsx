@@ -415,22 +415,21 @@ describe('postpone prompt', () => {
     expect(actions.getPostponePreviewAction).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves out the break and missing values for a deck never reviewed, and names the tag', async () => {
+  it('leaves out new cards without a queue, and names the tag', async () => {
     actions.getPostponePreviewAction.mockResolvedValue({
       ...preview,
-      latest_review: null,
       queue_start: null,
-      break_steps: 0,
       options: preview.options.map((o) => ({ ...o, due_new: 0 })),
     })
     actions.postponeReviewsAction.mockResolvedValue('applied')
-    const meta = { postpone_suggested: true, latest_review: undefined }
-    await open([served('a', meta), served('b', meta), served('c', meta)], 't1')
-    expect(screen.getByText('postpone-backlog:{"count":80}')).toBeTruthy()
+    await open([served('a', suggested), served('b', suggested), served('c', suggested)], 't1')
+    expect(screen.getByText('postpone-summary:{"days":3,"count":80}')).toBeTruthy()
     expect(screen.getByText('postpone-whole-deck:{"tag":"Chapter 3"}')).toBeTruthy()
     expect(screen.queryByText(/^postpone-split/)).toBeNull()
-    await click('postpone-apply:{"count":0}')
-    expect(actions.postponeReviewsAction).toHaveBeenCalledWith('d1', { steps: 8 })
+    await click('postpone-apply:{"count":10}')
+    expect(actions.postponeReviewsAction).toHaveBeenCalledWith('d1', {
+      steps: 7, latest_review: preview.latest_review,
+    })
   })
 
   it('shows the card without a request when every card stays due', async () => {

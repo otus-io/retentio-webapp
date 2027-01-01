@@ -480,7 +480,6 @@
     "report-other-hint": "Describe the issue",
     "report-details-required": "Please describe the issue",
     "postpone-summary": "You haven't reviewed for {days} days, and {count, plural, =1{1 card has} other{# cards have}} piled up.",
-    "postpone-backlog": "{count, plural, =1{1 card has} other{# cards have}} piled up.",
     "postpone-heading": "You don't have to review them all today. Choose how many.",
     "postpone-slider": "Cards to review today",
     "postpone-due": "{count, plural, =1{1 card} other{# cards}}",

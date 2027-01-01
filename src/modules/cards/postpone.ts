@@ -61,43 +61,23 @@ export function parsePostponePreview(preview: PostponePreview): PostponePreview 
   return options.length > 1 && break_steps < options.length && postponeStops(preview).length > 1 ? preview : null
 }
 
-/** Full days of a break, null without one long enough to mention. */
-export function postponeDaysAway({ break_steps, step_hours }: PostponePreview): number | null {
-  const days = Math.floor(break_steps * step_hours / 24)
-  return days >= POSTPONE_AWAY_DAYS ? days : null
+/** Full days of the break. */
+export function postponeDaysAway({ break_steps, step_hours }: PostponePreview): number {
+  return Math.floor(break_steps * step_hours / 24)
 }
 
-/** Position in `stops` that removes the whole break, or the fewest cards without one. Always moves a card. */
-export function postponeStart(preview: PostponePreview, stops: number[]): number {
-  if (postponeDaysAway(preview) === null) return 0
-  const { options, break_steps } = preview
+/** Position in `stops` that removes the whole break. Always moves a card. */
+export function postponeStart({ options, break_steps }: PostponePreview, stops: number[]): number {
   const due = postponeDue(options[break_steps])
   return Math.min(stops.findIndex((steps) => postponeDue(options[steps]) === due), stops.length - 2)
 }
 
-/** The queue moves by whole steps, never past the time of the skip. */
-function queueStartAfter(start: number | null, steps: number, nowSec: number, stepSec: number): number | null {
-  if (start === null || start > nowSec) return start
-  return start + Math.min(steps, Math.floor((nowSec - start) / stepSec)) * stepSec
-}
-
 /**
- * Whether `after` is the deck of `before` with `steps` skipped, e.g. when the response was lost. Seen or unseen cards
- * may have stayed where they were. After more than the break, the latest review is the time of the skip. An actual
- * review looks the same, but leaves an overdue queue in place, or without one about as many cards due as before.
+ * Whether `after` is the deck of `before` with `steps` skipped, e.g. when the response was lost. Either kind of card
+ * may have changed since, so one that moved as far is enough.
  */
 export function isPostponeApplied(before: PostponePreview, steps: number, after: PostponePreview): boolean {
-  const stepSec = before.step_hours * 3600
-  const start = before.queue_start
-  if (start !== null && after.queue_start === start + steps * stepSec) return true
-  if (after.latest_review === null || before.latest_review === null) return false
-  if (after.latest_review === before.latest_review + steps * stepSec) return true
-  if (
-    steps <= before.break_steps
-    || after.latest_review <= before.latest_review + before.break_steps * stepSec
-  ) return false
-  const expectedStart = queueStartAfter(start, steps, after.latest_review, stepSec)
-  if (expectedStart !== start) return after.queue_start === expectedStart
-  const due = postponeDue(after.options[0])
-  return due - postponeDue(before.options[steps]) < postponeDue(before.options[0]) - due
+  const moved = steps * before.step_hours * 3600
+  return (before.queue_start !== null && after.queue_start === before.queue_start + moved)
+    || (before.latest_review !== null && after.latest_review === before.latest_review + moved)
 }
